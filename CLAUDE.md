@@ -1,0 +1,107 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+Pramaan is a static, browser-only web app that compares a **Reference** sheet with a **Comparison** sheet (Excel or CSV) row by row on a composite key, shows TRUE/FALSE per compare column, and exports the results to Excel. There is no backend, and file contents never leave the browser.
+
+**`SPEC.md` is the authoritative requirements document.** Read the relevant sections before changing behaviour. This file records only how to work here and the decisions the spec leaves open.
+
+Status: greenfield. As of 2026-10-10 the repo holds only `SPEC.md`, and Phase 0 has not started. Keep this file up to date (especially **Commands**) as phases land.
+
+## How work proceeds (SPEC §12)
+
+- Build one phase at a time (Phases 0–5). A phase is done only when its tests pass, every earlier phase's tests still pass, and every item in its acceptance checklist is met.
+- At the end of each phase: write `docs/phase-<n>-report.md` (what was built, tests added and their results, deviations from the spec and why, open questions), commit, then **stop**. The next phase starts only after the product owner reviews the report. Phase 1 cannot start until the owner has approved the Phase 0 scenarios and expected results.
+- `test-data/expected/` is the source of truth. It is worked out in Phase 0 by reasoning from the spec, never by running app code. Never change an expected result to make a test pass. If one looks wrong, raise it in the phase report.
+- When the spec is unclear or contradicts itself, ask the owner with AskUserQuestion rather than guessing.
+
+## Terminology
+
+Use the SPEC §2 terms exactly, everywhere: UI text, identifiers, column names, file names and messages. That means Comparison/Reference (never left/right, old/new or base/target), Key Pair, Compare Pair, composite key vs displayed key, Group, original value, Placeholder, data issue, Setup, live folder mode and read-only folder mode. The five status values are literal strings: `Found`, `Only in Comparison`, `Only in Reference`, `Duplicate (excluded)`, `Duplicate (not used)`. User-facing messages quoted in the spec are used verbatim.
+
+## Architecture (SPEC §11, binding)
+
+Three layers. Dependencies point one way: the UI uses the engine and the folder layer, and nothing else crosses.
+
+1. **Engine** (`src/engine/`): pure TypeScript. It takes file bytes and the Setup, and returns the prepared data, the results model and the data issues. It contains no DOM code, no File System Access API and no imports from the UI or folder layers, and its tests run in Node. Enforce this with an engine tsconfig that omits the `DOM` lib, plus ESLint `no-restricted-imports` and `no-restricted-globals` on that folder.
+2. **Folder access** (`src/folder/`): one small interface (list, read, write, check write permission) with two implementations, chosen by feature detection (`'showDirectoryPicker' in window`) and never by user agent:
+   - **Live folder mode** uses `showDirectoryPicker` with read/write access.
+   - **Read-only folder mode** uses `<input type="file" webkitdirectory>`, takes top-level files only, and turns writes into browser downloads.
+
+   Writes also fall back to a download when write access is denied. Apart from the folder panel's labels and note, nothing outside this layer knows which mode is active.
+3. **UI** (`src/ui/`): calls the engine and holds no comparison logic. Keep setup state transitions as pure functions outside components, because Phase 3 needs unit tests for them. These include auto-fill, Swap, saving and loading a setup, and keeping pairs when a sheet changes.
+
+If any engine step blocks the page for more than about 100 ms at 1,000 rows per side, run the engine in a Web Worker (via Comlink). The live key check (§6.4) must update within 300 ms of a change (UI-19).
+
+Several spec rules are used in many places. Implement each one once in the engine and reuse it:
+
+- the header matching rule (§4.2)
+- text cleaning (§8.1)
+- reading a value as a number (§8.2)
+- date-like detection (§8.3)
+- Excel error detection (§8.4)
+- the order of comparison rules (§8)
+
+Validation, aggregation, the live key check, Duplicate Review's "same/differ" logic and the results all depend on these.
+
+Keep two forms of every value side by side:
+
+- the **original value**, with the source's displayed text and number format. This is what the app shows and exports.
+- the normalised form, used only for matching and comparing.
+
+## Binding technical rules that are easy to get wrong
+
+- **SheetJS** reads every input format. Install it from the cdn.sheetjs.com tarball (0.20.x or later; check the site for the current URL), for example `npm i https://cdn.sheetjs.com/xlsx-<ver>/xlsx-<ver>.tgz`. **Never install `xlsx` from the npm registry.** It is frozen at 0.18.5 and has known vulnerabilities. Make sure no other dependency pulls it in either.
+- **ExcelJS** writes the export workbook, because the free SheetJS edition can't write cell fills.
+- **CSV.** Decode with strict UTF-8 (`TextDecoder('utf-8', { fatal: true })`, BOM stripped) and fall back to Windows-1252. Then parse with all type conversion off. Every CSV value stays raw text until §6 and §8 interpret it.
+- **Dates.** Work from Excel serial numbers and the workbook's 1904 flag. Represent a date as year/month/day or as a day number. Never hold calendar dates in JS `Date`, and never use `Date.parse` or `new Date(string)`. Text dates are read only by the §8.3 rules: day first, no two-digit years. Ban these patterns in the engine with ESLint `no-restricted-syntax`.
+- **Locale.** Keep `toLocaleString` and `Intl` out of the engine. Use them only for on-screen formatting.
+- **Timezones.** Every engine test runs under both `TZ=Asia/Kolkata` and `TZ=UTC`.
+- **Network.** At run time the app makes no requests other than for its own files. Bundle every library and font (use `@fontsource/*`, never Google Fonts or a CDN), and add no analytics (EX-10).
+- **Writes.** Source files are never modified. The only files the app writes are the export workbook and `<name>.pramaan.json` setup files. Compare file and sheet names after Unicode NFC normalisation.
+
+## Stack decisions
+
+The product owner left library choice to us. Prefer popular, well-supported libraries over hand-rolled code, and keep the implementation conventional. These were chosen in October 2026. Before using them, check the current API docs: through context7 when it's available, otherwise the library's own docs. These libraries change their APIs between major versions.
+
+- React 19, TypeScript (strict) and Vite, with npm as the package manager.
+- **Mantine** for form controls, Select dropdowns, modals (the duplicate pop-up and Duplicate Review) and layout.
+- **AG Grid Community** for the results grid and the Duplicates, Exceptions and Data issues tables:
+  - its filtering covers All Match = FALSE, `Only in Comparison`, mismatches in one compare column and key search
+  - cell-class rules give the `#FFC7CE` and `#FFEB9C` highlights
+  - built-in virtualisation keeps large tables fast
+- **dnd-kit** for drag-to-reorder of Key Pairs and Compare Pairs rows, alongside keyboard-accessible move buttons.
+- **Zustand** for setup and app state. The transition logic stays in pure functions, as described under Architecture.
+- **Zod** to validate setup files and check their format version.
+- **Vitest** for engine unit and scenario tests.
+- **Playwright** for e2e tests:
+  - **Chromium** runs live folder mode. An init script replaces `showDirectoryPicker` with a function that returns a preloaded Origin Private File System folder. Denied write access is simulated by wrapping that folder handle.
+  - **WebKit** runs read-only folder mode, using `setInputFiles` on the `webkitdirectory` input.
+
+The UI should be modern, slick and clean. Use a restrained Mantine theme, generous spacing, one accent colour and a clear visual hierarchy on the long single-page setup screen. The spec's highlight colours are the only fixed colours.
+
+## Commands
+
+No scripts exist yet. Phase 0 creates them; keep this list in sync with `package.json`. Use `cross-env` for the `TZ` variables so the scripts also run on Windows.
+
+- `npm run dev` starts the Vite dev server. `localhost` is a secure context, which the File System Access API requires.
+- `npm run build`, then `npm run preview`, serves the built app from a static server on localhost.
+- `npm test` runs Vitest twice, under `TZ=Asia/Kolkata` and under `TZ=UTC`.
+- `npm run test:e2e` runs Playwright in Chromium and WebKit.
+- `npm run typecheck` and `npm run lint` check types and lint rules.
+- `npm run gen:test-data` regenerates `test-data/`.
+
+To run a single test:
+
+- `TZ=UTC npx vitest run src/engine/keys.test.ts -t "pads"`
+- `npx playwright test tests/e2e/setup.spec.ts --project=webkit`
+
+## Test data (Phase 0)
+
+- A script generates `test-data/`, and the generated files are committed. So are `test-data/SCENARIOS.md`, with one entry per §13 scenario ID, and the machine-readable `test-data/expected/`. A check confirms that every scenario ID has files, a setup and expected results.
+- ExcelJS can't write `.xls`, so generate the `.xls` copy with SheetJS.
+- The password-protected workbook needs Python's `msoffcrypto-tool`, which isn't installed on this machine yet. Install it with `python3 -m venv .venv && .venv/bin/pip install msoffcrypto-tool`.
+- The generator must give the same output every time it runs, so pin each workbook's created and modified metadata. Encryption uses a random salt, so the encrypted file can't be byte-identical between runs. Agree with the owner how the determinism check should treat it.
+- `test-data/` deliberately holds a `.DS_Store` file, a `~$` lock file, a `._` file, a corrupt file and a subfolder (IN-08 to IN-10, IN-25). `.gitignore` is written to keep them. Check `git status` after regenerating to confirm they're tracked.
