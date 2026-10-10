@@ -423,9 +423,10 @@ export const duScenarios: Scenario[] = [
       'Comparison) has every column in the Same line.',
     notes:
       'Rulings: (1) Key Pair columns are paired columns and follow the same/differ rule like Compare Pair columns (§6.7 ' +
-      '"A paired column is the same when every stacked row … has the same value"), so `Trade ID` is in the Same line. ' +
+      '"A paired column is the same when every stacked row … has the same value"), so `Trade ID` is in the Same line; ' +
+      'the §6.7 example agrees (key `T123|BOOKA`, line `Same in every row: Counterparty, Currency, Book`). ' +
       '(2) The Same line names columns by their §6.7 heading (`Notional / Notional Amt` for a pair whose headers differ), ' +
-      'in column-layout order. (3) Same columns are not shown as columns, only named in the Same line; the differing ' +
+      'in column-layout order (the §6.7 example lists `Book` last, so its order is read as illustrative). (3) Same columns are not shown as columns, only named in the Same line; the differing ' +
       'columns are shown in column-layout order. (4) Stacked rows: Comparison rows first, then Reference rows, each in ' +
       'source row order. (5) Remaining columns keep their sheet column order. The remaining columns have different names ' +
       'on the two sides, so no heading appears twice. `T9201` repeats on both sides, so the duplicate pop-up count for this ' +
