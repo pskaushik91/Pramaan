@@ -45,7 +45,7 @@
               }
             },
             {
-              "row": 3, "keyParts": ["T8502"], "displayedKey": "T8502", "status": "Duplicate (excluded)",
+              "row": 3, "keyParts": ["t8502"], "displayedKey": "t8502", "status": "Duplicate (excluded)",
               "values": {
                 "Notional": { "type": "number", "number": 2000000, "display": "2000000" },
                 "Counterparty": { "type": "text", "text": "HSBC" }
@@ -59,7 +59,7 @@
               }
             },
             {
-              "row": 5, "keyParts": ["T8502"], "displayedKey": "T8502", "status": "Duplicate (excluded)",
+              "row": 5, "keyParts": ["t8502"], "displayedKey": "t8502", "status": "Duplicate (excluded)",
               "values": {
                 "Notional": { "type": "number", "number": 2100000, "display": "2100000" },
                 "Counterparty": { "type": "text", "text": "HSBC" }
