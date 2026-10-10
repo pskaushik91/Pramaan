@@ -1,0 +1,77 @@
+{
+  "id": "DT-10",
+  "kind": "engine",
+  "runs": [
+    {
+      "run": "DT-10",
+      "scope": "full",
+      "prepared": {
+        "comparison": {
+          "sourceRows": 4,
+          "skippedEmptyRows": [],
+          "rows": [
+            { "row": 2, "keyParts": ["D1001"], "displayedKey": "D1001", "status": "Found", "values": { "Trade Date": { "type": "text", "text": "31/02/2027" } } },
+            { "row": 3, "keyParts": ["D1002"], "displayedKey": "D1002", "status": "Found", "values": { "Trade Date": { "type": "text", "text": "31/02/2027" } } },
+            { "row": 4, "keyParts": ["D1003"], "displayedKey": "D1003", "status": "Found", "values": { "Trade Date": { "type": "text", "text": "31/02/2027" } } },
+            { "row": 5, "keyParts": ["D1004"], "displayedKey": "D1004", "status": "Found", "values": { "Trade Date": { "type": "date", "date": "2027-06-30", "display": "30/06/2027" } } }
+          ]
+        },
+        "reference": {
+          "sourceRows": 4,
+          "skippedEmptyRows": [],
+          "rows": [
+            { "row": 2, "keyParts": ["D1001"], "displayedKey": "D1001", "status": "Found", "values": { "Trade Date": { "type": "text", "text": "31/02/2027" } } },
+            { "row": 3, "keyParts": ["D1002"], "displayedKey": "D1002", "status": "Found", "values": { "Trade Date": { "type": "text", "text": "31/2/2027" } } },
+            { "row": 4, "keyParts": ["D1003"], "displayedKey": "D1003", "status": "Found", "values": { "Trade Date": { "type": "date", "date": "2027-03-03", "display": "03/03/2027" } } },
+            { "row": 5, "keyParts": ["D1004"], "displayedKey": "D1004", "status": "Found", "values": { "Trade Date": { "type": "date", "date": "2027-06-30", "display": "30/06/2027" } } }
+          ]
+        }
+      },
+      "dataIssues": [],
+      "duplicates": [],
+      "grid": [
+        {
+          "key": "D1001", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Trade Date", "reference": { "type": "text", "text": "31/02/2027" }, "comparison": { "type": "text", "text": "31/02/2027" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [2], "reference": [2] }
+        },
+        {
+          "key": "D1002", "keyStatus": "Found", "duplicateNote": "", "allMatch": false,
+          "columns": [
+            { "column": "Trade Date", "reference": { "type": "text", "text": "31/2/2027" }, "comparison": { "type": "text", "text": "31/02/2027" }, "match": false }
+          ],
+          "sourceRows": { "comparison": [3], "reference": [3] }
+        },
+        {
+          "key": "D1003", "keyStatus": "Found", "duplicateNote": "", "allMatch": false,
+          "columns": [
+            { "column": "Trade Date", "reference": { "type": "date", "date": "2027-03-03", "display": "03/03/2027" }, "comparison": { "type": "text", "text": "31/02/2027" }, "match": false }
+          ],
+          "sourceRows": { "comparison": [4], "reference": [4] }
+        },
+        {
+          "key": "D1004", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Trade Date", "reference": { "type": "date", "date": "2027-06-30", "display": "30/06/2027" }, "comparison": { "type": "date", "date": "2027-06-30", "display": "30/06/2027" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [5], "reference": [5] }
+        }
+      ],
+      "exceptions": [],
+      "summary": {
+        "comparison": { "sourceRows": 4, "comparedRows": 4, "duplicateKeys": 0, "duplicateRows": 0 },
+        "reference": { "sourceRows": 4, "comparedRows": 4, "duplicateKeys": 0, "duplicateRows": 0 },
+        "found": 4,
+        "onlyInComparison": 0,
+        "onlyInReference": 0,
+        "duplicateExcludedKeys": 0,
+        "duplicateNotUsedRows": 0,
+        "mismatchesByColumn": { "Trade Date": 2 },
+        "allMatchFalse": 2,
+        "dataIssuesByType": {}
+      }
+    }
+  ]
+}

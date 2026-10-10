@@ -1651,3 +1651,330 @@ Compare Pair `Confirmed`. Boolean cells compare as the text `TRUE` or `FALSE`, c
 **Expected outcome**
 
 Compare Pair `Region`. `X0601`: `NA` is ordinary text (a region code), not a placeholder, so against an empty Reference cell the blank rule (§8 rule 2) gives FALSE. Beyond the §13 row, `X0602` shows the contrast: the placeholder `N/A` is blank, so against an empty cell it is TRUE. Control `X0603` (`EMEA`) TRUE. All 3 keys `Found`; Region mismatches 1, All Match FALSE 1; no data issues.
+
+### DT-01 — `15/03/2027` text against a date cell
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `DT-01`; `Reference.xlsx` sheets `DT-01`
+
+**Setup `DT-01`** (`setups/DT-01.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `DT-01`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `DT-01`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Trade Date` = Reference `Trade Date`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+The text `15/03/2027` (Comparison) is date-like (`d/m/yyyy`), so §8 rule 3 compares it as a date with the Reference date cell for 15 March 2027: TRUE. Control `D0102` (date cells 30/06/2027) TRUE. Both keys `Found`, every Match TRUE, no data issues; the grid shows the text `15/03/2027` and the date cell displayed `15/03/2027`.
+
+### DT-02 — `03/04/2027` text against a date cell for 3 April 2027
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `DT-02`; `Reference.xlsx` sheets `DT-02`
+
+**Setup `DT-02`** (`setups/DT-02.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `DT-02`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `DT-02`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Trade Date` = Reference `Trade Date`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Ambiguous text is read day first: `03/04/2027` is 3 April 2027. `D0201`: against the date cell for 3 April 2027, TRUE. Beyond the §13 row, `D0202` shows the contrast: the same text against the date cell for 4 March 2027 (the month-first reading) is FALSE. Control `D0203` TRUE. All 3 keys `Found`; Trade Date mismatches 1, All Match FALSE 1; no data issues.
+
+### DT-03 — `3/4/2027` text against a date cell for 3 April 2027
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `DT-03`; `Reference.xlsx` sheets `DT-03`
+
+**Setup `DT-03`** (`setups/DT-03.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `DT-03`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `DT-03`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Trade Date` = Reference `Trade Date`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+The text `3/4/2027` (one-digit day and month) is date-like and read day first as 3 April 2027; against the date cell for 3 April 2027 it is TRUE. Control `D0302` TRUE. Both keys `Found`, every Match TRUE, no data issues.
+
+### DT-04 — ISO `2027-03-15` and `15-Mar-2027` text against a date cell
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `DT-04`; `Reference.xlsx` sheets `DT-04`
+
+**Setup `DT-04`** (`setups/DT-04.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `DT-04`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `DT-04`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Trade Date` = Reference `Trade Date`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+The ISO text `2027-03-15` (`D0401`) and the text `15-Mar-2027` (`d-mmm-yyyy`, `D0402`) are both date-like and read as 15 March 2027; each against the date cell for 15 March 2027 is TRUE. Control `D0403` TRUE. All 3 keys `Found`, every Match TRUE, no data issues.
+
+### DT-05 — A date with a time against the same date without one
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `DT-05`; `Reference.xlsx` sheets `DT-05`
+
+**Setup `DT-05`** (`setups/DT-05.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `DT-05`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `DT-05`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Trade Date` = Reference `Trade Date`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Only the date part is compared; the time is ignored. Against the Reference date cell for 15 March 2027 (no time): `D0501` the text `15/03/2027 14:30` TRUE, `D0502` the text `2027-03-15T14:30:00` TRUE, and `D0503` a date-time cell for 15 March 2027 18:00 (format `dd/mm/yyyy hh:mm`, displayed `15/03/2027 18:00`) TRUE. Control `D0504` TRUE. All 4 keys `Found`, every Match TRUE, no data issues.
+
+**Notes**
+
+C17 ruling: `D0503` is a date-time cell, whose serial is not a whole number (46461.75). The time 18:00 is chosen because .75 is exact in binary floating point, so the cell reads back as exactly 18:00 with no rounding question. Its original value is the date 2027-03-15 with time 18:00, displayed `15/03/2027 18:00` (C9). The text rows `D0501` and `D0502` use the two date-time forms §8.3 names.
+
+### DT-06 — Dates one day apart, with Threshold 5
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `DT-06`; `Reference.xlsx` sheets `DT-06`
+
+**Setup `DT-06`** (`setups/DT-06.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `DT-06`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `DT-06`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Trade Date` = Reference `Trade Date`; Comparison `Notional` = Reference `Notional`
+- Threshold: 5; Ignore sign: off
+
+**Expected outcome**
+
+Threshold 5; Compare Pairs `Trade Date` and `Notional`. `D0601`: date cells 15/03/2027 against 16/03/2027 are one day (one serial) apart, but Threshold does not apply to dates, which must match exactly: Trade Date FALSE. On the same row Notional 1000000 against 1000003 (difference 3 <= 5) is TRUE, showing that the Threshold is in force for numbers. Control `D0602` TRUE in both columns. Both keys `Found`; Trade Date mismatches 1, Notional mismatches 0, All Match FALSE 1; no data issues.
+
+### DT-07 — A date cell for 15/03/2027 against the number 46461
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `DT-07`; `Reference.xlsx` sheets `DT-07`
+
+**Setup `DT-07`** (`setups/DT-07.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `DT-07`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `DT-07`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Trade Date` = Reference `Trade Date`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+When one value is date-like and the other a number, the number is read as an Excel date serial (`Reference.xlsx` uses the 1900 system, in which 46461 is 15/03/2027). `D0701`: the date cell 15/03/2027 against the General number cell 46461 (displayed `46461`) TRUE. `D0702`: against the text `46461`, a number under §8.2 (C13), TRUE. `D0703`: against the number cell 46462 (16/03/2027) FALSE. Control `D0704` TRUE. All 4 keys `Found`; Trade Date mismatches 1, All Match FALSE 1; no data issues.
+
+### DT-08 — A date from a 1904 workbook against the same date from a 1900 workbook
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `DT-08`; `Dates 1904 DT-08.xlsx` (xlsx, 1 sheet, 1904 date system: `DT-08`)
+
+**Setup `DT-08`** (`setups/DT-08.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `DT-08`; aggregation None; duplicate handling Exclude
+- Reference: file `Dates 1904 DT-08.xlsx`, sheet `DT-08`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Trade Date` = Reference `Trade Date`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+The Reference workbook `Dates 1904 DT-08.xlsx` uses the 1904 date system; `Comparison.xlsx` uses the 1900 system. `D0801`: the 1904 date cell for 15/03/2027 (serial 44999) against the 1900 date cell for 15/03/2027 (serial 46461) TRUE. `D0802`: beyond the §13 row, the General number cell 44999 in the 1904 workbook is read as a 1904-system serial (§8.3), so it is 15/03/2027 and matches the 1900 date cell: TRUE (read as a 1900 serial it would be 14/03/2023). Control `D0803` (30/06/2027 date cells) TRUE. All 3 keys `Found`, every Match TRUE, no data issues.
+
+### DT-09 — A date against non-date text (`TBC`)
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `DT-09`; `Reference.xlsx` sheets `DT-09`
+
+**Setup `DT-09`** (`setups/DT-09.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `DT-09`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `DT-09`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Trade Date` = Reference `Trade Date`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+A date-like value against text that is neither date-like nor a number is FALSE (§8 rule 3). `D0901`: the date cell 15/03/2027 against `TBC` FALSE. `D0902`: the date-like text `15/03/2027` against `TBC` FALSE. Control `D0903` TRUE. All 3 keys `Found`; Trade Date mismatches 2, All Match FALSE 2; no data issues.
+
+### DT-10 — `31/02/2027` text against `31/02/2027` text
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `DT-10`; `Reference.xlsx` sheets `DT-10`
+
+**Setup `DT-10`** (`setups/DT-10.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `DT-10`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `DT-10`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Trade Date` = Reference `Trade Date`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+31 February does not exist, so `31/02/2027` is not date-like (and not a number): it is text. `D1001`: `31/02/2027` against `31/02/2027` compares as text (§8 rule 5), TRUE. Beyond the §13 row: `D1002`, `31/02/2027` against `31/2/2027` is a text comparison of different strings, FALSE; `D1003`, `31/02/2027` against the date cell 03/03/2027 (the date a rolling-over reader would make of it) is a date-like value against non-date text, FALSE (§8 rule 3). Control `D1004` TRUE. All 4 keys `Found`; Trade Date mismatches 2, All Match FALSE 2; no data issues.
+
+### BL-01 — Blank against blank
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `BL-01`; `Reference.xlsx` sheets `BL-01`
+
+**Setup `BL-01`** (`setups/BL-01.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `BL-01`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `BL-01`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+`B0101`: an empty Notional cell against an empty cell, TRUE (§8 rule 2). Beyond the §13 row, `B0102`: a text cell holding only three spaces is blank too, so against an empty cell it is TRUE. Control `B0103` TRUE. All 3 keys `Found` (each row has its key, so none is an empty row), every Match TRUE, no data issues; the grid shows the empty value and the text of three spaces as stored.
+
+### BL-02 — Blank against 0
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `BL-02`; `Reference.xlsx` sheets `BL-02`
+
+**Setup `BL-02`** (`setups/BL-02.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `BL-02`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `BL-02`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Blank against any non-blank value, including 0, is FALSE, either way round (§8 rule 2). `B0201`: an empty Comparison cell against the number cell 0, FALSE. `B0202`: the number cell 0 against an empty Reference cell, FALSE. Control `B0203` TRUE. All 3 keys `Found`; Notional mismatches 2, All Match FALSE 2; no data issues.
+
+### BL-03 — A number against non-numeric text
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `BL-03`; `Reference.xlsx` sheets `BL-03`
+
+**Setup `BL-03`** (`setups/BL-03.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `BL-03`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `BL-03`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+`Pending` is non-numeric text, so the pair is not two numbers and compares as text (§8 rule 5): FALSE. `B0301`: the number cell 500 against `Pending`, FALSE. `B0302`: the numeric text `500` against `Pending`, FALSE. Control `B0303` TRUE. All 3 keys `Found`; Notional mismatches 2, All Match FALSE 2; no data issues.
+
+### BL-04 — `N/A`, `NULL` and `nil` against blank
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `BL-04`; `Reference.xlsx` sheets `BL-04`
+
+**Setup `BL-04`** (`setups/BL-04.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `BL-04`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `BL-04`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Placeholders are blank (§8.2), so against an empty cell they are TRUE (§8 rule 2): `B0401` `N/A`, `B0402` `NULL` and `B0403` `nil` (Comparison) against empty Reference cells, all TRUE. Beyond the §13 row: `B0404`, an empty Comparison cell against `Null` (Reference; placeholders are blank in any case, either way round), TRUE; `B0405`, a bare `NA` is not a placeholder, so against an empty cell it is FALSE. Control `B0406` TRUE. All 6 keys `Found`; Notional mismatches 1, All Match FALSE 1; no data issues; the grid shows the placeholders as stored.
+
+### BL-05 — `#N/A` against `#N/A`
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `BL-05`; `Reference.xlsx` sheets `BL-05`
+
+**Setup `BL-05`** (`setups/BL-05.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `BL-05`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `BL-05`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+`B0501`: the `#N/A` error cell against the `#N/A` error cell is the same error (§8 rule 1), TRUE. Each error cell records an `Excel error value` data issue (C8): Comparison row 2 and Reference row 2, column Notional, value `#N/A`. Control `B0502` TRUE. Both keys `Found`, every Match TRUE; 2 data issues.
+
+### BL-06 — `#N/A` against `#REF!`, and `#N/A` against 5
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `BL-06`; `Reference.xlsx` sheets `BL-06`
+
+**Setup `BL-06`** (`setups/BL-06.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `BL-06`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `BL-06`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+An error against anything but the same error is FALSE (§8 rule 1). `B0601`: `#N/A` against `#REF!` (error cells), FALSE. `B0602`: the `#N/A` error cell against the number cell 5, FALSE. Control `B0603` TRUE. All 3 keys `Found`; Notional mismatches 2, All Match FALSE 2. 3 `Excel error value` data issues, one per error cell (C8): Comparison rows 2 and 3 (`#N/A`), Reference row 2 (`#REF!`).
+
+### BL-07 — The text `#N/A` from a CSV against an `#N/A` error cell
+
+- **Kind:** engine
+- **Files and sheets:** `Reference.xlsx` sheets `BL-07`; `Errors.csv` (csv, comma-separated, utf-8, CRLF line endings)
+
+**Setup `BL-07`** (`setups/BL-07.pramaan.json`)
+
+- Comparison: file `Errors.csv`, sheet `Errors`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `BL-07`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+The Comparison side is `Errors.csv` (sheet `Errors`). `B0701`: the CSV text `#N/A` exactly matches an error code, so it is the error value `#N/A` (§8.4); against the `#N/A` error cell in `Reference.xlsx` it is the same error, TRUE. Each records an `Excel error value` data issue (C8): Comparison row 2 (the text `#N/A`, as stored) and Reference row 2 (the error cell). Control `B0702` (CSV text `750000` against the number cell 750000) TRUE. Both keys `Found`, every Match TRUE; 2 data issues.
+
+### ST-01 — Keys only on the Comparison side
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `ST-01`; `Reference.xlsx` sheets `ST-01`
+
+**Setup `ST-01`** (`setups/ST-01.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `ST-01`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `ST-01`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+`S0102` and `S0104` exist only on the Comparison side: status `Only in Comparison`. Their grid rows show the Comparison values, with every Reference value and Match blank (`null`) and All Match `Only in Comparison`; they are not compared and not counted as mismatches. `S0101` and `S0103` are `Found` with every Match TRUE. Summary: Found 2, Only in Comparison 2, Only in Reference 0; Notional and Counterparty mismatches 0, All Match FALSE 0; no data issues.
+
+### ST-02 — Keys only on the Reference side
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `ST-02`; `Reference.xlsx` sheets `ST-02`
+
+**Setup `ST-02`** (`setups/ST-02.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `ST-02`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `ST-02`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Compare Pairs `Notional` / `Notional Amt` and `Counterparty`. `S0202` (Reference row 3) and `S0204` (Reference row 5) exist only on the Reference side: status `Only in Reference`. They are listed in the Exceptions section only, with their source row and Reference values labelled by the Comparison headers `Notional` and `Counterparty` (C14), and are not in the results grid, which has the 2 `Found` keys `S0201` and `S0203` with every Match TRUE. Summary: Found 2, Only in Comparison 0, Only in Reference 2; Reference compared rows 4; mismatches 0, All Match FALSE 0; no data issues.
