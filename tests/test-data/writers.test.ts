@@ -21,7 +21,7 @@ const probe: SheetData = {
       { formula: '1+2', result: 3 },
       { formula: 'A2&"x"' },
     ],
-    ['merged', null, null, null, null, null, null, null, null],
+    ['merged', { number: 100 }, null, null, null, null, null, null, null],
     [null, null, null, null, null, null, null, null, null],
     [null, null, null, null, null, null, null, null, null],
     ['tail', { number: 7 }, null, null, null, null, null, { formula: 'A2', result: 'hello' }, { formula: 'TRUE', result: true }],
@@ -37,7 +37,11 @@ const probeNoFormulas: SheetData = {
   ...probe,
   rows: probe.rows.map((row) => row.map((cell) => (cell !== null && typeof cell === 'object' && 'formula' in cell ? null : cell))),
 };
-const xlsSpec: Extract<FileSpec, { kind: 'xls' }> = { kind: 'xls', path: 'p.xls', sheets: [probeNoFormulas] };
+// .xls output keeps neither hidden rows nor an auto-filter (writeXls refuses them), so drop them too
+const { hiddenRows: _hiddenRows, autoFilter: _autoFilter, ...probeXlsBase } = probeNoFormulas;
+void _hiddenRows;
+void _autoFilter;
+const xlsSpec: Extract<FileSpec, { kind: 'xls' }> = { kind: 'xls', path: 'p.xls', sheets: [probeXlsBase] };
 
 const readOpts = { cellFormula: true, cellNF: true, cellStyles: true, cellDates: false } as const;
 
@@ -65,6 +69,7 @@ describe('writeXlsx', () => {
     expect(ws['I6']).toMatchObject({ t: 'b', v: true, f: 'TRUE' });
 
     expect(ws['!merges']!.map((r) => XLSX.utils.encode_range(r))).toEqual(['B3:B5']);
+    expect(ws['B3']).toMatchObject({ t: 'n', v: 100 }); // the merge master keeps its value
     expect(ws['!rows']![3]!.hidden).toBe(true);
     expect(ws['!rows']![2]?.hidden).toBeFalsy();
     expect(ws['!autofilter']!.ref).toBe('A1:I6');
@@ -107,6 +112,12 @@ describe('writeXls', () => {
     expect(ws['F2']).toMatchObject({ t: 'b', v: true });
     expect(ws['G2']).toMatchObject({ t: 'e', w: '#N/A' });
     expect(ws['!merges']!.map((r) => XLSX.utils.encode_range(r))).toEqual(['B3:B5']);
+    expect(ws['B3']).toMatchObject({ t: 'n', v: 100 }); // the merge master keeps its value
+  });
+
+  it('refuses hiddenRows and autoFilter, which BIFF8 output would silently drop', () => {
+    expect(() => writeXls({ kind: 'xls', path: 'h.xls', sheets: [{ ...probeXlsBase, hiddenRows: [2] }] })).toThrow(/hiddenRows/);
+    expect(() => writeXls({ kind: 'xls', path: 'a.xls', sheets: [{ ...probeXlsBase, autoFilter: 'A1:I6' }] })).toThrow(/autoFilter/);
   });
 
   it('is byte-identical across runs', () => {

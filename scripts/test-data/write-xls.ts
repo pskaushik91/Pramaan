@@ -34,6 +34,9 @@ function toCell(cell: Exclude<CellValue, null>): XLSX.CellObject {
 }
 
 function toWorksheet(sheet: SheetData): XLSX.WorkSheet {
+  // BIFF8 output through SheetJS would silently drop these, so refuse them.
+  if (sheet.hiddenRows?.length) throw new Error(`writeXls: sheet "${sheet.name}" has hiddenRows, which .xls output does not keep`);
+  if (sheet.autoFilter) throw new Error(`writeXls: sheet "${sheet.name}" has an autoFilter, which .xls output does not keep`);
   const ws: XLSX.WorkSheet = {};
   let maxCol = 0;
   sheet.rows.forEach((row, r) => {

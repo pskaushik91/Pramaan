@@ -17,6 +17,26 @@ describe('excelSerial', () => {
   it('adds the time of day as a fraction', () => {
     expect(excelSerial('2027-03-15T14:30', false)).toBeCloseTo(46461 + 14.5 / 24, 9);
   });
+  it('rejects impossible calendar dates', () => {
+    expect(() => excelSerial('2027-02-30', false)).toThrow();
+    expect(() => excelSerial('2027-13-01', false)).toThrow();
+    expect(() => excelSerial('2027-00-10', false)).toThrow();
+    expect(() => excelSerial('2027-04-31', false)).toThrow();
+    expect(() => excelSerial('2027-02-29', false)).toThrow();
+    expect(() => excelSerial('2027-03-00', false)).toThrow();
+  });
+  it('accepts real leap days and month ends', () => {
+    expect(() => excelSerial('2028-02-29', false)).not.toThrow();
+    expect(() => excelSerial('2000-02-29', false)).not.toThrow();
+    expect(() => excelSerial('2100-02-29', false)).toThrow();
+    expect(() => excelSerial('2027-12-31', true)).not.toThrow();
+  });
+  it('rejects hours above 23 and minutes above 59', () => {
+    expect(() => excelSerial('2027-03-15T24:00', false)).toThrow();
+    expect(() => excelSerial('2027-03-15T10:60', false)).toThrow();
+    expect(() => excelSerial('2027-03-15T23:59', false)).not.toThrow();
+    expect(() => excelSerial('2027-03-15T00:00', false)).not.toThrow();
+  });
   it('rejects malformed input', () => {
     expect(() => excelSerial('15/03/2027', false)).toThrow();
   });

@@ -14,12 +14,21 @@ function daysFromCivil(y: number, m: number, d: number): number {
   return era * 146097 + doe - 719468;
 }
 
+function daysInMonth(y: number, m: number): number {
+  if (m === 2) return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 29 : 28;
+  return [4, 6, 9, 11].includes(m) ? 30 : 31;
+}
+
 const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?$/;
 
 export function excelSerial(date: string, date1904: boolean): number {
   const match = DATE_RE.exec(date);
   if (!match) throw new Error(`excelSerial: expected yyyy-mm-dd or yyyy-mm-ddThh:mm, got "${date}"`);
   const [y, m, d] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  if (m < 1 || m > 12 || d < 1 || d > daysInMonth(y, m)) throw new Error(`excelSerial: "${date}" is not a real calendar date`);
+  if (match[4] !== undefined && (Number(match[4]) > 23 || Number(match[5]) > 59)) {
+    throw new Error(`excelSerial: "${date}" has an impossible time of day`);
+  }
   const days = daysFromCivil(y, m, d);
   let serial: number;
   if (date1904) {

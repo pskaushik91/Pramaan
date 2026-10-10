@@ -132,6 +132,7 @@ interface Tweaks {
   skipHeading?: boolean;
   extraScenarios?: Scenario[];
   nfdFileName?: boolean;
+  rootFiles?: Record<string, Buffer>;
 }
 
 const tempDirs: string[] = [];
@@ -153,6 +154,7 @@ function problemsFor(tweaks: Tweaks = {}): string[] {
   // Comparison row 3 is empty.
   writeBook(join(root, 'Comparison.xlsx'), 'KY-01', [['Trade ID', 'Notional'], ['24', 100], [null], ['25', 50]]);
   writeBook(join(root, 'Reference.xlsx'), 'KY-01', [['Trade ID', 'Notional '], ['24', 100]]);
+  for (const [name, bytes] of Object.entries(tweaks.rootFiles ?? {})) writeFileSync(join(root, name), bytes);
   const scenario = baseScenario();
   tweaks.scenario?.(scenario);
   for (const run of scenario.runs) {
@@ -186,9 +188,10 @@ describe('checkTestData', () => {
 
   it('reports an unknown run name in the expected file', () => {
     const p = problemsFor({ expected: (e) => (e.runs[0].run = 'nope') });
-    expect(p).toHaveLength(1);
-    expect(p[0]).toContain('KY-01');
-    expect(p[0]).toContain('nope');
+    // the unknown name, and (check 4) the run left without an expected result
+    expect(p).toHaveLength(2);
+    expect(p.every((x) => x.startsWith('KY-01:'))).toBe(true);
+    expect(p.some((x) => x.includes('"nope"'))).toBe(true);
   });
 
   it('reports an unknown run named by an assertion', () => {
@@ -352,6 +355,161 @@ describe('checkTestData', () => {
     scenario.runs[0].setup.comparison.file = 'Locked.xlsx';
     writeFileSync(join(root, 'setups', 'KY-01.pramaan.json'), JSON.stringify(scenario.runs[0].setup));
     expect(checkTestData({ root, scenarios: [scenario], specText: tinySpec })).toHaveLength(1);
+  });
+
+  // ---- hardening (Task 4 extras)
+
+  describe('sheet-check exemptions', () => {
+    const garbage = Buffer.from('not a zip');
+    const useFile = (file: string) => (s: Scenario) => (s.runs[0].setup.comparison.file = file);
+    const mine = (p: string[]) => p.filter((x) => x.startsWith('KY-01:'));
+
+    it('exempts a file that any scenario declares as raw', () => {
+      const other: Scenario = { ...baseScenario(), id: 'ZZ-99', files: [{ kind: 'raw', path: 'Weird.xlsx', bytes: garbage }] };
+      expect(mine(problemsFor({ rootFiles: { 'Weird.xlsx': garbage }, scenario: useFile('Weird.xlsx'), extraScenarios: [other] }))).toEqual([]);
+    });
+
+    it('exempts a file that any scenario declares with a password', () => {
+      const other: Scenario = { ...baseScenario(), id: 'ZZ-99', files: [{ kind: 'xlsx', path: 'Locked.xlsx', sheets: [], password: 'pw' }] };
+      expect(mine(problemsFor({ rootFiles: { 'Locked.xlsx': garbage }, scenario: useFile('Locked.xlsx'), extraScenarios: [other] }))).toEqual([]);
+    });
+
+    it('exempts the special files by name, whoever declares them', () => {
+      expect(mine(problemsFor({ rootFiles: { 'Corrupt.xlsx': garbage }, scenario: useFile('Corrupt.xlsx') }))).toEqual([]);
+    });
+
+    it('still reports an unreadable file nobody declares as raw, protected or special', () => {
+      const p = mine(problemsFor({ rootFiles: { 'Weird.xlsx': garbage }, scenario: useFile('Weird.xlsx') }));
+      expect(p).toHaveLength(1);
+      expect(p[0]).toContain('Weird.xlsx');
+    });
+
+    it('does not exempt a file merely named like a special file', () => {
+      expect(mine(problemsFor({ rootFiles: { 'Corrupt2.xlsx': garbage }, scenario: useFile('Corrupt2.xlsx') }))).toHaveLength(1);
+    });
+  });
+
+  describe('full-run structure', () => {
+    const agg = (s: Scenario) => (s.runs[0].setup.reference.aggregation = 'Aggregate by key');
+    const group = { displayedKey: '24', rows: [2], values: { 'Notional ': num(100) } };
+
+    it('reports groups present on a side that is not aggregated', () => {
+      const p = problemsFor({ expected: (e) => (e.runs[0].prepared.reference.groups = [group]) });
+      expect(p).toHaveLength(1);
+      expect(p[0]).toContain('KY-01');
+      expect(p[0]).toMatch(/groups/);
+    });
+
+    it('reports groups missing on an aggregated side', () => {
+      const p = problemsFor({ scenario: agg });
+      expect(p).toHaveLength(1);
+      expect(p[0]).toMatch(/groups/);
+    });
+
+    it('accepts groups on an aggregated side', () => {
+      expect(problemsFor({ scenario: agg, expected: (e) => (e.runs[0].prepared.reference.groups = [group]) })).toEqual([]);
+    });
+
+    it('accepts an empty groups list on an aggregated side', () => {
+      expect(problemsFor({ scenario: agg, expected: (e) => (e.runs[0].prepared.reference.groups = []) })).toEqual([]);
+    });
+
+    const dup = (handling: Json, repeatsOn: string[]) => (e: Json) => {
+      e.runs[0].duplicates = [{ displayedKey: '24', repeatsOn, rows: { comparison: [2], reference: [2] }, handling }];
+    };
+
+    it('accepts duplicate handling with exactly one entry per repeating side', () => {
+      expect(problemsFor({ expected: dup({ comparison: 'Excluded' }, ['Comparison']) })).toEqual([]);
+      expect(
+        problemsFor({ expected: dup({ comparison: 'First row used', reference: 'Last row used' }, ['Comparison', 'Reference']) }),
+      ).toEqual([]);
+    });
+
+    it('reports a repeating side without a handling entry', () => {
+      const p = problemsFor({ expected: dup({ comparison: 'Excluded' }, ['Comparison', 'Reference']) });
+      expect(p).toHaveLength(1);
+      expect(p[0]).toMatch(/handling/);
+    });
+
+    it('reports a handling entry for a side that does not repeat', () => {
+      const p = problemsFor({ expected: dup({ comparison: 'Excluded', reference: 'Excluded' }, ['Comparison']) });
+      expect(p).toHaveLength(1);
+      expect(p[0]).toMatch(/handling/);
+    });
+
+    it('reports a mismatchesByColumn key that is not a Compare Pair', () => {
+      const p = problemsFor({ expected: (e) => (e.runs[0].summary.mismatchesByColumn = { Notional: 0, Extra: 0 }) });
+      expect(p).toHaveLength(1);
+      expect(p[0]).toContain('mismatchesByColumn');
+    });
+
+    it('reports a Compare Pair missing from mismatchesByColumn', () => {
+      const p = problemsFor({ expected: (e) => (e.runs[0].summary.mismatchesByColumn = {}) });
+      expect(p).toHaveLength(1);
+      expect(p[0]).toContain('mismatchesByColumn');
+    });
+
+    it('reports grid columns that differ from the Compare Pairs', () => {
+      const p = problemsFor({ expected: (e) => (e.runs[0].grid[0].columns[0].column = 'Nominal') });
+      expect(p).toHaveLength(1);
+      expect(p[0]).toContain('grid');
+      expect(p[0]).toContain('Nominal');
+    });
+
+    it('reports a grid row with a missing column', () => {
+      const p = problemsFor({ expected: (e) => (e.runs[0].grid[0].columns = []) });
+      expect(p).toHaveLength(1);
+      expect(p[0]).toContain('grid');
+    });
+
+    it('reports exception columns that differ from the Compare Pairs, and accepts matching ones', () => {
+      const exception = (column: string) => (e: Json) =>
+        (e.runs[0].exceptions = [{ key: '26', sourceRows: [2], values: [{ column, reference: num(1) }] }]);
+      expect(problemsFor({ expected: exception('Notional') })).toEqual([]);
+      const p = problemsFor({ expected: exception('Nominal') });
+      expect(p).toHaveLength(1);
+      expect(p[0]).toContain('exception');
+    });
+
+    it('orders grid columns like the Compare Pairs', () => {
+      const two = (s: Scenario) =>
+        s.runs[0].setup.comparePairs.push({ comparison: 'Trade ID', reference: 'Trade ID', function: null });
+      const cols = (names: string[]) => (e: Json) => {
+        e.runs[0].summary.mismatchesByColumn = { Notional: 0, 'Trade ID': 0 };
+        e.runs[0].grid[0].columns = names.map((column) => ({ column, reference: num(1), comparison: num(1), match: true }));
+      };
+      expect(problemsFor({ scenario: two, expected: cols(['Notional', 'Trade ID']) })).toEqual([]);
+      const p = problemsFor({ scenario: two, expected: cols(['Trade ID', 'Notional']) });
+      expect(p).toHaveLength(1);
+      expect(p[0]).toContain('grid');
+    });
+  });
+
+  describe('every engine run has an expected result', () => {
+    const second = (s: Scenario) => s.runs.push({ name: 'KY-01-variant', setup: baseSetup() });
+
+    it('reports an engine run that no RunExpectation names', () => {
+      const p = problemsFor({ scenario: second });
+      expect(p).toHaveLength(1);
+      expect(p[0]).toContain('KY-01-variant');
+    });
+
+    it('accepts a run covered by a sameResultsAs expectation', () => {
+      const p = problemsFor({
+        scenario: second,
+        expected: (e) => e.runs.push({ run: 'KY-01-variant', scope: 'sameResultsAs', sameResultsAs: 'KY-01' }),
+      });
+      expect(p).toEqual([]);
+    });
+
+    it('does not count a run that is only the target of sameResultsAs', () => {
+      const p = problemsFor({
+        scenario: second,
+        expected: (e) => (e.runs = [{ run: 'KY-01', scope: 'sameResultsAs', sameResultsAs: 'KY-01-variant' }]),
+      });
+      expect(p).toHaveLength(1);
+      expect(p[0]).toContain('KY-01-variant');
+    });
   });
 
   it('counts the rows of a merged range as non-empty', () => {
