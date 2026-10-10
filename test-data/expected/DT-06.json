@@ -1,0 +1,85 @@
+{
+  "id": "DT-06",
+  "kind": "engine",
+  "runs": [
+    {
+      "run": "DT-06",
+      "scope": "full",
+      "prepared": {
+        "comparison": {
+          "sourceRows": 2,
+          "skippedEmptyRows": [],
+          "rows": [
+            {
+              "row": 2, "keyParts": ["D0601"], "displayedKey": "D0601", "status": "Found",
+              "values": {
+                "Trade Date": { "type": "date", "date": "2027-03-15", "display": "15/03/2027" },
+                "Notional": { "type": "number", "number": 1000000, "display": "1000000" }
+              }
+            },
+            {
+              "row": 3, "keyParts": ["D0602"], "displayedKey": "D0602", "status": "Found",
+              "values": {
+                "Trade Date": { "type": "date", "date": "2027-06-30", "display": "30/06/2027" },
+                "Notional": { "type": "number", "number": 500000, "display": "500000" }
+              }
+            }
+          ]
+        },
+        "reference": {
+          "sourceRows": 2,
+          "skippedEmptyRows": [],
+          "rows": [
+            {
+              "row": 2, "keyParts": ["D0601"], "displayedKey": "D0601", "status": "Found",
+              "values": {
+                "Trade Date": { "type": "date", "date": "2027-03-16", "display": "16/03/2027" },
+                "Notional": { "type": "number", "number": 1000003, "display": "1000003" }
+              }
+            },
+            {
+              "row": 3, "keyParts": ["D0602"], "displayedKey": "D0602", "status": "Found",
+              "values": {
+                "Trade Date": { "type": "date", "date": "2027-06-30", "display": "30/06/2027" },
+                "Notional": { "type": "number", "number": 500000, "display": "500000" }
+              }
+            }
+          ]
+        }
+      },
+      "dataIssues": [],
+      "duplicates": [],
+      "grid": [
+        {
+          "key": "D0601", "keyStatus": "Found", "duplicateNote": "", "allMatch": false,
+          "columns": [
+            { "column": "Trade Date", "reference": { "type": "date", "date": "2027-03-16", "display": "16/03/2027" }, "comparison": { "type": "date", "date": "2027-03-15", "display": "15/03/2027" }, "match": false },
+            { "column": "Notional", "reference": { "type": "number", "number": 1000003, "display": "1000003" }, "comparison": { "type": "number", "number": 1000000, "display": "1000000" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [2], "reference": [2] }
+        },
+        {
+          "key": "D0602", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Trade Date", "reference": { "type": "date", "date": "2027-06-30", "display": "30/06/2027" }, "comparison": { "type": "date", "date": "2027-06-30", "display": "30/06/2027" }, "match": true },
+            { "column": "Notional", "reference": { "type": "number", "number": 500000, "display": "500000" }, "comparison": { "type": "number", "number": 500000, "display": "500000" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [3], "reference": [3] }
+        }
+      ],
+      "exceptions": [],
+      "summary": {
+        "comparison": { "sourceRows": 2, "comparedRows": 2, "duplicateKeys": 0, "duplicateRows": 0 },
+        "reference": { "sourceRows": 2, "comparedRows": 2, "duplicateKeys": 0, "duplicateRows": 0 },
+        "found": 2,
+        "onlyInComparison": 0,
+        "onlyInReference": 0,
+        "duplicateExcludedKeys": 0,
+        "duplicateNotUsedRows": 0,
+        "mismatchesByColumn": { "Trade Date": 1, "Notional": 0 },
+        "allMatchFalse": 1,
+        "dataIssuesByType": {}
+      }
+    }
+  ]
+}
