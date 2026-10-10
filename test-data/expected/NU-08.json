@@ -10,7 +10,7 @@
           "sourceRows": 2,
           "skippedEmptyRows": [],
           "rows": [
-            { "row": 2, "keyParts": ["N0801"], "displayedKey": "N0801", "status": "Found", "values": { "Notional": { "type": "text", "text": "1 000" } } },
+            { "row": 2, "keyParts": ["N0801"], "displayedKey": "N0801", "status": "Found", "values": { "Notional": { "type": "text", "text": "1\u00a0000" } } },
             { "row": 3, "keyParts": ["N0802"], "displayedKey": "N0802", "status": "Found", "values": { "Notional": { "type": "number", "number": 250000, "display": "250000" } } }
           ]
         },
@@ -29,7 +29,7 @@
         {
           "key": "N0801", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
           "columns": [
-            { "column": "Notional", "reference": { "type": "number", "number": 1000, "display": "1000" }, "comparison": { "type": "text", "text": "1 000" }, "match": true }
+            { "column": "Notional", "reference": { "type": "number", "number": 1000, "display": "1000" }, "comparison": { "type": "text", "text": "1\u00a0000" }, "match": true }
           ],
           "sourceRows": { "comparison": [2], "reference": [2] }
         },

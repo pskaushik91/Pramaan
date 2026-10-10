@@ -10,8 +10,8 @@
           "sourceRows": 3,
           "skippedEmptyRows": [],
           "rows": [
-            { "row": 2, "keyParts": ["X0401"], "displayedKey": "X0401", "status": "Found", "values": { "Counterparty": { "type": "text", "text": "Credit Suisse" } } },
-            { "row": 3, "keyParts": ["X0402"], "displayedKey": "X0402", "status": "Found", "values": { "Counterparty": { "type": "text", "text": "Nom​ura" } } },
+            { "row": 2, "keyParts": ["X0401"], "displayedKey": "X0401", "status": "Found", "values": { "Counterparty": { "type": "text", "text": "Credit\u00a0Suisse" } } },
+            { "row": 3, "keyParts": ["X0402"], "displayedKey": "X0402", "status": "Found", "values": { "Counterparty": { "type": "text", "text": "Nom\u200bura" } } },
             { "row": 4, "keyParts": ["X0403"], "displayedKey": "X0403", "status": "Found", "values": { "Counterparty": { "type": "text", "text": "HSBC" } } }
           ]
         },
@@ -31,14 +31,14 @@
         {
           "key": "X0401", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
           "columns": [
-            { "column": "Counterparty", "reference": { "type": "text", "text": "Credit Suisse" }, "comparison": { "type": "text", "text": "Credit Suisse" }, "match": true }
+            { "column": "Counterparty", "reference": { "type": "text", "text": "Credit Suisse" }, "comparison": { "type": "text", "text": "Credit\u00a0Suisse" }, "match": true }
           ],
           "sourceRows": { "comparison": [2], "reference": [2] }
         },
         {
           "key": "X0402", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
           "columns": [
-            { "column": "Counterparty", "reference": { "type": "text", "text": "Nomura" }, "comparison": { "type": "text", "text": "Nom​ura" }, "match": true }
+            { "column": "Counterparty", "reference": { "type": "text", "text": "Nomura" }, "comparison": { "type": "text", "text": "Nom\u200bura" }, "match": true }
           ],
           "sourceRows": { "comparison": [3], "reference": [3] }
         },

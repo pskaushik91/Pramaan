@@ -9,7 +9,7 @@
  *
  * "X against Y" in a §13 row means the Comparison value X against the Reference value Y.
  *
- * Invisible characters are written as escapes: ` ` (non-breaking space) and `​` (zero-width space).
+ * Invisible characters are written as escapes: `\u00A0` (non-breaking space) and `\u200B` (zero-width space).
  *
  * Expected results are in `test-data/expected/TX-*.json`, worked out by hand.
  */
@@ -21,8 +21,8 @@ import type { SetupFile } from '../setup-schema';
 /** A boolean cell. */
 const b = (value: boolean): CellValue => ({ boolean: value });
 
-const NBSP = ' ';
-const ZWSP = '​';
+const NBSP = '\u00A0';
+const ZWSP = '\u200B';
 
 /** The same sheet name in both workbooks: the scenario ID. */
 function sheets(id: string, comparison: CellValue[][], reference: CellValue[][]): { comparison: SheetData[]; reference: SheetData[] } {
