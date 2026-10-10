@@ -1,0 +1,36 @@
+{
+  "format": "pramaan-setup",
+  "formatVersion": 1,
+  "comparison": {
+    "file": "Comparison.xlsx",
+    "sheet": "KY-13",
+    "aggregation": "None",
+    "duplicateHandling": "Exclude"
+  },
+  "reference": {
+    "file": "Reference.xlsx",
+    "sheet": "KY-13",
+    "aggregation": "None",
+    "duplicateHandling": "Exclude"
+  },
+  "keyPairs": [
+    {
+      "comparison": "Trade ID",
+      "reference": "Trade ID"
+    }
+  ],
+  "comparePairs": [
+    {
+      "comparison": "Notional",
+      "reference": "Notional",
+      "function": null
+    },
+    {
+      "comparison": "Counterparty",
+      "reference": "Counterparty",
+      "function": null
+    }
+  ],
+  "threshold": 0,
+  "ignoreSign": false
+}

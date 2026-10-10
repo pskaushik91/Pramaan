@@ -616,8 +616,6 @@ describe('checkTestData', () => {
  * Each authoring task removes its IDs from this list.
  */
 const NOT_YET_COVERED: string[] = [
-  'KY-01', 'KY-02', 'KY-03', 'KY-04', 'KY-05', 'KY-06', 'KY-07', 'KY-08', 'KY-09', 'KY-10',
-  'KY-11', 'KY-12', 'KY-13',
   'DU-01', 'DU-02', 'DU-03', 'DU-04', 'DU-05', 'DU-06', 'DU-07', 'DU-08', 'DU-09', 'DU-10',
   'DU-11', 'DU-12',
   'AG-01', 'AG-02', 'AG-03', 'AG-04', 'AG-05', 'AG-06', 'AG-07', 'AG-08', 'AG-09', 'AG-10',
