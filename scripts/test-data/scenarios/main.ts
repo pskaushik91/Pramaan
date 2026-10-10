@@ -120,7 +120,8 @@ function mainSetup(files: { comparison: string; reference: string; comparisonShe
   };
 }
 
-const xlsxSetup = (): SetupFile =>
+/** The Setup of run `Main` (xlsx); scenarios that only reuse `Main` give their own run this Setup. */
+export const mainXlsxSetup = (): SetupFile =>
   mainSetup({ comparison: 'Comparison.xlsx', reference: 'Reference.xlsx', comparisonSheet: 'Main', referenceSheet: 'Main' });
 
 const MAIN_OUTCOME_COUNTS =
@@ -133,7 +134,7 @@ export const mainScenarios: Scenario[] = [
     id: 'IN-01',
     title: '`.xlsx` workbook with several sheets',
     kind: 'ui',
-    runs: [{ name: 'IN-01', setup: xlsxSetup() }],
+    runs: [{ name: 'IN-01', setup: mainXlsxSetup() }],
     uses: ['Comparison.xlsx', 'Reference.xlsx'],
     outcome:
       'Every sheet of `Comparison.xlsx` is listed in the Comparison sheet dropdown, in workbook order (`expected/IN-01.json` lists them), ' +
@@ -151,7 +152,7 @@ export const mainScenarios: Scenario[] = [
       { kind: 'xls', path: 'Reference.xls', sheets: [mainReference] },
     ],
     runs: [
-      { name: 'Main', setup: xlsxSetup(), location: 'root' },
+      { name: 'Main', setup: mainXlsxSetup(), location: 'root' },
       {
         name: 'Main-xls',
         setup: mainSetup({ comparison: 'Comparison.xls', reference: 'Reference.xls', comparisonSheet: 'Main', referenceSheet: 'Main' }),
@@ -191,7 +192,7 @@ export const mainScenarios: Scenario[] = [
     id: 'IN-22',
     title: 'Engine tests run under `TZ=Asia/Kolkata` and `TZ=UTC`',
     kind: 'engine',
-    runs: [{ name: 'Main-tz', setup: xlsxSetup() }],
+    runs: [{ name: 'Main-tz', setup: mainXlsxSetup() }],
     uses: ['Comparison.xlsx', 'Reference.xlsx'],
     outcome:
       'Every engine scenario\'s results are identical under `TZ=Asia/Kolkata` and `TZ=UTC`; no date is shifted ' +
@@ -203,7 +204,7 @@ export const mainScenarios: Scenario[] = [
     id: 'IN-23',
     title: 'Source files hashed before and after a full run (and, from Phase 5, an export)',
     kind: 'export',
-    runs: [{ name: 'IN-23', setup: xlsxSetup() }],
+    runs: [{ name: 'IN-23', setup: mainXlsxSetup() }],
     uses: ['Comparison.xlsx', 'Reference.xlsx'],
     outcome:
       'The hashes of `Comparison.xlsx` and `Reference.xlsx` are unchanged after run `IN-23` (the `Main` Setup) and, from Phase 5, after an export.',

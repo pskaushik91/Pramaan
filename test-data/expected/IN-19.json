@@ -1,0 +1,18 @@
+{
+  "id": "IN-19",
+  "kind": "engine",
+  "runs": [
+    {
+      "run": "IN-19",
+      "scope": "blocked",
+      "validation": [
+        {
+          "problem": "row1-empty",
+          "table": "Comparison sheet",
+          "message": "Row 1 of IN-19 is empty. Row 1 must hold the column headers.",
+          "mustMention": ["IN-19"]
+        }
+      ]
+    }
+  ]
+}

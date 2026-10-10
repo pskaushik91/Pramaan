@@ -1,0 +1,135 @@
+{
+  "id": "IN-18",
+  "kind": "engine",
+  "runs": [
+    {
+      "run": "IN-18",
+      "scope": "full",
+      "prepared": {
+        "comparison": {
+          "sourceRows": 4,
+          "skippedEmptyRows": [],
+          "rows": [
+            {
+              "row": 2, "keyParts": ["T8601"], "displayedKey": "T8601", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 1000000, "display": "1000000" },
+                "Counterparty": { "type": "text", "text": "Barclays" }
+              }
+            },
+            {
+              "row": 3, "keyParts": ["T8602"], "displayedKey": "T8602", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 2000000, "display": "2000000" },
+                "Counterparty": { "type": "text", "text": "HSBC" }
+              }
+            },
+            {
+              "row": 4, "keyParts": ["T8603"], "displayedKey": "T8603", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 1500000, "display": "1500000" },
+                "Counterparty": { "type": "text", "text": "UBS" }
+              }
+            },
+            {
+              "row": 5, "keyParts": ["T8604"], "displayedKey": "T8604", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 750000, "display": "750000" },
+                "Counterparty": { "type": "text", "text": "Citibank" }
+              }
+            }
+          ]
+        },
+        "reference": {
+          "sourceRows": 4,
+          "skippedEmptyRows": [],
+          "rows": [
+            {
+              "row": 2, "keyParts": ["T8601"], "displayedKey": "T8601", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 1000000, "display": "1000000" },
+                "Counterparty": { "type": "text", "text": "Barclays" }
+              }
+            },
+            {
+              "row": 3, "keyParts": ["T8602"], "displayedKey": "T8602", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 2000000, "display": "2000000" },
+                "Counterparty": { "type": "text", "text": "HSBC" }
+              }
+            },
+            {
+              "row": 4, "keyParts": ["T8603"], "displayedKey": "T8603", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 1500000, "display": "1500000" },
+                "Counterparty": { "type": "text", "text": "UBS" }
+              }
+            },
+            {
+              "row": 5, "keyParts": ["T8604"], "displayedKey": "T8604", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 750000, "display": "750000" },
+                "Counterparty": { "type": "text", "text": "Citibank" }
+              }
+            }
+          ]
+        }
+      },
+      "dataIssues": [],
+      "duplicates": [],
+      "grid": [
+        {
+          "key": "T8601", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 1000000, "display": "1000000" }, "comparison": { "type": "number", "number": 1000000, "display": "1000000" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "Barclays" }, "comparison": { "type": "text", "text": "Barclays" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [2], "reference": [2] }
+        },
+        {
+          "key": "T8602", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 2000000, "display": "2000000" }, "comparison": { "type": "number", "number": 2000000, "display": "2000000" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "HSBC" }, "comparison": { "type": "text", "text": "HSBC" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [3], "reference": [3] }
+        },
+        {
+          "key": "T8603", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 1500000, "display": "1500000" }, "comparison": { "type": "number", "number": 1500000, "display": "1500000" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "UBS" }, "comparison": { "type": "text", "text": "UBS" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [4], "reference": [4] }
+        },
+        {
+          "key": "T8604", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 750000, "display": "750000" }, "comparison": { "type": "number", "number": 750000, "display": "750000" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "Citibank" }, "comparison": { "type": "text", "text": "Citibank" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [5], "reference": [5] }
+        }
+      ],
+      "exceptions": [],
+      "summary": {
+        "comparison": { "sourceRows": 4, "comparedRows": 4, "duplicateKeys": 0, "duplicateRows": 0 },
+        "reference": { "sourceRows": 4, "comparedRows": 4, "duplicateKeys": 0, "duplicateRows": 0 },
+        "found": 4,
+        "onlyInComparison": 0,
+        "onlyInReference": 0,
+        "duplicateExcludedKeys": 0,
+        "duplicateNotUsedRows": 0,
+        "mismatchesByColumn": { "Notional": 0, "Counterparty": 0 },
+        "allMatchFalse": 0,
+        "dataIssuesByType": {}
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "type": "behaviour",
+      "description": "Run IN-18: after unmerging, the Desk cells of Comparison sheet IN-18 rows 2, 3 and 4 (the former merged range D2:D4) all hold Rates Desk; Desk is in no pair, so no data issue is recorded. From Phase 5, the Annotated Comparison sheet of the export shows Rates Desk in the Desk column on all three rows."
+    }
+  ]
+}

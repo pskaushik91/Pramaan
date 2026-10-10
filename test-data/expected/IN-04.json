@@ -1,0 +1,116 @@
+{
+  "id": "IN-04",
+  "kind": "engine",
+  "runs": [
+    {
+      "run": "IN-04",
+      "scope": "full",
+      "prepared": {
+        "comparison": {
+          "sourceRows": 3,
+          "skippedEmptyRows": [],
+          "rows": [
+            {
+              "row": 2, "keyParts": ["T2001"], "displayedKey": "T2001", "status": "Found",
+              "values": {
+                "Book": { "type": "text", "text": "FX-LDN" },
+                "Notional": { "type": "text", "text": "1,250,000.00" },
+                "Counterparty": { "type": "text", "text": "Barclays" }
+              }
+            },
+            {
+              "row": 3, "keyParts": ["T2002"], "displayedKey": "T2002", "status": "Found",
+              "values": {
+                "Book": { "type": "text", "text": "IR-LDN" },
+                "Notional": { "type": "text", "text": "750000.00" },
+                "Counterparty": { "type": "text", "text": "HSBC" }
+              }
+            },
+            {
+              "row": 4, "keyParts": ["T2003"], "displayedKey": "T2003", "status": "Found",
+              "values": {
+                "Book": { "type": "text", "text": "FX-LDN" },
+                "Notional": { "type": "text", "text": "980000.50" },
+                "Counterparty": { "type": "text", "text": "BNP Paribas" }
+              }
+            }
+          ]
+        },
+        "reference": {
+          "sourceRows": 3,
+          "skippedEmptyRows": [],
+          "rows": [
+            {
+              "row": 2, "keyParts": ["T2001"], "displayedKey": "T2001", "status": "Found",
+              "values": {
+                "Book": { "type": "text", "text": "FX-LDN" },
+                "Notional": { "type": "number", "number": 1250000, "display": "1,250,000.00" },
+                "Counterparty": { "type": "text", "text": "Barclays" }
+              }
+            },
+            {
+              "row": 3, "keyParts": ["T2002"], "displayedKey": "T2002", "status": "Found",
+              "values": {
+                "Book": { "type": "text", "text": "IR-LDN" },
+                "Notional": { "type": "number", "number": 750000, "display": "750,000.00" },
+                "Counterparty": { "type": "text", "text": "HSBC" }
+              }
+            },
+            {
+              "row": 4, "keyParts": ["T2003"], "displayedKey": "T2003", "status": "Found",
+              "values": {
+                "Book": { "type": "text", "text": "FX-LDN" },
+                "Notional": { "type": "number", "number": 980000.5, "display": "980,000.50" },
+                "Counterparty": { "type": "text", "text": "BNP Paribas" }
+              }
+            }
+          ]
+        }
+      },
+      "dataIssues": [],
+      "duplicates": [],
+      "grid": [
+        {
+          "key": "T2001", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Book", "reference": { "type": "text", "text": "FX-LDN" }, "comparison": { "type": "text", "text": "FX-LDN" }, "match": true },
+            { "column": "Notional", "reference": { "type": "number", "number": 1250000, "display": "1,250,000.00" }, "comparison": { "type": "text", "text": "1,250,000.00" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "Barclays" }, "comparison": { "type": "text", "text": "Barclays" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [2], "reference": [2] }
+        },
+        {
+          "key": "T2002", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Book", "reference": { "type": "text", "text": "IR-LDN" }, "comparison": { "type": "text", "text": "IR-LDN" }, "match": true },
+            { "column": "Notional", "reference": { "type": "number", "number": 750000, "display": "750,000.00" }, "comparison": { "type": "text", "text": "750000.00" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "HSBC" }, "comparison": { "type": "text", "text": "HSBC" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [3], "reference": [3] }
+        },
+        {
+          "key": "T2003", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Book", "reference": { "type": "text", "text": "FX-LDN" }, "comparison": { "type": "text", "text": "FX-LDN" }, "match": true },
+            { "column": "Notional", "reference": { "type": "number", "number": 980000.5, "display": "980,000.50" }, "comparison": { "type": "text", "text": "980000.50" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "BNP Paribas" }, "comparison": { "type": "text", "text": "BNP Paribas" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [4], "reference": [4] }
+        }
+      ],
+      "exceptions": [],
+      "summary": {
+        "comparison": { "sourceRows": 3, "comparedRows": 3, "duplicateKeys": 0, "duplicateRows": 0 },
+        "reference": { "sourceRows": 3, "comparedRows": 3, "duplicateKeys": 0, "duplicateRows": 0 },
+        "found": 3,
+        "onlyInComparison": 0,
+        "onlyInReference": 0,
+        "duplicateExcludedKeys": 0,
+        "duplicateNotUsedRows": 0,
+        "mismatchesByColumn": { "Book": 0, "Notional": 0, "Counterparty": 0 },
+        "allMatchFalse": 0,
+        "dataIssuesByType": {}
+      }
+    }
+  ]
+}

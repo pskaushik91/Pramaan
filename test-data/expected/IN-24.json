@@ -1,0 +1,151 @@
+{
+  "id": "IN-24",
+  "kind": "engine",
+  "runs": [
+    {
+      "run": "IN-24-crlf",
+      "scope": "full",
+      "prepared": {
+        "comparison": {
+          "sourceRows": 4,
+          "skippedEmptyRows": [],
+          "rows": [
+            {
+              "row": 2, "keyParts": ["T5001"], "displayedKey": "T5001", "status": "Found",
+              "values": {
+                "Book": { "type": "text", "text": "FX-LDN" },
+                "Notional": { "type": "text", "text": "100000" },
+                "Counterparty": { "type": "text", "text": "Barclays" }
+              }
+            },
+            {
+              "row": 3, "keyParts": ["T5002"], "displayedKey": "T5002", "status": "Found",
+              "values": {
+                "Book": { "type": "text", "text": "IR-LDN" },
+                "Notional": { "type": "text", "text": "250000" },
+                "Counterparty": { "type": "text", "text": "HSBC" }
+              }
+            },
+            {
+              "row": 4, "keyParts": ["T5003"], "displayedKey": "T5003", "status": "Found",
+              "values": {
+                "Book": { "type": "text", "text": "EQ-HKG" },
+                "Notional": { "type": "text", "text": "75000" },
+                "Counterparty": { "type": "text", "text": "UBS" }
+              }
+            },
+            {
+              "row": 5, "keyParts": ["T5004"], "displayedKey": "T5004", "status": "Found",
+              "values": {
+                "Book": { "type": "text", "text": "FX-LDN" },
+                "Notional": { "type": "text", "text": "500000" },
+                "Counterparty": { "type": "text", "text": "Citibank" }
+              }
+            }
+          ]
+        },
+        "reference": {
+          "sourceRows": 4,
+          "skippedEmptyRows": [],
+          "rows": [
+            {
+              "row": 2, "keyParts": ["T5001"], "displayedKey": "T5001", "status": "Found",
+              "values": {
+                "Book": { "type": "text", "text": "FX-LDN" },
+                "Notional": { "type": "number", "number": 100000, "display": "100000" },
+                "Counterparty": { "type": "text", "text": "Barclays" }
+              }
+            },
+            {
+              "row": 3, "keyParts": ["T5002"], "displayedKey": "T5002", "status": "Found",
+              "values": {
+                "Book": { "type": "text", "text": "IR-LDN" },
+                "Notional": { "type": "number", "number": 250000, "display": "250000" },
+                "Counterparty": { "type": "text", "text": "HSBC" }
+              }
+            },
+            {
+              "row": 4, "keyParts": ["T5003"], "displayedKey": "T5003", "status": "Found",
+              "values": {
+                "Book": { "type": "text", "text": "EQ-HKG" },
+                "Notional": { "type": "number", "number": 75000, "display": "75000" },
+                "Counterparty": { "type": "text", "text": "UBS" }
+              }
+            },
+            {
+              "row": 5, "keyParts": ["T5004"], "displayedKey": "T5004", "status": "Found",
+              "values": {
+                "Book": { "type": "text", "text": "FX-LDN" },
+                "Notional": { "type": "number", "number": 500000, "display": "500000" },
+                "Counterparty": { "type": "text", "text": "Citibank" }
+              }
+            }
+          ]
+        }
+      },
+      "dataIssues": [],
+      "duplicates": [],
+      "grid": [
+        {
+          "key": "T5001", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Book", "reference": { "type": "text", "text": "FX-LDN" }, "comparison": { "type": "text", "text": "FX-LDN" }, "match": true },
+            { "column": "Notional", "reference": { "type": "number", "number": 100000, "display": "100000" }, "comparison": { "type": "text", "text": "100000" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "Barclays" }, "comparison": { "type": "text", "text": "Barclays" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [2], "reference": [2] }
+        },
+        {
+          "key": "T5002", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Book", "reference": { "type": "text", "text": "IR-LDN" }, "comparison": { "type": "text", "text": "IR-LDN" }, "match": true },
+            { "column": "Notional", "reference": { "type": "number", "number": 250000, "display": "250000" }, "comparison": { "type": "text", "text": "250000" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "HSBC" }, "comparison": { "type": "text", "text": "HSBC" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [3], "reference": [3] }
+        },
+        {
+          "key": "T5003", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Book", "reference": { "type": "text", "text": "EQ-HKG" }, "comparison": { "type": "text", "text": "EQ-HKG" }, "match": true },
+            { "column": "Notional", "reference": { "type": "number", "number": 75000, "display": "75000" }, "comparison": { "type": "text", "text": "75000" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "UBS" }, "comparison": { "type": "text", "text": "UBS" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [4], "reference": [4] }
+        },
+        {
+          "key": "T5004", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Book", "reference": { "type": "text", "text": "FX-LDN" }, "comparison": { "type": "text", "text": "FX-LDN" }, "match": true },
+            { "column": "Notional", "reference": { "type": "number", "number": 500000, "display": "500000" }, "comparison": { "type": "text", "text": "500000" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "Citibank" }, "comparison": { "type": "text", "text": "Citibank" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [5], "reference": [5] }
+        }
+      ],
+      "exceptions": [],
+      "summary": {
+        "comparison": { "sourceRows": 4, "comparedRows": 4, "duplicateKeys": 0, "duplicateRows": 0 },
+        "reference": { "sourceRows": 4, "comparedRows": 4, "duplicateKeys": 0, "duplicateRows": 0 },
+        "found": 4,
+        "onlyInComparison": 0,
+        "onlyInReference": 0,
+        "duplicateExcludedKeys": 0,
+        "duplicateNotUsedRows": 0,
+        "mismatchesByColumn": { "Book": 0, "Notional": 0, "Counterparty": 0 },
+        "allMatchFalse": 0,
+        "dataIssuesByType": {}
+      }
+    },
+    {
+      "run": "IN-24-lf",
+      "scope": "sameResultsAs",
+      "sameResultsAs": "IN-24-crlf"
+    },
+    {
+      "run": "IN-24-cr",
+      "scope": "sameResultsAs",
+      "sameResultsAs": "IN-24-crlf"
+    }
+  ]
+}

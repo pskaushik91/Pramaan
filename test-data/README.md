@@ -18,6 +18,7 @@ Test files, Setups and expected results for the Pramaan test scenarios in SPEC Â
 - `npm run gen:test-data` regenerates every file here except `expected/` and `README.md`. The output is byte-identical on every run and under any `TZ` (the encrypted workbook is re-encrypted only when its decrypted content changes).
 - `npm run check:test-data` checks coverage and consistency (below) and exits 1 if anything is wrong. The same check runs in `npm test` (`tests/test-data/coverage.test.ts`).
 - After regenerating, run `git status`: the deliberate clutter files must show as tracked, not ignored.
+- The repository's `.gitattributes` marks `test-data/**` as `-text`, so git never converts line endings in this folder (for example with `core.autocrlf` on Windows). The CSV files depend on their exact bytes: CRLF, LF and CR-only line endings (IN-24), a BOM (IN-06) and Windows-1252 (IN-05).
 
 The generator and the scenario definitions live in `scripts/test-data/`. `scripts/test-data/model.ts` defines the scenario model, `setup-schema.ts` the Setup format and `expected-schema.ts` the expected-file format.
 
