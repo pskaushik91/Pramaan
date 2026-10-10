@@ -11,7 +11,7 @@
  *
  * Number texts are TEXT cells written exactly as §13 writes them; numbers are General number cells (Excel shows
  * their shortest form) unless a format is given. None of the number texts is date-like (§8.3), so §8 rule 3 never
- * applies. Invisible characters are written as escapes: ` ` (non-breaking space).
+ * applies. Invisible characters are written as escapes: `\u00A0` (non-breaking space).
  *
  * Expected results are in `test-data/expected/NU-*.json`, worked out by hand.
  */
@@ -23,7 +23,7 @@ import type { SetupFile } from '../setup-schema';
 /** A number cell in General format (Excel shows its shortest form). */
 const n = (value: number): CellValue => ({ number: value });
 
-const NBSP = ' ';
+const NBSP = '\u00A0';
 
 /** The same sheet name in both workbooks: the scenario ID. */
 function sheets(id: string, comparison: CellValue[][], reference: CellValue[][]): { comparison: SheetData[]; reference: SheetData[] } {
