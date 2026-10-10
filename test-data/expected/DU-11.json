@@ -1,0 +1,123 @@
+{
+  "id": "DU-11",
+  "kind": "ui",
+  "runs": [
+    {
+      "run": "DU-11",
+      "scope": "full",
+      "prepared": {
+        "comparison": {
+          "sourceRows": 3,
+          "skippedEmptyRows": [],
+          "rows": [
+            {
+              "row": 2, "keyParts": ["T9101"], "displayedKey": "T9101", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 1000000, "display": "1000000" },
+                "Counterparty": { "type": "text", "text": "Barclays" }
+              }
+            },
+            {
+              "row": 3, "keyParts": ["T9102"], "displayedKey": "T9102", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 2000000, "display": "2000000" },
+                "Counterparty": { "type": "text", "text": "HSBC" }
+              }
+            },
+            {
+              "row": 4, "keyParts": ["T9103"], "displayedKey": "T9103", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 500000, "display": "500000" },
+                "Counterparty": { "type": "text", "text": "UBS" }
+              }
+            }
+          ]
+        },
+        "reference": {
+          "sourceRows": 3,
+          "skippedEmptyRows": [],
+          "rows": [
+            {
+              "row": 2, "keyParts": ["T9101"], "displayedKey": "T9101", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 1000000, "display": "1000000" },
+                "Counterparty": { "type": "text", "text": "Barclays" }
+              }
+            },
+            {
+              "row": 3, "keyParts": ["T9102"], "displayedKey": "T9102", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 2000000, "display": "2000000" },
+                "Counterparty": { "type": "text", "text": "HSBC" }
+              }
+            },
+            {
+              "row": 4, "keyParts": ["T9103"], "displayedKey": "T9103", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 500000, "display": "500000" },
+                "Counterparty": { "type": "text", "text": "UBS" }
+              }
+            }
+          ]
+        }
+      },
+      "dataIssues": [],
+      "duplicates": [],
+      "grid": [
+        {
+          "key": "T9101", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 1000000, "display": "1000000" }, "comparison": { "type": "number", "number": 1000000, "display": "1000000" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "Barclays" }, "comparison": { "type": "text", "text": "Barclays" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [2], "reference": [2] }
+        },
+        {
+          "key": "T9102", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 2000000, "display": "2000000" }, "comparison": { "type": "number", "number": 2000000, "display": "2000000" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "HSBC" }, "comparison": { "type": "text", "text": "HSBC" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [3], "reference": [3] }
+        },
+        {
+          "key": "T9103", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 500000, "display": "500000" }, "comparison": { "type": "number", "number": 500000, "display": "500000" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "UBS" }, "comparison": { "type": "text", "text": "UBS" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [4], "reference": [4] }
+        }
+      ],
+      "exceptions": [],
+      "summary": {
+        "comparison": { "sourceRows": 3, "comparedRows": 3, "duplicateKeys": 0, "duplicateRows": 0 },
+        "reference": { "sourceRows": 3, "comparedRows": 3, "duplicateKeys": 0, "duplicateRows": 0 },
+        "found": 3,
+        "onlyInComparison": 0,
+        "onlyInReference": 0,
+        "duplicateExcludedKeys": 0,
+        "duplicateNotUsedRows": 0,
+        "mismatchesByColumn": { "Notional": 0, "Counterparty": 0 },
+        "allMatchFalse": 0,
+        "dataIssuesByType": {}
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "type": "duplicatePopup",
+      "run": "DU-11",
+      "text": null
+    },
+    {
+      "type": "liveKeyCheck",
+      "run": "DU-11",
+      "lines": ["✓ Key is unique in both files (3 and 3 rows)"]
+    },
+    {
+      "type": "behaviour",
+      "description": "Load the Setup of run DU-11 and click Run. Every key is unique on both sides, so no pop-up appears: the run goes straight to the results screen (3 keys Found, every Match TRUE)."
+    }
+  ]
+}
