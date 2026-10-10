@@ -45,21 +45,21 @@
           "skippedEmptyRows": [],
           "rows": [
             {
-              "row": 2, "keyParts": ["T9801"], "displayedKey": "T9801 ", "status": "Found",
+              "row": 2, "keyParts": ["T9801"], "displayedKey": "T9801\u00a0", "status": "Found",
               "values": {
                 "Notional": { "type": "number", "number": 1000000, "display": "1000000" },
                 "Counterparty": { "type": "text", "text": "Barclays" }
               }
             },
             {
-              "row": 3, "keyParts": ["T9802"], "displayedKey": "T98​02", "status": "Found",
+              "row": 3, "keyParts": ["T9802"], "displayedKey": "T98\u200b02", "status": "Found",
               "values": {
                 "Notional": { "type": "number", "number": 2000000, "display": "2000000" },
                 "Counterparty": { "type": "text", "text": "HSBC" }
               }
             },
             {
-              "row": 4, "keyParts": ["T9803"], "displayedKey": " T9803​", "status": "Found",
+              "row": 4, "keyParts": ["T9803"], "displayedKey": "\u00a0T9803\u200b", "status": "Found",
               "values": {
                 "Notional": { "type": "number", "number": 500000, "display": "500000" },
                 "Counterparty": { "type": "text", "text": "UBS" }

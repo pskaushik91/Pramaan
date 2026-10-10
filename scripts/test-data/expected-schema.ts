@@ -189,6 +189,7 @@ const assertionSchema = z.discriminatedUnion('type', [
   }),
   z.strictObject({ type: z.literal('workbookSheets'), file: z.string(), sheets: z.array(z.string()) }),
   z.strictObject({ type: z.literal('validation'), run: z.string(), failures: z.array(validationFailureSchema) }),
+  // `lines` must appear in the live key check; they are not a complete list (other lines may also be shown).
   z.strictObject({ type: z.literal('liveKeyCheck'), run: z.string(), lines: z.array(z.string()) }),
   z.strictObject({ type: z.literal('duplicatePopup'), run: z.string(), text: z.string().nullable() }),
   z.strictObject({ type: z.literal('exportFileName'), run: z.string(), pattern: z.string() }), // regex

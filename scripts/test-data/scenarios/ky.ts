@@ -5,7 +5,7 @@
  * Every Setup uses the §13 defaults (Threshold 0, Ignore sign off, no aggregation, Exclude) and the same
  * header names on both sides. Compare Pairs are `Notional` (General number cells) and `Counterparty` (text).
  *
- * Invisible characters are written as escapes: ` ` (non-breaking space) and `​` (zero-width space).
+ * Invisible characters are written as escapes: `\u00A0` (non-breaking space) and `\u200B` (zero-width space).
  *
  * Expected results are in `test-data/expected/KY-*.json`, worked out by hand.
  */
@@ -19,8 +19,8 @@ const n = (value: number): CellValue => ({ number: value });
 /** A date cell, format `dd/mm/yyyy`. */
 const d = (iso: string): CellValue => ({ date: iso });
 
-const NBSP = ' ';
-const ZWSP = '​';
+const NBSP = '\u00A0';
+const ZWSP = '\u200B';
 
 /** The same sheet name in both workbooks: the scenario ID. */
 function sheets(id: string, comparison: CellValue[][], reference: CellValue[][]): { comparison: SheetData[]; reference: SheetData[] } {
@@ -196,12 +196,14 @@ export const kyScenarios: Scenario[] = [
         ['A|B', 'C', n(1000000), 'Barclays'],
         ['T01', 'L01', n(2000000), 'HSBC'],
         ['T02', 'L02', n(500000), 'UBS'],
+        [null, 'AB|', n(750000), 'Nomura'],
       ],
       [
         ['Trade ID', 'Leg ID', 'Notional', 'Counterparty'],
         ['A', 'B|C', n(1000000), 'Barclays'],
         ['T01', 'L01', n(2000000), 'HSBC'],
         ['T02', 'L02', n(500000), 'UBS'],
+        ['|AB', null, n(750000), 'Nomura'],
       ],
     ),
     runs: [{ name: 'KY-07', setup: setup('KY-07', ['Trade ID', 'Leg ID']) }],
@@ -209,11 +211,14 @@ export const kyScenarios: Scenario[] = [
       'Key Pairs Trade ID and Leg ID, pad length 3 for each. Comparison row 2 (`A|B` + `C`, key parts `A|B`, `00C`) and Reference ' +
       'row 2 (`A` + `B|C`, key parts `00A`, `B|C`) are different keys: the Comparison one is `Only in Comparison` and the Reference ' +
       'one `Only in Reference` (in Exceptions). Both displayed keys are `A|B|C`, showing the `|` as typed. Controls `T01|L01` and ' +
-      '`T02|L02` are `Found`, every Match TRUE, no data issues.',
+      '`T02|L02` are `Found`, every Match TRUE. Row 5 tests the escaping: Comparison row 5 (blank + `AB|`) and Reference row 5 ' +
+      '(`|AB` + blank) would both join to `|AB|` without escaping, but are different keys: `Only in Comparison` and `Only in ' +
+      'Reference`, both displayed `|AB|`. Two `Partly blank key` data issues: Comparison row 5 `Trade ID`, Reference row 5 `Leg ID`.',
     notes:
-      'A `|` counts as one character for padding. Because both columns of a Key Pair are padded to one length, the parts here ' +
-      'already differ after padding (`A|B` vs `00A`); escaping `|` (§6.2) is the engine\'s concern and is not visible in keyParts, ' +
-      'which list the parts separately.',
+      'A `|` counts as one character for padding. Every non-blank part of a Key Pair is padded to one length, so non-blank parts ' +
+      'alone can never collide when joined (row 2: `A|B` vs `00A`); blank parts are not padded, so row 5 uses them: with pads 3 and ' +
+      '3, the unescaped joins of `["", "AB|"]` and `["|AB", ""]` are both `|AB|`. keyParts list the parts separately, so the ' +
+      'escaping itself (§6.2) is not visible in the expected file; the statuses show it.',
   },
   {
     id: 'KY-08',
@@ -303,7 +308,10 @@ export const kyScenarios: Scenario[] = [
       '`Long numeric ID` issue. The 16-digit numbers end in 0, so Excel (which shows at most 15 significant digits) and a ' +
       'number-format library show the same text. 12300000000 has 11 digits, so only its scientific-notation format makes it a ' +
       'long numeric ID. The `liveKeyCheck` lines are lines that must appear (not an exhaustive list); SPEC gives no wording for ' +
-      'the scientific-notation warning, so the Leg ID warning is described in a `behaviour` assertion.',
+      'the scientific-notation warning, so the Leg ID warning is described in a `behaviour` assertion. Ruling: the displayed key ' +
+      'of a number cell uses the text Excel shows for its number format (as C9 `display`), like date cells in §6.2, while its key ' +
+      'part is the shortest exact form (§6.1): Comparison row 2 displays `1234567890123450|1.23E+10` but has key parts ' +
+      '`1234567890123450`, `12300000000`.',
   },
   {
     id: 'KY-12',

@@ -122,7 +122,7 @@
   "assertions": [
     {
       "type": "behaviour",
-      "description": "Run KY-13: wherever a key is shown it is the displayed key, never the padded composite key. Results grid Key column: 24 (not 00024) and 12345. Duplicates section and the Duplicate Review list: 7 (not 00007), repeating on Comparison with 2 rows (Reference 0 rows); the Duplicate Review stacks Comparison rows 4 and 5, whose own Trade ID values show as 7 and 007. Exceptions section: 0815 (not 00815). From Phase 5 the export shows the same keys in the Results, Duplicates and Exceptions sheets, and the Annotated Comparison Key column shows each row's own displayed key (24, 12345, 7, 007)."
+      "description": "Run KY-13: wherever a key is shown it is the displayed key, never the padded composite key. Results grid Key column: 24 (not 00024) and 12345. Duplicates section and the Duplicate Review list: 7 (not 00007), repeating on Comparison with 2 rows (Reference 0 rows); the Duplicate Review stacks Comparison rows 4 and 5, whose own Trade ID values show as 7 and 007. Exceptions section: 0815 (not 00815). From Phase 5 the export shows the same keys in the Results and Exceptions sheets (24, 12345; 0815); the Duplicates sheet lists one line per row with that row's own displayed key in its Key column (Comparison row 4: 7, Comparison row 5: 007), per SPEC §6.2 \"use the displayed key of the row being shown\"; and the Annotated Comparison Key column shows each row's own displayed key (24, 12345, 7, 007)."
     }
   ]
 }
