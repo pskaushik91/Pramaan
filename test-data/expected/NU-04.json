@@ -1,0 +1,68 @@
+{
+  "id": "NU-04",
+  "kind": "engine",
+  "runs": [
+    {
+      "run": "NU-04",
+      "scope": "full",
+      "prepared": {
+        "comparison": {
+          "sourceRows": 3,
+          "skippedEmptyRows": [],
+          "rows": [
+            { "row": 2, "keyParts": ["N0401"], "displayedKey": "N0401", "status": "Found", "values": { "Notional": { "type": "text", "text": "TBC" } } },
+            { "row": 3, "keyParts": ["N0402"], "displayedKey": "N0402", "status": "Found", "values": { "Notional": { "type": "text", "text": "TBC" } } },
+            { "row": 4, "keyParts": ["N0403"], "displayedKey": "N0403", "status": "Found", "values": { "Notional": { "type": "number", "number": 500000, "display": "500000" } } }
+          ]
+        },
+        "reference": {
+          "sourceRows": 3,
+          "skippedEmptyRows": [],
+          "rows": [
+            { "row": 2, "keyParts": ["N0401"], "displayedKey": "N0401", "status": "Found", "values": { "Notional": { "type": "number", "number": 1000, "display": "1000" } } },
+            { "row": 3, "keyParts": ["N0402"], "displayedKey": "N0402", "status": "Found", "values": { "Notional": { "type": "text", "text": "TBC" } } },
+            { "row": 4, "keyParts": ["N0403"], "displayedKey": "N0403", "status": "Found", "values": { "Notional": { "type": "number", "number": 500000, "display": "500000" } } }
+          ]
+        }
+      },
+      "dataIssues": [],
+      "duplicates": [],
+      "grid": [
+        {
+          "key": "N0401", "keyStatus": "Found", "duplicateNote": "", "allMatch": false,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 1000, "display": "1000" }, "comparison": { "type": "text", "text": "TBC" }, "match": false }
+          ],
+          "sourceRows": { "comparison": [2], "reference": [2] }
+        },
+        {
+          "key": "N0402", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "text", "text": "TBC" }, "comparison": { "type": "text", "text": "TBC" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [3], "reference": [3] }
+        },
+        {
+          "key": "N0403", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 500000, "display": "500000" }, "comparison": { "type": "number", "number": 500000, "display": "500000" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [4], "reference": [4] }
+        }
+      ],
+      "exceptions": [],
+      "summary": {
+        "comparison": { "sourceRows": 3, "comparedRows": 3, "duplicateKeys": 0, "duplicateRows": 0 },
+        "reference": { "sourceRows": 3, "comparedRows": 3, "duplicateKeys": 0, "duplicateRows": 0 },
+        "found": 3,
+        "onlyInComparison": 0,
+        "onlyInReference": 0,
+        "duplicateExcludedKeys": 0,
+        "duplicateNotUsedRows": 0,
+        "mismatchesByColumn": { "Notional": 1 },
+        "allMatchFalse": 1,
+        "dataIssuesByType": {}
+      }
+    }
+  ]
+}

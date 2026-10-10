@@ -1,0 +1,68 @@
+{
+  "id": "TX-06",
+  "kind": "engine",
+  "runs": [
+    {
+      "run": "TX-06",
+      "scope": "full",
+      "prepared": {
+        "comparison": {
+          "sourceRows": 3,
+          "skippedEmptyRows": [],
+          "rows": [
+            { "row": 2, "keyParts": ["X0601"], "displayedKey": "X0601", "status": "Found", "values": { "Region": { "type": "text", "text": "NA" } } },
+            { "row": 3, "keyParts": ["X0602"], "displayedKey": "X0602", "status": "Found", "values": { "Region": { "type": "text", "text": "N/A" } } },
+            { "row": 4, "keyParts": ["X0603"], "displayedKey": "X0603", "status": "Found", "values": { "Region": { "type": "text", "text": "EMEA" } } }
+          ]
+        },
+        "reference": {
+          "sourceRows": 3,
+          "skippedEmptyRows": [],
+          "rows": [
+            { "row": 2, "keyParts": ["X0601"], "displayedKey": "X0601", "status": "Found", "values": { "Region": { "type": "blank" } } },
+            { "row": 3, "keyParts": ["X0602"], "displayedKey": "X0602", "status": "Found", "values": { "Region": { "type": "blank" } } },
+            { "row": 4, "keyParts": ["X0603"], "displayedKey": "X0603", "status": "Found", "values": { "Region": { "type": "text", "text": "EMEA" } } }
+          ]
+        }
+      },
+      "dataIssues": [],
+      "duplicates": [],
+      "grid": [
+        {
+          "key": "X0601", "keyStatus": "Found", "duplicateNote": "", "allMatch": false,
+          "columns": [
+            { "column": "Region", "reference": { "type": "blank" }, "comparison": { "type": "text", "text": "NA" }, "match": false }
+          ],
+          "sourceRows": { "comparison": [2], "reference": [2] }
+        },
+        {
+          "key": "X0602", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Region", "reference": { "type": "blank" }, "comparison": { "type": "text", "text": "N/A" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [3], "reference": [3] }
+        },
+        {
+          "key": "X0603", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Region", "reference": { "type": "text", "text": "EMEA" }, "comparison": { "type": "text", "text": "EMEA" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [4], "reference": [4] }
+        }
+      ],
+      "exceptions": [],
+      "summary": {
+        "comparison": { "sourceRows": 3, "comparedRows": 3, "duplicateKeys": 0, "duplicateRows": 0 },
+        "reference": { "sourceRows": 3, "comparedRows": 3, "duplicateKeys": 0, "duplicateRows": 0 },
+        "found": 3,
+        "onlyInComparison": 0,
+        "onlyInReference": 0,
+        "duplicateExcludedKeys": 0,
+        "duplicateNotUsedRows": 0,
+        "mismatchesByColumn": { "Region": 1 },
+        "allMatchFalse": 1,
+        "dataIssuesByType": {}
+      }
+    }
+  ]
+}

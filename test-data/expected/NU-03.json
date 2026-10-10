@@ -1,0 +1,104 @@
+{
+  "id": "NU-03",
+  "kind": "engine",
+  "runs": [
+    {
+      "run": "NU-03",
+      "scope": "full",
+      "prepared": {
+        "comparison": {
+          "sourceRows": 7,
+          "skippedEmptyRows": [],
+          "rows": [
+            { "row": 2, "keyParts": ["N0301"], "displayedKey": "N0301", "status": "Found", "values": { "Notional": { "type": "text", "text": "$1,000" } } },
+            { "row": 3, "keyParts": ["N0302"], "displayedKey": "N0302", "status": "Found", "values": { "Notional": { "type": "text", "text": "USD 1,000" } } },
+            { "row": 4, "keyParts": ["N0303"], "displayedKey": "N0303", "status": "Found", "values": { "Notional": { "type": "text", "text": "INR 500" } } },
+            { "row": 5, "keyParts": ["N0304"], "displayedKey": "N0304", "status": "Found", "values": { "Notional": { "type": "number", "number": 500, "display": "500" } } },
+            { "row": 6, "keyParts": ["N0305"], "displayedKey": "N0305", "status": "Found", "values": { "Notional": { "type": "text", "text": "₹500" } } },
+            { "row": 7, "keyParts": ["N0306"], "displayedKey": "N0306", "status": "Found", "values": { "Notional": { "type": "number", "number": -500, "display": "-500" } } },
+            { "row": 8, "keyParts": ["N0307"], "displayedKey": "N0307", "status": "Found", "values": { "Notional": { "type": "number", "number": 250000, "display": "250000" } } }
+          ]
+        },
+        "reference": {
+          "sourceRows": 7,
+          "skippedEmptyRows": [],
+          "rows": [
+            { "row": 2, "keyParts": ["N0301"], "displayedKey": "N0301", "status": "Found", "values": { "Notional": { "type": "number", "number": 1000, "display": "1000" } } },
+            { "row": 3, "keyParts": ["N0302"], "displayedKey": "N0302", "status": "Found", "values": { "Notional": { "type": "number", "number": 1000, "display": "1000" } } },
+            { "row": 4, "keyParts": ["N0303"], "displayedKey": "N0303", "status": "Found", "values": { "Notional": { "type": "number", "number": 500, "display": "500" } } },
+            { "row": 5, "keyParts": ["N0304"], "displayedKey": "N0304", "status": "Found", "values": { "Notional": { "type": "text", "text": "Rs. 500" } } },
+            { "row": 6, "keyParts": ["N0305"], "displayedKey": "N0305", "status": "Found", "values": { "Notional": { "type": "number", "number": 500, "display": "500" } } },
+            { "row": 7, "keyParts": ["N0306"], "displayedKey": "N0306", "status": "Found", "values": { "Notional": { "type": "text", "text": "($500)" } } },
+            { "row": 8, "keyParts": ["N0307"], "displayedKey": "N0307", "status": "Found", "values": { "Notional": { "type": "number", "number": 250000, "display": "250000" } } }
+          ]
+        }
+      },
+      "dataIssues": [],
+      "duplicates": [],
+      "grid": [
+        {
+          "key": "N0301", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 1000, "display": "1000" }, "comparison": { "type": "text", "text": "$1,000" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [2], "reference": [2] }
+        },
+        {
+          "key": "N0302", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 1000, "display": "1000" }, "comparison": { "type": "text", "text": "USD 1,000" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [3], "reference": [3] }
+        },
+        {
+          "key": "N0303", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 500, "display": "500" }, "comparison": { "type": "text", "text": "INR 500" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [4], "reference": [4] }
+        },
+        {
+          "key": "N0304", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "text", "text": "Rs. 500" }, "comparison": { "type": "number", "number": 500, "display": "500" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [5], "reference": [5] }
+        },
+        {
+          "key": "N0305", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 500, "display": "500" }, "comparison": { "type": "text", "text": "₹500" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [6], "reference": [6] }
+        },
+        {
+          "key": "N0306", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "text", "text": "($500)" }, "comparison": { "type": "number", "number": -500, "display": "-500" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [7], "reference": [7] }
+        },
+        {
+          "key": "N0307", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 250000, "display": "250000" }, "comparison": { "type": "number", "number": 250000, "display": "250000" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [8], "reference": [8] }
+        }
+      ],
+      "exceptions": [],
+      "summary": {
+        "comparison": { "sourceRows": 7, "comparedRows": 7, "duplicateKeys": 0, "duplicateRows": 0 },
+        "reference": { "sourceRows": 7, "comparedRows": 7, "duplicateKeys": 0, "duplicateRows": 0 },
+        "found": 7,
+        "onlyInComparison": 0,
+        "onlyInReference": 0,
+        "duplicateExcludedKeys": 0,
+        "duplicateNotUsedRows": 0,
+        "mismatchesByColumn": { "Notional": 0 },
+        "allMatchFalse": 0,
+        "dataIssuesByType": {}
+      }
+    }
+  ]
+}
