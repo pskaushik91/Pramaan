@@ -15,12 +15,15 @@ import { scenarios as registry } from './scenarios/index';
 import { setupFileSchema, type SetupFile } from './setup-schema';
 import { specScenarioIds } from './spec-ids';
 import { specialFiles } from './special-files';
+import { buildFiles } from './workbooks';
 
 export interface CheckOptions {
   /** The `test-data/` folder. */
   root: string;
   scenarios: Scenario[];
   specText: string;
+  /** Report files under `root` that the generator no longer produces. Default true. */
+  checkOrphans?: boolean;
 }
 
 const nfc = (s: string): string => s.normalize('NFC');
@@ -121,7 +124,42 @@ class TestDataChecker {
       const scenario = found[0];
       if (scenario) this.checkScenario(scenario, byId);
     }
+    if (this.opts.checkOrphans !== false) this.checkOrphans();
     return this.problems;
+  }
+
+  /**
+   * The generator never deletes, so a renamed or removed scenario, run or file leaves its old output
+   * behind. Every file under `root` must be one the generator (or the author) produces: the files of
+   * `buildFiles`, every run's Setup, SCENARIOS.md, README.md, and `expected/<ID>.json` per scenario.
+   * Reported without a scenario ID so a NOT_YET_COVERED filter cannot hide it.
+   */
+  private checkOrphans(): void {
+    const { root, scenarios } = this.opts;
+    if (!existsSync(root)) return;
+    const expectedPaths = new Set<string>(['SCENARIOS.md', 'README.md']);
+    try {
+      for (const f of buildFiles(scenarios)) expectedPaths.add(nfc(f.path));
+    } catch (e) {
+      this.problems.push(`test-data: cannot build the expected file list (${(e as Error).message})`);
+      return;
+    }
+    for (const s of scenarios) {
+      expectedPaths.add(`expected/${s.id}.json`);
+      for (const run of s.runs) {
+        expectedPaths.add(nfc(run.location === 'root' ? `${run.name}.pramaan.json` : `setups/${run.name}.pramaan.json`));
+      }
+    }
+    const walk = (rel: string): void => {
+      for (const entry of readdirSync(join(root, rel), { withFileTypes: true })) {
+        const path = rel === '' ? entry.name : `${rel}/${entry.name}`;
+        if (entry.isDirectory()) walk(path);
+        else if (!expectedPaths.has(nfc(path))) {
+          this.problems.push(`test-data: orphan file "${path}" is not produced by the generator (renamed or removed scenario, run or file?); delete it`);
+        }
+      }
+    };
+    walk('');
   }
 
   private problem(id: string, message: string): void {
