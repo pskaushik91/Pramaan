@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+.venv/
+*.log
+
+# macOS clutter at the repo root and in source folders. test-data/ deliberately
+# contains .DS_Store, ~$ lock and ._ files (spec IN-10, IN-25), so never ignore
+# those patterns under test-data/.
+/.DS_Store
+src/**/.DS_Store
+docs/**/.DS_Store
