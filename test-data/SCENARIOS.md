@@ -846,7 +846,7 @@ Two keys repeat on the Comparison side, both handled by Exclude: `T8402` (Compar
 
 **Expected outcome**
 
-`T8502` is on Reference rows 3 and 5 (Reference handling Exclude) and once on Comparison (row 3). The key is excluded entirely: Comparison row 3 and Reference rows 3 and 5 are `Duplicate (excluded)`, the key is not in the results grid and Comparison row 3 is not compared (its Notional 2000000 equals Reference row 3, but no Match is produced). The Duplicates section lists `T8502` repeating on Reference (Comparison 1 row, Reference 2 rows), handling `Excluded`. Controls `T8501` and `T8503` are `Found`, every Match TRUE, no data issues.
+The key is written `t8502` on Reference rows 3 and 5 (Reference handling Exclude) and `T8502` once on Comparison (row 3); keys match case-insensitively, so it is one key. The key is excluded entirely: Comparison row 3 and Reference rows 3 and 5 are `Duplicate (excluded)`, the key is not in the results grid and Comparison row 3 is not compared (its Notional 2000000 equals Reference row 3, but no Match is produced). The Duplicates section lists the key as `T8502`, displayed from its Comparison row (C5) although it repeats only on Reference (whose rows display `t8502`), repeating on Reference (Comparison 1 row, Reference 2 rows), handling `Excluded`. Controls `T8501` and `T8503` are `Found`, every Match TRUE, no data issues.
 
 ### DU-06 — First occurrence
 
@@ -867,7 +867,7 @@ Duplicate handling is First occurrence on both sides. `T8602` repeats on Compari
 
 **Notes**
 
-The data of DU-06 and DU-07 is the same (Trade IDs `T86xx` and `T87xx`), so First and Last occurrence give opposite Match results on `T8x02` and `T8x03`. The rows of each duplicate key are contiguous, so ordering the grid by the key's first row (C4) or by the row used gives the same order.
+Deliberate choice beyond the §13 row: duplicate handling is set to First occurrence on BOTH sides (the row names only the mode), so one key repeats on Comparison only, one on Reference only and one on both, and C7's Reference-side note and joined note (`Comparison: …; Reference: …`) are tested as well as the Comparison note. The data of DU-06 and DU-07 is the same (Trade IDs `T86xx` and `T87xx`), so First and Last occurrence give opposite Match results on `T8x02` and `T8x03`. The rows of each duplicate key are contiguous, so ordering the grid by the key's first row (C4) or by the row used gives the same order.
 
 ### DU-07 — Last occurrence
 
@@ -885,6 +885,10 @@ The data of DU-06 and DU-07 is the same (Trade IDs `T86xx` and `T87xx`), so Firs
 **Expected outcome**
 
 The DU-06 data with Last occurrence on both sides. `T8702`: Comparison row 5 (3000000) is used, Notional TRUE against 3000000, Note `Comparison: last of 3 rows used`, rows 3 and 4 `Duplicate (not used)`. `T8703`: Reference row 5 (450000) is used, Notional FALSE against Comparison 500000, Note `Reference: last of 2 rows used`, row 4 `Duplicate (not used)`. `T8704`: Comparison row 8 and Reference row 7 (800000 each) are used, TRUE, Note `Comparison: last of 2 rows used; Reference: last of 2 rows used`, Comparison row 7 and Reference row 6 `Duplicate (not used)`. Control `T8701` `Found`, TRUE. Summary: 4 `Found`, 5 rows `Duplicate (not used)`, 1 Notional mismatch.
+
+**Notes**
+
+Deliberate choice beyond the §13 row: duplicate handling is set to Last occurrence on BOTH sides (the row names only the mode), so one key repeats on Comparison only, one on Reference only and one on both, and C7's Reference-side note and joined note (`Comparison: …; Reference: …`) are tested as well as the Comparison note. The data is DU-06's; the rows of each duplicate key are contiguous, so ordering the grid by the key's first row (C4) or by the row used gives the same order.
 
 ### DU-08 — Key repeats on both sides: Comparison First occurrence, Reference Exclude
 
@@ -951,7 +955,7 @@ Three keys repeat on Comparison only (`T9002`, `T9003`, `T9004`) and two on Refe
 
 **Notes**
 
-No key repeats on both sides and every repeating key repeats on one side only, so the total (5) is the same whether it counts distinct keys or adds the two side counts.
+Deliberate choice beyond the §13 default: Comparison duplicate handling is First occurrence instead of Exclude (Reference stays Exclude), so §6.5 "Proceed runs the comparison, using each side's duplicate handling setting" is observable: the Comparison keys are `Found` from their first rows while the Reference keys are excluded. Every repeating key repeats on one side only, so the total (5) is the same whether the pop-up counts distinct keys or adds the two side counts (C17).
 
 ### DU-11 — Run with no duplicates
 
@@ -989,4 +993,4 @@ Duplicate Review lists `T9201 — Comparison: 2, Reference: 2` and `T9203 — Co
 
 **Notes**
 
-Rulings: (1) Key Pair columns are paired columns and follow the same/differ rule like Compare Pair columns (§6.7 "A paired column is the same when every stacked row … has the same value"), so `Trade ID` is in the Same line; the §6.7 example agrees (key `T123|BOOKA`, line `Same in every row: Counterparty, Currency, Book`). (2) The Same line names columns by their §6.7 heading (`Notional / Notional Amt` for a pair whose headers differ), in column-layout order (the §6.7 example lists `Book` last, so its order is read as illustrative). (3) Same columns are not shown as columns, only named in the Same line; the differing columns are shown in column-layout order. (4) Stacked rows: Comparison rows first, then Reference rows, each in source row order. (5) Remaining columns keep their sheet column order. The remaining columns have different names on the two sides, so no heading appears twice. `T9201` repeats on both sides, so the duplicate pop-up count for this run depends on an unruled point (one key or two); no DU-12 assertion depends on the pop-up.
+Rulings (for owner confirmation): (1) Key Pair columns are paired columns (§6.7 layout step 1) and follow the same/differ rule like Compare Pair columns ("A paired column is the same when every stacked row … has the same value"), so `Trade ID` is in the Same line. The §6.7 example (`Same in every row: Counterparty, Currency, Book` for key `T123|BOOKA`) is inconsistent with any single reading: it omits the Trade ID key column, which is the same on every row, yet lists `Book` (also a key column) last, out of layout order; so it decides neither point. (2) The Same line names columns by their §6.7 heading (`Notional / Notional Amt` for a pair whose headers differ), in column-layout order. (3) Same columns are not shown as columns, only named in the Same line; the differing columns are shown in column-layout order. (4) Stacked rows: Comparison rows first, then Reference rows, each in source row order. (5) Remaining columns keep their sheet column order. The remaining columns have different names on the two sides, so no heading appears twice. `T9201` repeats on both sides, so the duplicate pop-up count for this run depends on an unruled point (one key or two); no DU-12 assertion depends on the pop-up. Per C17, the Reference live key check line would be the singular `1 keys repeat in Reference (2 rows)` wording, which is unruled, so it is deliberately not asserted (only the Comparison line is).
