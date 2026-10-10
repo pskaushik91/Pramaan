@@ -121,3 +121,399 @@ The list of referenced engine scenarios grows as later authoring tasks add engin
 **Expected outcome**
 
 The hashes of `Comparison.xlsx` and `Reference.xlsx` are unchanged after run `IN-23` (the `Main` Setup) and, from Phase 5, after an export.
+
+### IN-04 — Semicolon-delimited CSV
+
+- **Kind:** engine
+- **Files and sheets:** `Reference.xlsx` sheets `IN-04`; `Semicolon.csv` (csv, semicolon-separated, utf-8, CRLF line endings)
+
+**Setup `IN-04`** (`setups/IN-04.pramaan.json`)
+
+- Comparison: file `Semicolon.csv`, sheet `Semicolon`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `IN-04`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Book` = Reference `Book`; Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+The delimiter `;` is detected and every record splits into 4 columns, including `T2001;FX-LDN;1,250,000.00;Barclays`, whose Notional holds commas. All 3 keys `Found`, every Match TRUE: Notional `1,250,000.00` reads as 1250000 (the last `,` is before the last `.` and is followed by 3 digits, so it is not a decimal comma) and equals the Reference number 1,250,000.00. No data issues.
+
+### IN-05 — Windows-1252 CSV with accented text (e.g. `Société`)
+
+- **Kind:** engine
+- **Files and sheets:** `Reference.xlsx` sheets `IN-05`; `Windows-1252.csv` (csv, comma-separated, windows-1252, CRLF line endings)
+
+**Setup `IN-05`** (`setups/IN-05.pramaan.json`)
+
+- Comparison: file `Windows-1252.csv`, sheet `Windows-1252`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `IN-05`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Counterparty` = Reference `Counterparty`; Comparison `City` = Reference `City`; Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Strict UTF-8 decoding fails and the Windows-1252 fallback decodes `Société Générale`, `Crédit Agricole` and `Zürich` correctly; they equal the Reference text, so all 3 keys are `Found` with every Match TRUE. No data issues.
+
+**Notes**
+
+Every accented letter is precomposed (NFC) in both files; `é` is byte 0xE9 and `ü` 0xFC in the CSV.
+
+### IN-06 — UTF-8 CSV with a BOM
+
+- **Kind:** engine
+- **Files and sheets:** `Reference.xlsx` sheets `IN-06`; `UTF-8 BOM.csv` (csv, comma-separated, utf-8-bom, CRLF line endings)
+
+**Setup `IN-06`** (`setups/IN-06.pramaan.json`)
+
+- Comparison: file `UTF-8 BOM.csv`, sheet `UTF-8 BOM`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `IN-06`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Book` = Reference `Book`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+The first header is `Trade ID` without the BOM, so the Key Pair `Trade ID` = `Trade ID` validates; all 3 keys `Found` with every Match TRUE (`Société Générale` decoded as UTF-8). No data issues.
+
+### IN-07 — CSV containing `00123` and `03/04/2027`
+
+- **Kind:** engine
+- **Files and sheets:** `Reference.xlsx` sheets `IN-07`; `Raw Text.csv` (csv, comma-separated, utf-8, CRLF line endings)
+
+**Setup `IN-07`** (`setups/IN-07.pramaan.json`)
+
+- Comparison: file `Raw Text.csv`, sheet `Raw Text`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `IN-07`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Trade Date` = Reference `Trade Date`; Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+The key `00123` keeps its zeros: its displayed key is `00123` (displayed keys use original values without padding, so a reader that turned it into 123 would show `123`). Trade Date `03/04/2027` is 3 April 2027 (day first) and matches the Reference date cell 03/04/2027 (2027-04-03). All 3 keys `Found`, every Match TRUE; the CSV values stay text in the results. No data issues.
+
+### IN-08 — Password-protected workbook
+
+- **Kind:** ui
+- **Files and sheets:** `Protected.xlsx` (xlsx, 1 sheet, password-protected: `IN-08`)
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Reference.xlsx`
+
+**Setup `IN-08`** (`setups/IN-08.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+`Protected.xlsx` (password `pramaan`) is listed marked "Can't read this file" and cannot be selected as the Comparison or Reference file, in both folder modes. Run `IN-08` (the `Main` Setup) gives the same results as run `Main`.
+
+**Notes**
+
+The `folderListing` lists name the files this scenario is about plus `Comparison.xlsx` and `Reference.xlsx` as a minimum: the folder holds other files that are not enumerated (`listed` = shown and selectable; `unreadable` = shown, marked "Can't read this file", not selectable; `notListed` = absent). Run `IN-xx` reuses the `Main` Setup, because every scenario needs a run.
+
+### IN-09 — Corrupt workbook
+
+- **Kind:** ui
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Corrupt.xlsx`, `Comparison.xlsx`, `Reference.xlsx`
+
+**Setup `IN-09`** (`setups/IN-09.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+`Corrupt.xlsx` (a valid workbook cut off after 512 bytes) is listed marked "Can't read this file" and cannot be selected, in both folder modes. Run `IN-09` (the `Main` Setup) gives the same results as run `Main`.
+
+**Notes**
+
+The `folderListing` lists name the files this scenario is about plus `Comparison.xlsx` and `Reference.xlsx` as a minimum: the folder holds other files that are not enumerated (`listed` = shown and selectable; `unreadable` = shown, marked "Can't read this file", not selectable; `notListed` = absent). Run `IN-xx` reuses the `Main` Setup, because every scenario needs a run.
+
+### IN-10 — `~$` lock file in the folder
+
+- **Kind:** ui
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `~$Comparison.xlsx`, `Comparison.xlsx`, `Reference.xlsx`
+
+**Setup `IN-10`** (`setups/IN-10.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+`~$Comparison.xlsx` is not listed (not even as unreadable) in either folder mode; `Comparison.xlsx` is listed. Run `IN-10` (the `Main` Setup) gives the same results as run `Main`.
+
+**Notes**
+
+The `folderListing` lists name the files this scenario is about plus `Comparison.xlsx` and `Reference.xlsx` as a minimum: the folder holds other files that are not enumerated (`listed` = shown and selectable; `unreadable` = shown, marked "Can't read this file", not selectable; `notListed` = absent). Run `IN-xx` reuses the `Main` Setup, because every scenario needs a run.
+
+### IN-11 — Formula cells with cached values
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `IN-11`; `Reference.xlsx` sheets `IN-11`
+
+**Setup `IN-11`** (`setups/IN-11.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `IN-11`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `IN-11`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+The cached values are used: `=500*2000` → 1000000, `=SUM(250000,500000)` → 750000, `="Barc"&"lays"` → `Barclays`, `=UPPER("ubs")` → `UBS`. They equal the Reference values, so all 4 keys are `Found` with every Match TRUE. No data issues.
+
+### IN-12 — Formula cell without a cached value, in a compare column
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `IN-12`; `Reference.xlsx` sheets `IN-12`
+
+**Setup `IN-12`** (`setups/IN-12.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `IN-12`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `IN-12`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Comparison Notional on rows 3 (`=B2*0.5`) and 4 (`=B2*0.25`) has no cached value: each is blank and records a `Formula without cached value` data issue (2 in all). `T7002` Notional blank vs Reference blank is TRUE; `T7003` Notional blank vs Reference 0 is FALSE (blank vs 0, §8.4), so All Match is FALSE for `T7003` only. Control `T7001` all TRUE.
+
+**Notes**
+
+A formula cell without a cached value is represented as `blank` (C9), both as the prepared value and as the data issue's value. The Reference 0 shows the cell is not read as 0 (SheetJS reports such a cell as a stub with `v: 0`; it must be read as blank).
+
+### IN-13 — Hidden rows and filtered rows
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `IN-13`; `Reference.xlsx` sheets `IN-13`
+
+**Setup `IN-13`** (`setups/IN-13.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `IN-13`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `IN-13`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Hidden and filtered rows are included: all 5 rows on each side are compared (Comparison rows 3 and 5 are hidden inside the autoFilter range `A1:C6`; Reference row 4 is hidden). All 5 keys `Found`, every Match TRUE. The Summary notes that all rows were included, whether hidden or filtered.
+
+**Notes**
+
+ExcelJS writes the autoFilter range but no filter criteria, so the "filtered" rows are hidden rows inside the autoFilter range, which is how Excel stores rows a filter hides.
+
+### IN-14 — Empty rows, including one between data rows
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `IN-14`; `Reference.xlsx` sheets `IN-14`
+
+**Setup `IN-14`** (`setups/IN-14.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `IN-14`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `IN-14`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Comparison rows 3 (empty) and 5 (only spaces) and Reference row 4 (empty) are skipped and not counted: 3 source rows per side, row numbers unchanged (C1). All 3 keys `Found`, every Match TRUE; no `Blank key` issue for the skipped rows.
+
+### IN-15 — Workbook using the 1904 date system
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `IN-15`; `Dates 1904.xlsx` (xlsx, 1 sheet, 1904 date system: `IN-15`)
+
+**Setup `IN-15`** (`setups/IN-15.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `IN-15`; aggregation None; duplicate handling Exclude
+- Reference: file `Dates 1904.xlsx`, sheet `IN-15`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Trade Date` = Reference `Trade Date`; Comparison `Settlement Date` = Reference `Settlement Date`; Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+The Reference workbook `Dates 1904.xlsx` uses the 1904 date system; its date cells read as the same dates as the 1900-system Comparison sheet (e.g. 15/03/2027, and the leap day 29/02/2028). All 3 keys `Found`, every Match TRUE. No data issues.
+
+### IN-16 — Vertical merged range in a compare column
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `IN-16`; `Reference.xlsx` sheets `IN-16`
+
+**Setup `IN-16`** (`setups/IN-16.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `IN-16`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `IN-16`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+The merged range `C2:C4` (Counterparty) is filled: rows 2, 3 and 4 all hold `Barclays`, matching the Reference, so all 4 keys are `Found` with every Match TRUE. One `Merged cell in compare column` data issue: Comparison, rows 2-4, Counterparty, `Barclays`.
+
+### IN-17 — Merged range in a key column
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `IN-17`; `Reference.xlsx` sheets `IN-17`
+
+**Setup `IN-17`** (`setups/IN-17.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `IN-17`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `IN-17`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+The merged range `B2:B4` (Book, a Key Pair column) is filled before keys are built, so rows 3 and 4 have keys `T8502|FX-LDN` and `T8503|FX-LDN` (not partly blank). All 4 keys `Found`, every Match TRUE. No data issues.
+
+### IN-18 — Merged range in a column used in no pair
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `IN-18`; `Reference.xlsx` sheets `IN-18`
+
+**Setup `IN-18`** (`setups/IN-18.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `IN-18`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `IN-18`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+The merged range `D2:D4` (Desk, in no pair) is filled with `Rates Desk` on rows 2-4 and records no data issue. All 4 keys `Found`, every Match TRUE.
+
+### IN-19 — Sheet with an empty row 1
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `IN-19`; `Reference.xlsx` sheets `IN-19`
+
+**Setup `IN-19`** (`setups/IN-19.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `IN-19`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `IN-19`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+The run is blocked with "Row 1 of IN-19 is empty. Row 1 must hold the column headers." under the Comparison sheet. Only this failure is reported for the sheet (not its pair headers as missing).
+
+**Notes**
+
+The headers sit in row 2, so the sheet's used range starts at A2; the header row is still row 1, which is empty. The Reference sheet and the rest of the Setup are valid.
+
+### IN-20 — Sheet with merged cells in row 1
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `IN-20`; `Reference.xlsx` sheets `IN-20`
+
+**Setup `IN-20`** (`setups/IN-20.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `IN-20`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `IN-20`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Counterparty` = Reference `Counterparty`; Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+The run is blocked with "Row 1 of IN-20 has merged cells (B1:D1). Row 1 must be a single row of column headers." under the Comparison sheet. Only this failure is reported for the sheet.
+
+**Notes**
+
+The Setup uses only headers outside the merged range (`Trade ID` A1, `Counterparty` E1, `Notional` F1); the Reference sheet is valid.
+
+### IN-21 — Header that appears twice in row 1, selected in a pair
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `IN-21`; `Reference.xlsx` sheets `IN-21`
+
+**Setup `IN-21`** (`setups/IN-21.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `IN-21`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `IN-21`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+`Notional` is in row 1 of the Comparison sheet `IN-21` twice (B1 and D1) and is selected in Compare Pair 1, so validation fails for Compare Pairs row 1, naming the sheet `IN-21` and the header `Notional`; the run is blocked.
+
+### IN-24 — CSV files with CRLF, LF and CR-only line endings
+
+- **Kind:** engine
+- **Files and sheets:** `Reference.xlsx` sheets `IN-24`; `Line endings CRLF.csv` (csv, comma-separated, utf-8, CRLF line endings); `Line endings LF.csv` (csv, comma-separated, utf-8, LF line endings); `Line endings CR.csv` (csv, comma-separated, utf-8, CR line endings)
+
+**Setup `IN-24-crlf`** (`setups/IN-24-crlf.pramaan.json`)
+
+- Comparison: file `Line endings CRLF.csv`, sheet `Line endings CRLF`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `IN-24`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Book` = Reference `Book`; Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Setup `IN-24-lf`** (`setups/IN-24-lf.pramaan.json`)
+
+- Comparison: file `Line endings LF.csv`, sheet `Line endings LF`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `IN-24`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Book` = Reference `Book`; Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Setup `IN-24-cr`** (`setups/IN-24-cr.pramaan.json`)
+
+- Comparison: file `Line endings CR.csv`, sheet `Line endings CR`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `IN-24`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Book` = Reference `Book`; Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+All three files read as the same 4 data records (records 2-5) with 4 columns each; the final line ending adds no record (C18). Runs `IN-24-lf` and `IN-24-cr` give the same results as `IN-24-crlf`: all 4 keys `Found`, every Match TRUE, no data issues.
+
+### IN-25 — A `.DS_Store` file, a `._Comparison.xlsx` file and a subfolder with a spreadsheet in the folder
+
+- **Kind:** ui
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `.DS_Store`, `._Comparison.xlsx`, `Archive/Old Comparison.xlsx`, `Comparison.xlsx`, `Reference.xlsx`
+
+**Setup `IN-25`** (`setups/IN-25.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+None of `.DS_Store`, `._Comparison.xlsx` and `Archive/Old Comparison.xlsx` is listed (not even as unreadable), in either folder mode; in read-only folder mode the browser passes the subfolder file, and the app ignores it. Run `IN-25` (the `Main` Setup) gives the same results as run `Main`.
+
+**Notes**
+
+The `folderListing` lists name the files this scenario is about plus `Comparison.xlsx` and `Reference.xlsx` as a minimum: the folder holds other files that are not enumerated (`listed` = shown and selectable; `unreadable` = shown, marked "Can't read this file", not selectable; `notListed` = absent). Run `IN-xx` reuses the `Main` Setup, because every scenario needs a run.

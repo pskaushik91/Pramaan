@@ -1,0 +1,36 @@
+{
+  "format": "pramaan-setup",
+  "formatVersion": 1,
+  "comparison": {
+    "file": "Raw Text.csv",
+    "sheet": "Raw Text",
+    "aggregation": "None",
+    "duplicateHandling": "Exclude"
+  },
+  "reference": {
+    "file": "Reference.xlsx",
+    "sheet": "IN-07",
+    "aggregation": "None",
+    "duplicateHandling": "Exclude"
+  },
+  "keyPairs": [
+    {
+      "comparison": "Trade ID",
+      "reference": "Trade ID"
+    }
+  ],
+  "comparePairs": [
+    {
+      "comparison": "Trade Date",
+      "reference": "Trade Date",
+      "function": null
+    },
+    {
+      "comparison": "Notional",
+      "reference": "Notional",
+      "function": null
+    }
+  ],
+  "threshold": 0,
+  "ignoreSign": false
+}
