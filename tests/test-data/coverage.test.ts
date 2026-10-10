@@ -1,6 +1,6 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as XLSX from 'xlsx';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -132,7 +132,10 @@ interface Tweaks {
   skipHeading?: boolean;
   extraScenarios?: Scenario[];
   nfdFileName?: boolean;
+  /** Extra files, by path relative to the test-data root (subfolders are created). */
   rootFiles?: Record<string, Buffer>;
+  /** Run the orphan-file check (off by default in these fixtures, which hold hand-written files). */
+  orphans?: boolean;
 }
 
 const tempDirs: string[] = [];
@@ -154,7 +157,10 @@ function problemsFor(tweaks: Tweaks = {}): string[] {
   // Comparison row 3 is empty.
   writeBook(join(root, 'Comparison.xlsx'), 'KY-01', [['Trade ID', 'Notional'], ['24', 100], [null], ['25', 50]]);
   writeBook(join(root, 'Reference.xlsx'), 'KY-01', [['Trade ID', 'Notional '], ['24', 100]]);
-  for (const [name, bytes] of Object.entries(tweaks.rootFiles ?? {})) writeFileSync(join(root, name), bytes);
+  for (const [name, bytes] of Object.entries(tweaks.rootFiles ?? {})) {
+    mkdirSync(dirname(join(root, name)), { recursive: true });
+    writeFileSync(join(root, name), bytes);
+  }
   const scenario = baseScenario();
   tweaks.scenario?.(scenario);
   for (const run of scenario.runs) {
@@ -166,7 +172,12 @@ function problemsFor(tweaks: Tweaks = {}): string[] {
     tweaks.expected?.(expected);
     writeFileSync(join(root, 'expected', 'KY-01.json'), JSON.stringify(expected, null, 2));
   }
-  return checkTestData({ root, scenarios: [scenario, ...(tweaks.extraScenarios ?? [])], specText: tinySpec });
+  return checkTestData({
+    root,
+    scenarios: [scenario, ...(tweaks.extraScenarios ?? [])],
+    specText: tinySpec,
+    checkOrphans: tweaks.orphans ?? false,
+  });
 }
 
 describe('checkTestData', () => {
@@ -292,7 +303,7 @@ describe('checkTestData', () => {
     const expected = baseExpected();
     expected.runs = [{ run: 'KY-01', scope: 'sameResultsAs', sameResultsAs: 'KY-01' }];
     writeFileSync(join(root, 'expected', 'KY-01.json'), JSON.stringify(expected));
-    expect(checkTestData({ root, scenarios: [scenario], specText: tinySpec })).toEqual([]);
+    expect(checkTestData({ root, scenarios: [scenario], specText: tinySpec, checkOrphans: false })).toEqual([]);
   });
 
   it('reads a CSV sheet named after the file, in any dialect, and checks its headers and rows', () => {
@@ -322,11 +333,11 @@ describe('checkTestData', () => {
       run.prepared.reference.rows[0].values = { 'Soci\u00e9t\u00e9': num(100) };
       run.dataIssues = [];
       writeFileSync(join(root, 'expected', 'KY-01.json'), JSON.stringify(expected));
-      expect(checkTestData({ root, scenarios: [scenario], specText: tinySpec }), file).toEqual([]);
+      expect(checkTestData({ root, scenarios: [scenario], specText: tinySpec, checkOrphans: false }), file).toEqual([]);
       // The empty record is row 3.
       run.prepared.comparison.rows[1].row = 3;
       writeFileSync(join(root, 'expected', 'KY-01.json'), JSON.stringify(expected));
-      expect(checkTestData({ root, scenarios: [scenario], specText: tinySpec }), file).toHaveLength(1);
+      expect(checkTestData({ root, scenarios: [scenario], specText: tinySpec, checkOrphans: false }), file).toHaveLength(1);
     }
   });
 
@@ -348,13 +359,13 @@ describe('checkTestData', () => {
         join(root, 'expected', 'KY-01.json'),
         JSON.stringify({ id: 'KY-01', kind: 'engine', runs: [{ run: 'KY-01', scope: 'sameResultsAs', sameResultsAs: 'KY-01' }] }),
       );
-      expect(checkTestData({ root, scenarios: [scenario], specText: tinySpec }), file).toEqual([]);
+      expect(checkTestData({ root, scenarios: [scenario], specText: tinySpec, checkOrphans: false }), file).toEqual([]);
     }
     // An ordinary unreadable workbook is a problem.
     const scenario = baseScenario();
     scenario.runs[0].setup.comparison.file = 'Locked.xlsx';
     writeFileSync(join(root, 'setups', 'KY-01.pramaan.json'), JSON.stringify(scenario.runs[0].setup));
-    expect(checkTestData({ root, scenarios: [scenario], specText: tinySpec })).toHaveLength(1);
+    expect(checkTestData({ root, scenarios: [scenario], specText: tinySpec, checkOrphans: false })).toHaveLength(1);
   });
 
   // ---- hardening (Task 4 extras)
@@ -512,6 +523,68 @@ describe('checkTestData', () => {
     });
   });
 
+  describe('orphan files', () => {
+    // The fixture's hand-written files, declared as sheets so the generator would produce them.
+    const withSheets = (s: Scenario) => {
+      s.sheets = { comparison: [{ name: 'KY-01', rows: [] }], reference: [{ name: 'KY-01', rows: [] }] };
+    };
+    const orphanProblems = (p: string[]) => p.filter((x) => x.includes('orphan'));
+
+    it('reports nothing for a clean fixture', () => {
+      expect(problemsFor({ orphans: true, scenario: withSheets })).toEqual([]);
+    });
+
+    it('reports an orphan Setup in setups/ and an orphan root-level Setup, naming the path', () => {
+      const p = orphanProblems(
+        problemsFor({
+          orphans: true,
+          scenario: withSheets,
+          rootFiles: { 'setups/old-run.pramaan.json': Buffer.from('{}'), 'Old.pramaan.json': Buffer.from('{}') },
+        }),
+      );
+      expect(p).toHaveLength(2);
+      expect(p.some((x) => x.includes('setups/old-run.pramaan.json'))).toBe(true);
+      expect(p.some((x) => x.includes('"Old.pramaan.json"'))).toBe(true);
+    });
+
+    it('reports an orphan expected file', () => {
+      const p = orphanProblems(problemsFor({ orphans: true, scenario: withSheets, rootFiles: { 'expected/KY-99.json': Buffer.from('{}') } }));
+      expect(p).toHaveLength(1);
+      expect(p[0]).toContain('expected/KY-99.json');
+    });
+
+    it('reports a stray file and a file in a subfolder, but not the declared special files', () => {
+      const p = orphanProblems(
+        problemsFor({ orphans: true, scenario: withSheets, rootFiles: { 'Old.xlsx': Buffer.from('x'), 'Sub/Old.csv': Buffer.from('x') } }),
+      );
+      expect(p).toHaveLength(2);
+      expect(p.some((x) => x.includes('Sub/Old.csv'))).toBe(true);
+    });
+
+    it('expects the main workbooks only when a scenario contributes sheets to them', () => {
+      const p = orphanProblems(problemsFor({ orphans: true }));
+      expect(p.map((x) => x.match(/"([^"]+)"/)?.[1]).sort()).toEqual(['Comparison.xlsx', 'Reference.xlsx']);
+    });
+
+    it('accepts files a scenario declares and the special files', () => {
+      const declared = (s: Scenario) => {
+        withSheets(s);
+        s.files = [{ kind: 'raw', path: 'Extra.csv', bytes: new Uint8Array() }];
+      };
+      const p = problemsFor({
+        orphans: true,
+        scenario: declared,
+        rootFiles: { 'Extra.csv': Buffer.from('x'), '.DS_Store': Buffer.from('x'), 'Archive/Old Comparison.xlsx': Buffer.from('x') },
+      });
+      expect(orphanProblems(p)).toEqual([]);
+    });
+
+    it('is not tied to a scenario ID', () => {
+      const p = orphanProblems(problemsFor({ orphans: true, scenario: withSheets, rootFiles: { 'Old.xlsx': Buffer.from('x') } }));
+      expect(p[0]).toMatch(/^test-data: /);
+    });
+  });
+
   it('counts the rows of a merged range as non-empty', () => {
     const root = mkdtempSync(join(tmpdir(), 'pramaan-merge-'));
     tempDirs.push(root);
@@ -532,7 +605,7 @@ describe('checkTestData', () => {
     run.prepared.comparison.rows[1].row = 3;
     run.dataIssues = [];
     writeFileSync(join(root, 'expected', 'KY-01.json'), JSON.stringify(expected));
-    expect(checkTestData({ root, scenarios: [scenario], specText: tinySpec })).toEqual([]);
+    expect(checkTestData({ root, scenarios: [scenario], specText: tinySpec, checkOrphans: false })).toEqual([]);
   });
 });
 
