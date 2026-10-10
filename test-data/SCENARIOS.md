@@ -9,3 +9,115 @@ Each entry gives:
 - **Setup** blocks: one per run, the Setup file `setups/<run>.pramaan.json` (or the top-level `<run>.pramaan.json`), listing the Comparison and Reference file and sheet, aggregation and duplicate handling per side, the Key Pairs, the Compare Pairs with their functions, the Threshold and Ignore sign. An unfilled pair header shows as `(empty)`.
 - **Expected outcome**: the SPEC section 13 expectation in words with the values that show it. The machine-readable version is `expected/<ID>.json`, the source of truth.
 - **Notes**: rulings specific to the scenario.
+
+### IN-01 — `.xlsx` workbook with several sheets
+
+- **Kind:** ui
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Reference.xlsx`
+
+**Setup `IN-01`** (`setups/IN-01.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Every sheet of `Comparison.xlsx` is listed in the Comparison sheet dropdown, in workbook order (`expected/IN-01.json` lists them), and is readable: run `IN-01` (the `Main` Setup) gives the same results as run `Main` (IN-02).
+
+**Notes**
+
+The sheet list grows as later scenarios add their sheets to `Comparison.xlsx`; each authoring task appends its sheets to the `workbookSheets` assertion.
+
+### IN-02 — `.xls` copy of the main data
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `Main`; `Reference.xlsx` sheets `Main`; `Comparison.xls` (xls, sheets: `Main`); `Reference.xls` (xls, sheets: `Main`)
+
+**Setup `Main`** (`Main.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Setup `Main-xls`** (`setups/Main-xls.pramaan.json`)
+
+- Comparison: file `Comparison.xls`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xls`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Run `Main-xls` (the `.xls` copy) gives the same statuses, Match results and displayed values as run `Main` (the `.xlsx` copy). Run `Main`: 20 Comparison rows and 20 Reference rows; 18 keys `Found`, 2 `Only in Comparison` (`T1011|FX-LDN`, `T1015|IR-NYC`), 2 `Only in Reference` (`T1015|IR-LDN`, `T1021|FX-LDN`); mismatches Notional 2, Trade Date 1, Counterparty 1, Rate 2; All Match FALSE for 5 keys (`T1005`, `T1008`, `T1010`, `T1012`, `T1014`); no data issues, no duplicates. Shows: `T1003` Counterparty `Deutsche Bank` vs `DEUTSCHE BANK` is TRUE (case-only difference); `T1004` Notional number 2,500,000.00 vs Reference `Notional Amt` text `2500000` is TRUE (numeric text read as a number); `T1015` differs only in Book, so it is `Only in Comparison` and `Only in Reference` (composite key).
+
+**Notes**
+
+The `Main` sheet is realistic: the Reference sheet orders its columns differently, names the notional column `Notional Amt`, holds the trades in a slightly different order, and has a `Currency` column on both sides that is not compared. Trade IDs are all 5 characters and Books all 6, so no Key Pair is padded.
+
+### IN-03 — `.csv` copy of the main data
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.csv` (csv, comma-separated, utf-8, CRLF line endings); `Reference.csv` (csv, comma-separated, utf-8, CRLF line endings)
+
+**Setup `Main-csv`** (`setups/Main-csv.pramaan.json`)
+
+- Comparison: file `Comparison.csv`, sheet `Comparison`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.csv`, sheet `Reference`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+`Comparison.csv` is one sheet named `Comparison` (`Reference.csv`: `Reference`). Run `Main-csv` gives the same statuses, Match results and displayed values as run `Main` (IN-02); every CSV value is text (`1,250,000.00`, `01/03/2027`, `4.25%`) and is read as a number or date only by the comparison rules.
+
+**Notes**
+
+Each CSV cell is the `Main` cell's displayed text, so the CSV run's original values are text where run `Main` has number and date cells; `sameResultsAs` covers statuses, keys, Match results, All Match, displayed values, data issues and the summary counts. CSV record numbers equal the sheet row numbers (C1).
+
+### IN-22 — Engine tests run under `TZ=Asia/Kolkata` and `TZ=UTC`
+
+- **Kind:** engine
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Reference.xlsx`
+
+**Setup `Main-tz`** (`setups/Main-tz.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Every engine scenario's results are identical under `TZ=Asia/Kolkata` and `TZ=UTC`; no date is shifted (run `Main-tz`: `Main` row 2 Trade Date stays 2027-03-01, displayed `01/03/2027`, under both).
+
+**Notes**
+
+The list of referenced engine scenarios grows as later authoring tasks add engine scenarios; each appends its IDs to `references`.
+
+### IN-23 — Source files hashed before and after a full run (and, from Phase 5, an export)
+
+- **Kind:** export
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Reference.xlsx`
+
+**Setup `IN-23`** (`setups/IN-23.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+The hashes of `Comparison.xlsx` and `Reference.xlsx` are unchanged after run `IN-23` (the `Main` Setup) and, from Phase 5, after an export.
