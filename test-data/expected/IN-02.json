@@ -1,0 +1,627 @@
+{
+  "id": "IN-02",
+  "kind": "engine",
+  "runs": [
+    {
+      "run": "Main",
+      "scope": "full",
+      "prepared": {
+        "comparison": {
+          "sourceRows": 20,
+          "skippedEmptyRows": [],
+          "rows": [
+            {
+              "row": 2, "keyParts": ["T1001", "FX-LDN"], "displayedKey": "T1001|FX-LDN", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 1250000, "display": "1,250,000.00" },
+                "Trade Date": { "type": "date", "date": "2027-03-01", "display": "01/03/2027" },
+                "Counterparty": { "type": "text", "text": "Barclays" },
+                "Rate": { "type": "number", "number": 0.0425, "display": "4.25%" }
+              }
+            },
+            {
+              "row": 3, "keyParts": ["T1002", "FX-LDN"], "displayedKey": "T1002|FX-LDN", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 750000, "display": "750,000.00" },
+                "Trade Date": { "type": "date", "date": "2027-03-01", "display": "01/03/2027" },
+                "Counterparty": { "type": "text", "text": "HSBC" },
+                "Rate": { "type": "number", "number": 0.0425, "display": "4.25%" }
+              }
+            },
+            {
+              "row": 4, "keyParts": ["T1003", "IR-LDN"], "displayedKey": "T1003|IR-LDN", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 5000000, "display": "5,000,000.00" },
+                "Trade Date": { "type": "date", "date": "2027-03-02", "display": "02/03/2027" },
+                "Counterparty": { "type": "text", "text": "Deutsche Bank" },
+                "Rate": { "type": "number", "number": 0.0375, "display": "3.75%" }
+              }
+            },
+            {
+              "row": 5, "keyParts": ["T1004", "IR-LDN"], "displayedKey": "T1004|IR-LDN", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 2500000, "display": "2,500,000.00" },
+                "Trade Date": { "type": "date", "date": "2027-03-03", "display": "03/03/2027" },
+                "Counterparty": { "type": "text", "text": "BNP Paribas" },
+                "Rate": { "type": "number", "number": 0.035, "display": "3.50%" }
+              }
+            },
+            {
+              "row": 6, "keyParts": ["T1005", "IR-NYC"], "displayedKey": "T1005|IR-NYC", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 3000000, "display": "3,000,000.00" },
+                "Trade Date": { "type": "date", "date": "2027-03-04", "display": "04/03/2027" },
+                "Counterparty": { "type": "text", "text": "Citibank" },
+                "Rate": { "type": "number", "number": 0.045, "display": "4.50%" }
+              }
+            },
+            {
+              "row": 7, "keyParts": ["T1006", "IR-NYC"], "displayedKey": "T1006|IR-NYC", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 1000000, "display": "1,000,000.00" },
+                "Trade Date": { "type": "date", "date": "2027-03-05", "display": "05/03/2027" },
+                "Counterparty": { "type": "text", "text": "JPMorgan" },
+                "Rate": { "type": "number", "number": 0.045, "display": "4.50%" }
+              }
+            },
+            {
+              "row": 8, "keyParts": ["T1007", "CR-LDN"], "displayedKey": "T1007|CR-LDN", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 875000.5, "display": "875,000.50" },
+                "Trade Date": { "type": "date", "date": "2027-03-08", "display": "08/03/2027" },
+                "Counterparty": { "type": "text", "text": "UBS" },
+                "Rate": { "type": "number", "number": 0.0525, "display": "5.25%" }
+              }
+            },
+            {
+              "row": 9, "keyParts": ["T1008", "CR-LDN"], "displayedKey": "T1008|CR-LDN", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 1500000, "display": "1,500,000.00" },
+                "Trade Date": { "type": "date", "date": "2027-03-09", "display": "09/03/2027" },
+                "Counterparty": { "type": "text", "text": "Barclays" },
+                "Rate": { "type": "number", "number": 0.05, "display": "5.00%" }
+              }
+            },
+            {
+              "row": 10, "keyParts": ["T1009", "EQ-HKG"], "displayedKey": "T1009|EQ-HKG", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 2000000, "display": "2,000,000.00" },
+                "Trade Date": { "type": "date", "date": "2027-03-10", "display": "10/03/2027" },
+                "Counterparty": { "type": "text", "text": "HSBC" },
+                "Rate": { "type": "number", "number": 0.04, "display": "4.00%" }
+              }
+            },
+            {
+              "row": 11, "keyParts": ["T1010", "EQ-HKG"], "displayedKey": "T1010|EQ-HKG", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 640000.25, "display": "640,000.25" },
+                "Trade Date": { "type": "date", "date": "2027-03-11", "display": "11/03/2027" },
+                "Counterparty": { "type": "text", "text": "Standard Chartered" },
+                "Rate": { "type": "number", "number": 0.04, "display": "4.00%" }
+              }
+            },
+            {
+              "row": 12, "keyParts": ["T1011", "FX-LDN"], "displayedKey": "T1011|FX-LDN", "status": "Only in Comparison",
+              "values": {
+                "Notional": { "type": "number", "number": 1250000, "display": "1,250,000.00" },
+                "Trade Date": { "type": "date", "date": "2027-03-12", "display": "12/03/2027" },
+                "Counterparty": { "type": "text", "text": "Goldman Sachs" },
+                "Rate": { "type": "number", "number": 0.0425, "display": "4.25%" }
+              }
+            },
+            {
+              "row": 13, "keyParts": ["T1012", "FX-LDN"], "displayedKey": "T1012|FX-LDN", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 4000000, "display": "4,000,000.00" },
+                "Trade Date": { "type": "date", "date": "2027-03-15", "display": "15/03/2027" },
+                "Counterparty": { "type": "text", "text": "Morgan Stanley" },
+                "Rate": { "type": "number", "number": 0.0425, "display": "4.25%" }
+              }
+            },
+            {
+              "row": 14, "keyParts": ["T1013", "IR-LDN"], "displayedKey": "T1013|IR-LDN", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 950000, "display": "950,000.00" },
+                "Trade Date": { "type": "date", "date": "2027-03-15", "display": "15/03/2027" },
+                "Counterparty": { "type": "text", "text": "Deutsche Bank" },
+                "Rate": { "type": "number", "number": 0.0375, "display": "3.75%" }
+              }
+            },
+            {
+              "row": 15, "keyParts": ["T1014", "IR-NYC"], "displayedKey": "T1014|IR-NYC", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 10000000, "display": "10,000,000.00" },
+                "Trade Date": { "type": "date", "date": "2027-03-16", "display": "16/03/2027" },
+                "Counterparty": { "type": "text", "text": "Citibank" },
+                "Rate": { "type": "number", "number": 0.0475, "display": "4.75%" }
+              }
+            },
+            {
+              "row": 16, "keyParts": ["T1015", "IR-NYC"], "displayedKey": "T1015|IR-NYC", "status": "Only in Comparison",
+              "values": {
+                "Notional": { "type": "number", "number": 1800000, "display": "1,800,000.00" },
+                "Trade Date": { "type": "date", "date": "2027-03-17", "display": "17/03/2027" },
+                "Counterparty": { "type": "text", "text": "JPMorgan" },
+                "Rate": { "type": "number", "number": 0.0475, "display": "4.75%" }
+              }
+            },
+            {
+              "row": 17, "keyParts": ["T1016", "CR-LDN"], "displayedKey": "T1016|CR-LDN", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 1100000, "display": "1,100,000.00" },
+                "Trade Date": { "type": "date", "date": "2027-03-18", "display": "18/03/2027" },
+                "Counterparty": { "type": "text", "text": "UBS" },
+                "Rate": { "type": "number", "number": 0.0525, "display": "5.25%" }
+              }
+            },
+            {
+              "row": 18, "keyParts": ["T1017", "CR-LDN"], "displayedKey": "T1017|CR-LDN", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 2250000, "display": "2,250,000.00" },
+                "Trade Date": { "type": "date", "date": "2027-03-19", "display": "19/03/2027" },
+                "Counterparty": { "type": "text", "text": "BNP Paribas" },
+                "Rate": { "type": "number", "number": 0.05, "display": "5.00%" }
+              }
+            },
+            {
+              "row": 19, "keyParts": ["T1018", "EQ-HKG"], "displayedKey": "T1018|EQ-HKG", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 3300000, "display": "3,300,000.00" },
+                "Trade Date": { "type": "date", "date": "2027-03-22", "display": "22/03/2027" },
+                "Counterparty": { "type": "text", "text": "HSBC" },
+                "Rate": { "type": "number", "number": 0.04, "display": "4.00%" }
+              }
+            },
+            {
+              "row": 20, "keyParts": ["T1019", "EQ-HKG"], "displayedKey": "T1019|EQ-HKG", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 725000.75, "display": "725,000.75" },
+                "Trade Date": { "type": "date", "date": "2027-03-23", "display": "23/03/2027" },
+                "Counterparty": { "type": "text", "text": "Standard Chartered" },
+                "Rate": { "type": "number", "number": 0.0425, "display": "4.25%" }
+              }
+            },
+            {
+              "row": 21, "keyParts": ["T1020", "FX-LDN"], "displayedKey": "T1020|FX-LDN", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 1600000, "display": "1,600,000.00" },
+                "Trade Date": { "type": "date", "date": "2027-03-24", "display": "24/03/2027" },
+                "Counterparty": { "type": "text", "text": "Barclays" },
+                "Rate": { "type": "number", "number": 0.0425, "display": "4.25%" }
+              }
+            }
+          ]
+        },
+        "reference": {
+          "sourceRows": 20,
+          "skippedEmptyRows": [],
+          "rows": [
+            {
+              "row": 2, "keyParts": ["T1001", "FX-LDN"], "displayedKey": "T1001|FX-LDN", "status": "Found",
+              "values": {
+                "Notional Amt": { "type": "number", "number": 1250000, "display": "1,250,000.00" },
+                "Trade Date": { "type": "date", "date": "2027-03-01", "display": "01/03/2027" },
+                "Counterparty": { "type": "text", "text": "Barclays" },
+                "Rate": { "type": "number", "number": 0.0425, "display": "4.25%" }
+              }
+            },
+            {
+              "row": 3, "keyParts": ["T1002", "FX-LDN"], "displayedKey": "T1002|FX-LDN", "status": "Found",
+              "values": {
+                "Notional Amt": { "type": "number", "number": 750000, "display": "750,000.00" },
+                "Trade Date": { "type": "date", "date": "2027-03-01", "display": "01/03/2027" },
+                "Counterparty": { "type": "text", "text": "HSBC" },
+                "Rate": { "type": "number", "number": 0.0425, "display": "4.25%" }
+              }
+            },
+            {
+              "row": 4, "keyParts": ["T1003", "IR-LDN"], "displayedKey": "T1003|IR-LDN", "status": "Found",
+              "values": {
+                "Notional Amt": { "type": "number", "number": 5000000, "display": "5,000,000.00" },
+                "Trade Date": { "type": "date", "date": "2027-03-02", "display": "02/03/2027" },
+                "Counterparty": { "type": "text", "text": "DEUTSCHE BANK" },
+                "Rate": { "type": "number", "number": 0.0375, "display": "3.75%" }
+              }
+            },
+            {
+              "row": 5, "keyParts": ["T1004", "IR-LDN"], "displayedKey": "T1004|IR-LDN", "status": "Found",
+              "values": {
+                "Notional Amt": { "type": "text", "text": "2500000" },
+                "Trade Date": { "type": "date", "date": "2027-03-03", "display": "03/03/2027" },
+                "Counterparty": { "type": "text", "text": "BNP Paribas" },
+                "Rate": { "type": "number", "number": 0.035, "display": "3.50%" }
+              }
+            },
+            {
+              "row": 6, "keyParts": ["T1006", "IR-NYC"], "displayedKey": "T1006|IR-NYC", "status": "Found",
+              "values": {
+                "Notional Amt": { "type": "number", "number": 1000000, "display": "1,000,000.00" },
+                "Trade Date": { "type": "date", "date": "2027-03-05", "display": "05/03/2027" },
+                "Counterparty": { "type": "text", "text": "JPMorgan" },
+                "Rate": { "type": "number", "number": 0.045, "display": "4.50%" }
+              }
+            },
+            {
+              "row": 7, "keyParts": ["T1005", "IR-NYC"], "displayedKey": "T1005|IR-NYC", "status": "Found",
+              "values": {
+                "Notional Amt": { "type": "number", "number": 3000500, "display": "3,000,500.00" },
+                "Trade Date": { "type": "date", "date": "2027-03-04", "display": "04/03/2027" },
+                "Counterparty": { "type": "text", "text": "Citibank" },
+                "Rate": { "type": "number", "number": 0.045, "display": "4.50%" }
+              }
+            },
+            {
+              "row": 8, "keyParts": ["T1007", "CR-LDN"], "displayedKey": "T1007|CR-LDN", "status": "Found",
+              "values": {
+                "Notional Amt": { "type": "number", "number": 875000.5, "display": "875,000.50" },
+                "Trade Date": { "type": "date", "date": "2027-03-08", "display": "08/03/2027" },
+                "Counterparty": { "type": "text", "text": "UBS" },
+                "Rate": { "type": "number", "number": 0.0525, "display": "5.25%" }
+              }
+            },
+            {
+              "row": 9, "keyParts": ["T1008", "CR-LDN"], "displayedKey": "T1008|CR-LDN", "status": "Found",
+              "values": {
+                "Notional Amt": { "type": "number", "number": 1500000, "display": "1,500,000.00" },
+                "Trade Date": { "type": "date", "date": "2027-03-10", "display": "10/03/2027" },
+                "Counterparty": { "type": "text", "text": "Barclays" },
+                "Rate": { "type": "number", "number": 0.05, "display": "5.00%" }
+              }
+            },
+            {
+              "row": 10, "keyParts": ["T1009", "EQ-HKG"], "displayedKey": "T1009|EQ-HKG", "status": "Found",
+              "values": {
+                "Notional Amt": { "type": "number", "number": 2000000, "display": "2,000,000.00" },
+                "Trade Date": { "type": "date", "date": "2027-03-10", "display": "10/03/2027" },
+                "Counterparty": { "type": "text", "text": "HSBC" },
+                "Rate": { "type": "number", "number": 0.04, "display": "4.00%" }
+              }
+            },
+            {
+              "row": 11, "keyParts": ["T1010", "EQ-HKG"], "displayedKey": "T1010|EQ-HKG", "status": "Found",
+              "values": {
+                "Notional Amt": { "type": "number", "number": 640000.25, "display": "640,000.25" },
+                "Trade Date": { "type": "date", "date": "2027-03-11", "display": "11/03/2027" },
+                "Counterparty": { "type": "text", "text": "Standard Chartered Bank" },
+                "Rate": { "type": "number", "number": 0.04, "display": "4.00%" }
+              }
+            },
+            {
+              "row": 12, "keyParts": ["T1012", "FX-LDN"], "displayedKey": "T1012|FX-LDN", "status": "Found",
+              "values": {
+                "Notional Amt": { "type": "number", "number": 4000000, "display": "4,000,000.00" },
+                "Trade Date": { "type": "date", "date": "2027-03-15", "display": "15/03/2027" },
+                "Counterparty": { "type": "text", "text": "Morgan Stanley" },
+                "Rate": { "type": "number", "number": 0.044, "display": "4.40%" }
+              }
+            },
+            {
+              "row": 13, "keyParts": ["T1013", "IR-LDN"], "displayedKey": "T1013|IR-LDN", "status": "Found",
+              "values": {
+                "Notional Amt": { "type": "number", "number": 950000, "display": "950,000.00" },
+                "Trade Date": { "type": "date", "date": "2027-03-15", "display": "15/03/2027" },
+                "Counterparty": { "type": "text", "text": "Deutsche Bank" },
+                "Rate": { "type": "number", "number": 0.0375, "display": "3.75%" }
+              }
+            },
+            {
+              "row": 14, "keyParts": ["T1014", "IR-NYC"], "displayedKey": "T1014|IR-NYC", "status": "Found",
+              "values": {
+                "Notional Amt": { "type": "number", "number": 9500000, "display": "9,500,000.00" },
+                "Trade Date": { "type": "date", "date": "2027-03-16", "display": "16/03/2027" },
+                "Counterparty": { "type": "text", "text": "Citibank" },
+                "Rate": { "type": "number", "number": 0.045, "display": "4.50%" }
+              }
+            },
+            {
+              "row": 15, "keyParts": ["T1015", "IR-LDN"], "displayedKey": "T1015|IR-LDN", "status": "Only in Reference",
+              "values": {
+                "Notional Amt": { "type": "number", "number": 1800000, "display": "1,800,000.00" },
+                "Trade Date": { "type": "date", "date": "2027-03-17", "display": "17/03/2027" },
+                "Counterparty": { "type": "text", "text": "JPMorgan" },
+                "Rate": { "type": "number", "number": 0.0475, "display": "4.75%" }
+              }
+            },
+            {
+              "row": 16, "keyParts": ["T1016", "CR-LDN"], "displayedKey": "T1016|CR-LDN", "status": "Found",
+              "values": {
+                "Notional Amt": { "type": "number", "number": 1100000, "display": "1,100,000.00" },
+                "Trade Date": { "type": "date", "date": "2027-03-18", "display": "18/03/2027" },
+                "Counterparty": { "type": "text", "text": "UBS" },
+                "Rate": { "type": "number", "number": 0.0525, "display": "5.25%" }
+              }
+            },
+            {
+              "row": 17, "keyParts": ["T1017", "CR-LDN"], "displayedKey": "T1017|CR-LDN", "status": "Found",
+              "values": {
+                "Notional Amt": { "type": "number", "number": 2250000, "display": "2,250,000.00" },
+                "Trade Date": { "type": "date", "date": "2027-03-19", "display": "19/03/2027" },
+                "Counterparty": { "type": "text", "text": "BNP Paribas" },
+                "Rate": { "type": "number", "number": 0.05, "display": "5.00%" }
+              }
+            },
+            {
+              "row": 18, "keyParts": ["T1018", "EQ-HKG"], "displayedKey": "T1018|EQ-HKG", "status": "Found",
+              "values": {
+                "Notional Amt": { "type": "number", "number": 3300000, "display": "3,300,000.00" },
+                "Trade Date": { "type": "date", "date": "2027-03-22", "display": "22/03/2027" },
+                "Counterparty": { "type": "text", "text": "HSBC" },
+                "Rate": { "type": "number", "number": 0.04, "display": "4.00%" }
+              }
+            },
+            {
+              "row": 19, "keyParts": ["T1019", "EQ-HKG"], "displayedKey": "T1019|EQ-HKG", "status": "Found",
+              "values": {
+                "Notional Amt": { "type": "number", "number": 725000.75, "display": "725,000.75" },
+                "Trade Date": { "type": "date", "date": "2027-03-23", "display": "23/03/2027" },
+                "Counterparty": { "type": "text", "text": "Standard Chartered" },
+                "Rate": { "type": "number", "number": 0.0425, "display": "4.25%" }
+              }
+            },
+            {
+              "row": 20, "keyParts": ["T1020", "FX-LDN"], "displayedKey": "T1020|FX-LDN", "status": "Found",
+              "values": {
+                "Notional Amt": { "type": "number", "number": 1600000, "display": "1,600,000.00" },
+                "Trade Date": { "type": "date", "date": "2027-03-24", "display": "24/03/2027" },
+                "Counterparty": { "type": "text", "text": "Barclays" },
+                "Rate": { "type": "number", "number": 0.0425, "display": "4.25%" }
+              }
+            },
+            {
+              "row": 21, "keyParts": ["T1021", "FX-LDN"], "displayedKey": "T1021|FX-LDN", "status": "Only in Reference",
+              "values": {
+                "Notional Amt": { "type": "number", "number": 2000000, "display": "2,000,000.00" },
+                "Trade Date": { "type": "date", "date": "2027-03-25", "display": "25/03/2027" },
+                "Counterparty": { "type": "text", "text": "Goldman Sachs" },
+                "Rate": { "type": "number", "number": 0.0425, "display": "4.25%" }
+              }
+            }
+          ]
+        }
+      },
+      "dataIssues": [],
+      "duplicates": [],
+      "grid": [
+        {
+          "key": "T1001|FX-LDN", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 1250000, "display": "1,250,000.00" }, "comparison": { "type": "number", "number": 1250000, "display": "1,250,000.00" }, "match": true },
+            { "column": "Trade Date", "reference": { "type": "date", "date": "2027-03-01", "display": "01/03/2027" }, "comparison": { "type": "date", "date": "2027-03-01", "display": "01/03/2027" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "Barclays" }, "comparison": { "type": "text", "text": "Barclays" }, "match": true },
+            { "column": "Rate", "reference": { "type": "number", "number": 0.0425, "display": "4.25%" }, "comparison": { "type": "number", "number": 0.0425, "display": "4.25%" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [2], "reference": [2] }
+        },
+        {
+          "key": "T1002|FX-LDN", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 750000, "display": "750,000.00" }, "comparison": { "type": "number", "number": 750000, "display": "750,000.00" }, "match": true },
+            { "column": "Trade Date", "reference": { "type": "date", "date": "2027-03-01", "display": "01/03/2027" }, "comparison": { "type": "date", "date": "2027-03-01", "display": "01/03/2027" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "HSBC" }, "comparison": { "type": "text", "text": "HSBC" }, "match": true },
+            { "column": "Rate", "reference": { "type": "number", "number": 0.0425, "display": "4.25%" }, "comparison": { "type": "number", "number": 0.0425, "display": "4.25%" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [3], "reference": [3] }
+        },
+        {
+          "key": "T1003|IR-LDN", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 5000000, "display": "5,000,000.00" }, "comparison": { "type": "number", "number": 5000000, "display": "5,000,000.00" }, "match": true },
+            { "column": "Trade Date", "reference": { "type": "date", "date": "2027-03-02", "display": "02/03/2027" }, "comparison": { "type": "date", "date": "2027-03-02", "display": "02/03/2027" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "DEUTSCHE BANK" }, "comparison": { "type": "text", "text": "Deutsche Bank" }, "match": true },
+            { "column": "Rate", "reference": { "type": "number", "number": 0.0375, "display": "3.75%" }, "comparison": { "type": "number", "number": 0.0375, "display": "3.75%" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [4], "reference": [4] }
+        },
+        {
+          "key": "T1004|IR-LDN", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "text", "text": "2500000" }, "comparison": { "type": "number", "number": 2500000, "display": "2,500,000.00" }, "match": true },
+            { "column": "Trade Date", "reference": { "type": "date", "date": "2027-03-03", "display": "03/03/2027" }, "comparison": { "type": "date", "date": "2027-03-03", "display": "03/03/2027" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "BNP Paribas" }, "comparison": { "type": "text", "text": "BNP Paribas" }, "match": true },
+            { "column": "Rate", "reference": { "type": "number", "number": 0.035, "display": "3.50%" }, "comparison": { "type": "number", "number": 0.035, "display": "3.50%" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [5], "reference": [5] }
+        },
+        {
+          "key": "T1005|IR-NYC", "keyStatus": "Found", "duplicateNote": "", "allMatch": false,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 3000500, "display": "3,000,500.00" }, "comparison": { "type": "number", "number": 3000000, "display": "3,000,000.00" }, "match": false },
+            { "column": "Trade Date", "reference": { "type": "date", "date": "2027-03-04", "display": "04/03/2027" }, "comparison": { "type": "date", "date": "2027-03-04", "display": "04/03/2027" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "Citibank" }, "comparison": { "type": "text", "text": "Citibank" }, "match": true },
+            { "column": "Rate", "reference": { "type": "number", "number": 0.045, "display": "4.50%" }, "comparison": { "type": "number", "number": 0.045, "display": "4.50%" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [6], "reference": [7] }
+        },
+        {
+          "key": "T1006|IR-NYC", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 1000000, "display": "1,000,000.00" }, "comparison": { "type": "number", "number": 1000000, "display": "1,000,000.00" }, "match": true },
+            { "column": "Trade Date", "reference": { "type": "date", "date": "2027-03-05", "display": "05/03/2027" }, "comparison": { "type": "date", "date": "2027-03-05", "display": "05/03/2027" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "JPMorgan" }, "comparison": { "type": "text", "text": "JPMorgan" }, "match": true },
+            { "column": "Rate", "reference": { "type": "number", "number": 0.045, "display": "4.50%" }, "comparison": { "type": "number", "number": 0.045, "display": "4.50%" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [7], "reference": [6] }
+        },
+        {
+          "key": "T1007|CR-LDN", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 875000.5, "display": "875,000.50" }, "comparison": { "type": "number", "number": 875000.5, "display": "875,000.50" }, "match": true },
+            { "column": "Trade Date", "reference": { "type": "date", "date": "2027-03-08", "display": "08/03/2027" }, "comparison": { "type": "date", "date": "2027-03-08", "display": "08/03/2027" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "UBS" }, "comparison": { "type": "text", "text": "UBS" }, "match": true },
+            { "column": "Rate", "reference": { "type": "number", "number": 0.0525, "display": "5.25%" }, "comparison": { "type": "number", "number": 0.0525, "display": "5.25%" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [8], "reference": [8] }
+        },
+        {
+          "key": "T1008|CR-LDN", "keyStatus": "Found", "duplicateNote": "", "allMatch": false,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 1500000, "display": "1,500,000.00" }, "comparison": { "type": "number", "number": 1500000, "display": "1,500,000.00" }, "match": true },
+            { "column": "Trade Date", "reference": { "type": "date", "date": "2027-03-10", "display": "10/03/2027" }, "comparison": { "type": "date", "date": "2027-03-09", "display": "09/03/2027" }, "match": false },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "Barclays" }, "comparison": { "type": "text", "text": "Barclays" }, "match": true },
+            { "column": "Rate", "reference": { "type": "number", "number": 0.05, "display": "5.00%" }, "comparison": { "type": "number", "number": 0.05, "display": "5.00%" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [9], "reference": [9] }
+        },
+        {
+          "key": "T1009|EQ-HKG", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 2000000, "display": "2,000,000.00" }, "comparison": { "type": "number", "number": 2000000, "display": "2,000,000.00" }, "match": true },
+            { "column": "Trade Date", "reference": { "type": "date", "date": "2027-03-10", "display": "10/03/2027" }, "comparison": { "type": "date", "date": "2027-03-10", "display": "10/03/2027" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "HSBC" }, "comparison": { "type": "text", "text": "HSBC" }, "match": true },
+            { "column": "Rate", "reference": { "type": "number", "number": 0.04, "display": "4.00%" }, "comparison": { "type": "number", "number": 0.04, "display": "4.00%" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [10], "reference": [10] }
+        },
+        {
+          "key": "T1010|EQ-HKG", "keyStatus": "Found", "duplicateNote": "", "allMatch": false,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 640000.25, "display": "640,000.25" }, "comparison": { "type": "number", "number": 640000.25, "display": "640,000.25" }, "match": true },
+            { "column": "Trade Date", "reference": { "type": "date", "date": "2027-03-11", "display": "11/03/2027" }, "comparison": { "type": "date", "date": "2027-03-11", "display": "11/03/2027" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "Standard Chartered Bank" }, "comparison": { "type": "text", "text": "Standard Chartered" }, "match": false },
+            { "column": "Rate", "reference": { "type": "number", "number": 0.04, "display": "4.00%" }, "comparison": { "type": "number", "number": 0.04, "display": "4.00%" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [11], "reference": [11] }
+        },
+        {
+          "key": "T1011|FX-LDN", "keyStatus": "Only in Comparison", "duplicateNote": "", "allMatch": "Only in Comparison",
+          "columns": [
+            { "column": "Notional", "reference": null, "comparison": { "type": "number", "number": 1250000, "display": "1,250,000.00" }, "match": null },
+            { "column": "Trade Date", "reference": null, "comparison": { "type": "date", "date": "2027-03-12", "display": "12/03/2027" }, "match": null },
+            { "column": "Counterparty", "reference": null, "comparison": { "type": "text", "text": "Goldman Sachs" }, "match": null },
+            { "column": "Rate", "reference": null, "comparison": { "type": "number", "number": 0.0425, "display": "4.25%" }, "match": null }
+          ],
+          "sourceRows": { "comparison": [12], "reference": [] }
+        },
+        {
+          "key": "T1012|FX-LDN", "keyStatus": "Found", "duplicateNote": "", "allMatch": false,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 4000000, "display": "4,000,000.00" }, "comparison": { "type": "number", "number": 4000000, "display": "4,000,000.00" }, "match": true },
+            { "column": "Trade Date", "reference": { "type": "date", "date": "2027-03-15", "display": "15/03/2027" }, "comparison": { "type": "date", "date": "2027-03-15", "display": "15/03/2027" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "Morgan Stanley" }, "comparison": { "type": "text", "text": "Morgan Stanley" }, "match": true },
+            { "column": "Rate", "reference": { "type": "number", "number": 0.044, "display": "4.40%" }, "comparison": { "type": "number", "number": 0.0425, "display": "4.25%" }, "match": false }
+          ],
+          "sourceRows": { "comparison": [13], "reference": [12] }
+        },
+        {
+          "key": "T1013|IR-LDN", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 950000, "display": "950,000.00" }, "comparison": { "type": "number", "number": 950000, "display": "950,000.00" }, "match": true },
+            { "column": "Trade Date", "reference": { "type": "date", "date": "2027-03-15", "display": "15/03/2027" }, "comparison": { "type": "date", "date": "2027-03-15", "display": "15/03/2027" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "Deutsche Bank" }, "comparison": { "type": "text", "text": "Deutsche Bank" }, "match": true },
+            { "column": "Rate", "reference": { "type": "number", "number": 0.0375, "display": "3.75%" }, "comparison": { "type": "number", "number": 0.0375, "display": "3.75%" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [14], "reference": [13] }
+        },
+        {
+          "key": "T1014|IR-NYC", "keyStatus": "Found", "duplicateNote": "", "allMatch": false,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 9500000, "display": "9,500,000.00" }, "comparison": { "type": "number", "number": 10000000, "display": "10,000,000.00" }, "match": false },
+            { "column": "Trade Date", "reference": { "type": "date", "date": "2027-03-16", "display": "16/03/2027" }, "comparison": { "type": "date", "date": "2027-03-16", "display": "16/03/2027" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "Citibank" }, "comparison": { "type": "text", "text": "Citibank" }, "match": true },
+            { "column": "Rate", "reference": { "type": "number", "number": 0.045, "display": "4.50%" }, "comparison": { "type": "number", "number": 0.0475, "display": "4.75%" }, "match": false }
+          ],
+          "sourceRows": { "comparison": [15], "reference": [14] }
+        },
+        {
+          "key": "T1015|IR-NYC", "keyStatus": "Only in Comparison", "duplicateNote": "", "allMatch": "Only in Comparison",
+          "columns": [
+            { "column": "Notional", "reference": null, "comparison": { "type": "number", "number": 1800000, "display": "1,800,000.00" }, "match": null },
+            { "column": "Trade Date", "reference": null, "comparison": { "type": "date", "date": "2027-03-17", "display": "17/03/2027" }, "match": null },
+            { "column": "Counterparty", "reference": null, "comparison": { "type": "text", "text": "JPMorgan" }, "match": null },
+            { "column": "Rate", "reference": null, "comparison": { "type": "number", "number": 0.0475, "display": "4.75%" }, "match": null }
+          ],
+          "sourceRows": { "comparison": [16], "reference": [] }
+        },
+        {
+          "key": "T1016|CR-LDN", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 1100000, "display": "1,100,000.00" }, "comparison": { "type": "number", "number": 1100000, "display": "1,100,000.00" }, "match": true },
+            { "column": "Trade Date", "reference": { "type": "date", "date": "2027-03-18", "display": "18/03/2027" }, "comparison": { "type": "date", "date": "2027-03-18", "display": "18/03/2027" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "UBS" }, "comparison": { "type": "text", "text": "UBS" }, "match": true },
+            { "column": "Rate", "reference": { "type": "number", "number": 0.0525, "display": "5.25%" }, "comparison": { "type": "number", "number": 0.0525, "display": "5.25%" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [17], "reference": [16] }
+        },
+        {
+          "key": "T1017|CR-LDN", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 2250000, "display": "2,250,000.00" }, "comparison": { "type": "number", "number": 2250000, "display": "2,250,000.00" }, "match": true },
+            { "column": "Trade Date", "reference": { "type": "date", "date": "2027-03-19", "display": "19/03/2027" }, "comparison": { "type": "date", "date": "2027-03-19", "display": "19/03/2027" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "BNP Paribas" }, "comparison": { "type": "text", "text": "BNP Paribas" }, "match": true },
+            { "column": "Rate", "reference": { "type": "number", "number": 0.05, "display": "5.00%" }, "comparison": { "type": "number", "number": 0.05, "display": "5.00%" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [18], "reference": [17] }
+        },
+        {
+          "key": "T1018|EQ-HKG", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 3300000, "display": "3,300,000.00" }, "comparison": { "type": "number", "number": 3300000, "display": "3,300,000.00" }, "match": true },
+            { "column": "Trade Date", "reference": { "type": "date", "date": "2027-03-22", "display": "22/03/2027" }, "comparison": { "type": "date", "date": "2027-03-22", "display": "22/03/2027" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "HSBC" }, "comparison": { "type": "text", "text": "HSBC" }, "match": true },
+            { "column": "Rate", "reference": { "type": "number", "number": 0.04, "display": "4.00%" }, "comparison": { "type": "number", "number": 0.04, "display": "4.00%" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [19], "reference": [18] }
+        },
+        {
+          "key": "T1019|EQ-HKG", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 725000.75, "display": "725,000.75" }, "comparison": { "type": "number", "number": 725000.75, "display": "725,000.75" }, "match": true },
+            { "column": "Trade Date", "reference": { "type": "date", "date": "2027-03-23", "display": "23/03/2027" }, "comparison": { "type": "date", "date": "2027-03-23", "display": "23/03/2027" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "Standard Chartered" }, "comparison": { "type": "text", "text": "Standard Chartered" }, "match": true },
+            { "column": "Rate", "reference": { "type": "number", "number": 0.0425, "display": "4.25%" }, "comparison": { "type": "number", "number": 0.0425, "display": "4.25%" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [20], "reference": [19] }
+        },
+        {
+          "key": "T1020|FX-LDN", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 1600000, "display": "1,600,000.00" }, "comparison": { "type": "number", "number": 1600000, "display": "1,600,000.00" }, "match": true },
+            { "column": "Trade Date", "reference": { "type": "date", "date": "2027-03-24", "display": "24/03/2027" }, "comparison": { "type": "date", "date": "2027-03-24", "display": "24/03/2027" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "Barclays" }, "comparison": { "type": "text", "text": "Barclays" }, "match": true },
+            { "column": "Rate", "reference": { "type": "number", "number": 0.0425, "display": "4.25%" }, "comparison": { "type": "number", "number": 0.0425, "display": "4.25%" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [21], "reference": [20] }
+        }
+      ],
+      "exceptions": [
+        {
+          "key": "T1015|IR-LDN",
+          "sourceRows": [15],
+          "values": [
+            { "column": "Notional", "reference": { "type": "number", "number": 1800000, "display": "1,800,000.00" } },
+            { "column": "Trade Date", "reference": { "type": "date", "date": "2027-03-17", "display": "17/03/2027" } },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "JPMorgan" } },
+            { "column": "Rate", "reference": { "type": "number", "number": 0.0475, "display": "4.75%" } }
+          ]
+        },
+        {
+          "key": "T1021|FX-LDN",
+          "sourceRows": [21],
+          "values": [
+            { "column": "Notional", "reference": { "type": "number", "number": 2000000, "display": "2,000,000.00" } },
+            { "column": "Trade Date", "reference": { "type": "date", "date": "2027-03-25", "display": "25/03/2027" } },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "Goldman Sachs" } },
+            { "column": "Rate", "reference": { "type": "number", "number": 0.0425, "display": "4.25%" } }
+          ]
+        }
+      ],
+      "summary": {
+        "comparison": { "sourceRows": 20, "comparedRows": 20, "duplicateKeys": 0, "duplicateRows": 0 },
+        "reference": { "sourceRows": 20, "comparedRows": 20, "duplicateKeys": 0, "duplicateRows": 0 },
+        "found": 18,
+        "onlyInComparison": 2,
+        "onlyInReference": 2,
+        "duplicateExcludedKeys": 0,
+        "duplicateNotUsedRows": 0,
+        "mismatchesByColumn": { "Notional": 2, "Trade Date": 1, "Counterparty": 1, "Rate": 2 },
+        "allMatchFalse": 5,
+        "dataIssuesByType": {}
+      }
+    },
+    {
+      "run": "Main-xls",
+      "scope": "sameResultsAs",
+      "sameResultsAs": "Main"
+    }
+  ]
+}

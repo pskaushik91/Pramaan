@@ -1,0 +1,18 @@
+{
+  "id": "IN-22",
+  "kind": "engine",
+  "runs": [
+    {
+      "run": "Main-tz",
+      "scope": "sameResultsAs",
+      "sameResultsAs": "Main"
+    }
+  ],
+  "references": ["IN-02", "IN-03"],
+  "assertions": [
+    {
+      "type": "behaviour",
+      "description": "Every engine result (each run of the referenced scenarios, and run Main-tz) is identical when the engine tests run under TZ=Asia/Kolkata and under TZ=UTC, and no date is shifted: for example, in run Main-tz, Comparison sheet Main row 2 (key T1001|FX-LDN) has Trade Date 2027-03-01, displayed 01/03/2027, under both."
+    }
+  ]
+}

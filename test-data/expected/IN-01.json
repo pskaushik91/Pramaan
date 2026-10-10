@@ -1,0 +1,19 @@
+{
+  "id": "IN-01",
+  "kind": "ui",
+  "runs": [
+    {
+      "run": "IN-01",
+      "scope": "sameResultsAs",
+      "sameResultsAs": "Main"
+    }
+  ],
+  "references": ["IN-02"],
+  "assertions": [
+    {
+      "type": "workbookSheets",
+      "file": "Comparison.xlsx",
+      "sheets": ["Main"]
+    }
+  ]
+}
