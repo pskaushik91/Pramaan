@@ -184,9 +184,8 @@ export const mainScenarios: Scenario[] = [
       'Match results and displayed values as run `Main` (IN-02); every CSV value is text (`1,250,000.00`, `01/03/2027`, `4.25%`) ' +
       'and is read as a number or date only by the comparison rules.',
     notes:
-      'Each CSV cell is the `Main` cell\'s displayed text, so the CSV run\'s original values are text where run `Main` has number and ' +
-      'date cells; `sameResultsAs` covers statuses, keys, Match results, All Match, displayed values, data issues and the summary counts. ' +
-      'CSV record numbers equal the sheet row numbers (C1).',
+      'Each CSV cell is the `Main` cell\'s displayed text, so its original values are text where run `Main` has number and date cells; ' +
+      '`sameResultsAs` is compared as defined in C18 (value types may differ). CSV record numbers equal the sheet row numbers (C1).',
   },
   {
     id: 'IN-22',
