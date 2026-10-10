@@ -8,7 +8,7 @@ Pramaan is a static, browser-only web app that compares a **Reference** sheet wi
 
 **`SPEC.md` is the authoritative requirements document.** Read the relevant sections before changing behaviour. This file records only how to work here and the decisions the spec leaves open.
 
-Status: greenfield. As of 2026-10-10 the repo holds only `SPEC.md`, and Phase 0 has not started. Keep this file up to date (especially **Commands**) as phases land.
+Status: Phase 0 in progress (2026-10-10). The project skeleton and tooling exist (Vite + React + TypeScript, Vitest, Playwright, ESLint, three tsconfigs); the test data and expected results are being authored. No app logic yet. Keep this file up to date (especially **Commands**) as phases land.
 
 ## How work proceeds (SPEC §12)
 
@@ -84,14 +84,16 @@ The UI should be modern, slick and clean. Use a restrained Mantine theme, genero
 
 ## Commands
 
-No scripts exist yet. Phase 0 creates them; keep this list in sync with `package.json`. Use `cross-env` for the `TZ` variables so the scripts also run on Windows.
+These match `package.json`; keep the two in sync. Scripts use `cross-env` for the `TZ` variables so they also run on Windows.
 
 - `npm run dev` starts the Vite dev server. `localhost` is a secure context, which the File System Access API requires.
-- `npm run build`, then `npm run preview`, serves the built app from a static server on localhost.
-- `npm test` runs Vitest twice, under `TZ=Asia/Kolkata` and under `TZ=UTC`.
-- `npm run test:e2e` runs Playwright in Chromium and WebKit.
-- `npm run typecheck` and `npm run lint` check types and lint rules.
-- `npm run gen:test-data` regenerates `test-data/`.
+- `npm run build` type-checks, then builds. `npm run preview` serves the built app from a static server on localhost.
+- `npm test` runs Vitest twice, under `TZ=Asia/Kolkata` and under `TZ=UTC`. It covers `src/**/*.test.ts`, `tests/test-data/**/*.test.ts` and `tests/lint/**/*.test.ts` (the engine lint-restriction self-test).
+- `npm run test:e2e` runs Playwright in Chromium and WebKit (starts the dev server on port 5173; first run needs `npx playwright install chromium webkit`).
+- `npm run typecheck` type-checks the three tsconfigs (`tsconfig.app.json`, `tsconfig.engine.json` without the DOM lib, `tsconfig.node.json`). `npm run lint` runs ESLint, including the engine restrictions.
+- `npm run check:deps` fails if any `xlsx` entry in `package-lock.json` is not from `cdn.sheetjs.com`.
+- `npm run gen:test-data` regenerates `test-data/` (`tsx scripts/test-data/generate.ts`; the generator arrives in Phase 0, Task 4).
+- Python tooling lives in `.venv` (`python3 -m venv .venv && .venv/bin/pip install msoffcrypto-tool`), used only to encrypt the password-protected test workbook.
 
 To run a single test:
 
