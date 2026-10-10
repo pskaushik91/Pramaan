@@ -517,3 +517,248 @@ None of `.DS_Store`, `._Comparison.xlsx` and `Archive/Old Comparison.xlsx` is li
 **Notes**
 
 The `folderListing` lists name the files this scenario is about plus `Comparison.xlsx` and `Reference.xlsx` as a minimum: the folder holds other files that are not enumerated (`listed` = shown and selectable; `unreadable` = shown, marked "Can't read this file", not selectable; `notListed` = absent). Run `IN-xx` reuses the `Main` Setup, because every scenario needs a run.
+
+### KY-01 — Numeric key where the longest value is on one side only (`24` against `00024`)
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `KY-01`; `Reference.xlsx` sheets `KY-01`
+
+**Setup `KY-01`** (`setups/KY-01.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `KY-01`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `KY-01`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+The longest Trade ID is the Reference text `00024` (5 characters); the Comparison side has at most 3 (`310`). Every value is padded to 5: the Comparison number cell 24 becomes `24` then `00024`, the same key as the Reference `00024`, so it is `Found` (displayed key `24` in the grid). The control keys 310 and 9 (number cells on both sides) pad to `00310` and `00009` and are `Found`. Every Match TRUE, no data issues.
+
+### KY-02 — Alphanumeric key: `A7` and `0A7` on the Comparison side, `000A7` on the Reference side
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `KY-02`; `Reference.xlsx` sheets `KY-02`
+
+**Setup `KY-02`** (`setups/KY-02.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `KY-02`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `KY-02`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Pad length 5 (`000A7`, `B1234`, `C5678`): `A7` (row 2) and `0A7` (row 3) both pad to `000A7`, the Reference `000A7`. The key repeats on the Comparison side, so under Exclude it is excluded entirely: Comparison rows 2 and 3 and Reference row 2 are `Duplicate (excluded)` (never `Only in Reference`). The Duplicates section lists `A7` (its first Comparison row), repeating on Comparison (2 rows; Reference 1 row), handling `Excluded`. `B1234` and `C5678` are `Found`, every Match TRUE.
+
+### KY-03 — Composite key from three columns
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `KY-03`; `Reference.xlsx` sheets `KY-03`
+
+**Setup `KY-03`** (`setups/KY-03.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `KY-03`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `KY-03`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Book` = Reference `Book`; Comparison `Trade ID` = Reference `Trade ID`; Comparison `Leg ID` = Reference `Leg ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+The Key Pairs are, in order, Book, Trade ID, Leg ID, which is neither sheet's column order (Comparison: Trade ID, Leg ID, Book; Reference: Book, Trade ID, Leg ID). The parts are joined in Key Pairs order: keys `FX-LDN|T9001|L1`, `FX-LDN|T9001|L2`, `IR-LDN|T9002|L1` on both sides. Rows 2 and 3 share Trade ID and Book and differ only in Leg ID, so they are two keys. All 3 keys `Found`, every Match TRUE, no padding (each pair's values have one length), no data issues.
+
+### KY-04 — Date column in the key: a date cell against `15/03/2027`, `15/3/2027`, `2027-03-15` and `15-Mar-2027` text
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `KY-04`; `Reference.xlsx` sheets `KY-04`
+
+**Setup `KY-04`** (`setups/KY-04.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `KY-04`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `KY-04`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Trade Date` = Reference `Trade Date`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Key Pairs Trade ID and Trade Date. The Comparison date cells (15/03/2027) and the Reference texts `15/03/2027`, `15/3/2027`, `2027-03-15` and `15-Mar-2027` all give the key part `15/03/2027`, so `T9101` to `T9104` are `Found`; control `T9105` (date cells 16/03/2027 on both sides) is `Found`. The grid shows the Comparison displayed keys (`T9101|15/03/2027` …); the Reference rows display their original text (`T9102|15/3/2027`, `T9103|2027-03-15`, `T9104|15-Mar-2027`). Every Match TRUE, no data issues.
+
+### KY-05 — Case and trailing-space differences in key values
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `KY-05`; `Reference.xlsx` sheets `KY-05`
+
+**Setup `KY-05`** (`setups/KY-05.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `KY-05`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `KY-05`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Key Pairs Trade ID and Book. Comparison `t9202|FX-LDN` matches Reference `T9202 `+`FX-LDN` (case and a trailing space); Comparison `T9203|fx-ldn` matches `T9203`+`FX-LDN  ` (case and two trailing spaces); Comparison `T9204|IR-LDN` matches `t9204 `+`ir-ldn ` (both). All 4 keys (with control `T9201|FX-LDN`) are `Found`, every Match TRUE, no data issues. The grid shows the Comparison displayed keys with their original case (`t9202|FX-LDN`, `T9203|fx-ldn`).
+
+**Notes**
+
+Displayed keys join the original values exactly as stored (SPEC §2 "Original value", §6.2): only padding and case changes are excluded, so trailing spaces, non-breaking spaces and zero-width characters stay in the displayed key. The composite key (keyParts) is the cleaned value. So the Reference rows display `T9202 |FX-LDN`, `T9203|FX-LDN  ` and `t9204 |ir-ldn `. The values with trailing spaces are on the Reference side, so the grid keys (Comparison side) hold none.
+
+### KY-06 — Whole-number keys stored as numbers against the same keys stored as text
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `KY-06`; `Reference.xlsx` sheets `KY-06`
+
+**Setup `KY-06`** (`setups/KY-06.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `KY-06`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `KY-06`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Number cells 5001 and 5002 (Comparison) against text `5001` and `5002` (Reference), and text `5003` (Comparison) against the number cell 5003 (Reference), give the same keys `5001`, `5002`, `5003` (whole numbers become text without decimals); control 5004 is a number cell on both sides. All 4 keys `Found`, every Match TRUE, no padding (all 4 characters), no data issues.
+
+### KY-07 — `|` inside key values: `A|B` + `C` against `A` + `B|C`
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `KY-07`; `Reference.xlsx` sheets `KY-07`
+
+**Setup `KY-07`** (`setups/KY-07.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `KY-07`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `KY-07`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Leg ID` = Reference `Leg ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Key Pairs Trade ID and Leg ID, pad length 3 for each. Comparison row 2 (`A|B` + `C`, key parts `A|B`, `00C`) and Reference row 2 (`A` + `B|C`, key parts `00A`, `B|C`) are different keys: the Comparison one is `Only in Comparison` and the Reference one `Only in Reference` (in Exceptions). Both displayed keys are `A|B|C`, showing the `|` as typed. Controls `T01|L01` and `T02|L02` are `Found`, every Match TRUE, no data issues.
+
+**Notes**
+
+A `|` counts as one character for padding. Because both columns of a Key Pair are padded to one length, the parts here already differ after padding (`A|B` vs `00A`); escaping `|` (§6.2) is the engine's concern and is not visible in keyParts, which list the parts separately.
+
+### KY-08 — One fully blank key on each side
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `KY-08`; `Reference.xlsx` sheets `KY-08`
+
+**Setup `KY-08`** (`setups/KY-08.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `KY-08`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `KY-08`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Comparison row 3 and Reference row 4 have an empty Trade ID (the only Key Pair), so both keys are fully blank: they match, display as `(blank)` and are `Found` (Notional 500000 and Counterparty `HSBC` match, TRUE). Two `Blank key` data issues: Comparison row 3 and Reference row 4, column `Trade ID`. Controls `T9401` and `T9402` are `Found`, every Match TRUE.
+
+**Notes**
+
+A fully blank key has the key part `""` (blank is never padded).
+
+### KY-09 — Three fully blank keys on one side
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `KY-09`; `Reference.xlsx` sheets `KY-09`
+
+**Setup `KY-09`** (`setups/KY-09.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `KY-09`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `KY-09`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Comparison rows 3, 4 and 5 have an empty Trade ID: one fully blank key `(blank)` on 3 rows, so it is a duplicate key on the Comparison side and, under Exclude, all 3 rows are `Duplicate (excluded)`. The Duplicates section lists `(blank)`, repeating on Comparison (3 rows; Reference 0), handling `Excluded`. Three `Blank key` data issues (Comparison rows 3, 4, 5, column `Trade ID`). The Reference side has no blank key. `T9501` and `T9502` are `Found`, every Match TRUE.
+
+### KY-10 — Partly blank key (`T123|`) on both sides
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `KY-10`; `Reference.xlsx` sheets `KY-10`
+
+**Setup `KY-10`** (`setups/KY-10.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `KY-10`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `KY-10`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Key Pairs Trade ID and Book. Comparison row 2 and Reference row 4 hold `T123` with an empty Book: the partly blank key `T123|` (key parts `T123`, blank; the blank Book is not padded) matches across the sides and is `Found`, every Match TRUE. Two `Partly blank key` data issues: Comparison row 2 and Reference row 4, column `Book`. Controls `T124|FX-LDN` and `T125|IR-LDN` are `Found`.
+
+### KY-11 — A 16-digit numeric ID and a number in scientific notation in key columns
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `KY-11`; `Reference.xlsx` sheets `KY-11`
+
+**Setup `KY-11`** (`setups/KY-11.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `KY-11`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `KY-11`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Leg ID` = Reference `Leg ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Comparison Trade ID rows 2 and 3 are 16-digit number cells (format `0`, shown `1234567890123450`, `1234567890123460`); Comparison Leg ID row 2 is the number 12300000000 in format `0.00E+00`, shown `1.23E+10`. The live key check warns for both columns, with `⚠ Trade ID holds numbers longer than 15 digits. Excel may already have changed their last digits.` for Trade ID. Two `Long numeric ID` data issues, one per column: Comparison Trade ID rows 2 and 3 (value 1234567890123450) and Comparison Leg ID row 2 (value 1.23E+10). The key parts are the numbers' shortest exact forms (`1234567890123450`, `12300000000`), which equal the Reference text, so all 3 keys are `Found`, every Match TRUE; the Comparison displayed key of row 2 is `1234567890123450|1.23E+10`.
+
+**Notes**
+
+The Reference side holds the same IDs as text, and §6.8 applies to number cells only, so the Reference raises no `Long numeric ID` issue. The 16-digit numbers end in 0, so Excel (which shows at most 15 significant digits) and a number-format library show the same text. 12300000000 has 11 digits, so only its scientific-notation format makes it a long numeric ID. The `liveKeyCheck` lines are lines that must appear (not an exhaustive list); SPEC gives no wording for the scientific-notation warning, so the Leg ID warning is described in a `behaviour` assertion.
+
+### KY-12 — Non-breaking spaces and zero-width characters in key values
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `KY-12`; `Reference.xlsx` sheets `KY-12`
+
+**Setup `KY-12`** (`setups/KY-12.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `KY-12`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `KY-12`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Reference Trade IDs `T9801` + trailing non-breaking space, `T98` + zero-width space + `02`, and leading non-breaking space + `T9803` + trailing zero-width space clean to `T9801`, `T9802` and `T9803` (5 characters, no padding), the same keys as the clean Comparison values. All 4 keys (with control `T9804`) are `Found`, every Match TRUE, no data issues.
+
+**Notes**
+
+Displayed keys join the original values exactly as stored (SPEC §2 "Original value", §6.2): only padding and case changes are excluded, so trailing spaces, non-breaking spaces and zero-width characters stay in the displayed key. The composite key (keyParts) is the cleaned value. So the Reference rows' displayed keys keep the U+00A0 and U+200B characters. The zero-width character used is U+200B (zero-width space); non-breaking spaces sit only at the ends, because an inner one would become an inner space.
+
+### KY-13 — Displayed key
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `KY-13`; `Reference.xlsx` sheets `KY-13`
+
+**Setup `KY-13`** (`setups/KY-13.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `KY-13`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `KY-13`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Pad length 5. Everywhere a key is shown, it is the original value: the grid shows `24` (not `00024`) for the `Found` key of Comparison number 24 and Reference `00024`; the Duplicates section shows `7` (not `00007`) for the key of Comparison rows 4 (number 7) and 5 (text `007`), excluded under Exclude; the Exceptions section shows `0815` (not `00815`) for the `Only in Reference` key. Control `12345` is `Found`. Every Match TRUE, no data issues.
+
+**Notes**
+
+Each prepared row keeps its own displayed key (row 5 displays `007`); the duplicate key is displayed by its first row (C5).
