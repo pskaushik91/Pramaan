@@ -115,8 +115,7 @@ const AGGREGATED_SIDE_RULING =
   'all rows of the group; the side reports 0 duplicate keys and rows (§6.3).';
 
 const AGGREGATED_NUMBER_RULING =
-  'Ruling (C10): an aggregated `number` in the expected file is the result rounded to 10 decimal places, the same value ' +
-  'its `display` shows; the harness compares aggregated numbers after rounding to 10 dp.';
+  'The aggregated `number` is stored rounded to 10 dp and compared after rounding, per C10.';
 
 // ---------------------------------------------------------------- scenarios
 
@@ -157,13 +156,14 @@ export const agScenarios: Scenario[] = [
         ['T0202', 'L1', n(500000)],
         ['T0202', 'L2', 'TBC'],
         ['T0202', 'L3', null],
-        ['T0203', 'L1', n(750000)],
-        ['T0203', 'L2', n(250000)],
+        ['T0202', 'L4', '-'],
+        ['T0203', 'L1', { date: '2027-03-15' }],
+        ['T0203', 'L2', { error: '#N/A' }],
       ],
       [
         ['Trade ID', 'Leg Count', 'Notional Count'],
         ['T0201', n(1), n(1)],
-        ['T0202', n(3), n(2)],
+        ['T0202', n(4), n(3)],
         ['T0203', n(3), n(2)],
       ],
     ),
@@ -180,10 +180,17 @@ export const agScenarios: Scenario[] = [
     ],
     outcome:
       'Comparison is aggregated with Count on `Leg ID` (text) and on `Notional` (numeric); validation does not block the ' +
-      'text column. `T0202` (rows 3-5): Leg ID count 3 (`L1`, `L2`, `L3`); Notional count 2 (500000 and the text `TBC` are ' +
-      'counted, the empty cell of row 5 is not), both TRUE against the Reference counts 3 and 2. `T0203`: Leg ID count 2 ' +
-      'against Reference 3, FALSE; Notional count 2, TRUE. Control `T0201`: counts 1 and 1, TRUE. `TBC` in a Count column ' +
-      'raises no data issue (C8). 3 keys `Found`, 1 Leg ID mismatch.',
+      'text column. Count counts non-blank values of any type (§7). `T0202` (rows 3-6): Leg ID count 4 (`L1` to `L4`); ' +
+      'Notional count 3: the number 500000, the text `TBC` and the lone `-` (row 6, which is 0) are counted, the empty ' +
+      'cell of row 5 is not; both TRUE against the Reference counts 4 and 3. `T0203` (rows 7-8): Notional count 2: the ' +
+      'date cell 15/03/2027 (row 7) and the error cell `#N/A` (row 8) are both counted (the first-error rule applies only ' +
+      'to Sum/Min/Max/Avg, C10), TRUE against Reference 2; Leg ID count 2 against Reference 3, FALSE. Control `T0201`: ' +
+      'counts 1 and 1, TRUE. `TBC`, `-` and the date raise no data issue in a Count column (C8); the `#N/A` cell raises one ' +
+      '`Excel error value` issue (Comparison, row 8, Notional). 3 keys `Found`, 1 Leg ID mismatch.',
+    notes:
+      'The date cell and the error cell in the Notional column are deliberate data-entry errors, placed so that an ' +
+      'implementation that skips a lone `-`, a date or an error value, or that returns the error as the Count result, ' +
+      'gives a different Count and a FALSE Match.',
   },
   {
     id: 'AG-03',
