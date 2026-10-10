@@ -994,3 +994,304 @@ Duplicate Review lists `T9201 — Comparison: 2, Reference: 2` and `T9203 — Co
 **Notes**
 
 Rulings (for owner confirmation): (1) Key Pair columns are paired columns (§6.7 layout step 1) and follow the same/differ rule like Compare Pair columns ("A paired column is the same when every stacked row … has the same value"), so `Trade ID` is in the Same line. The §6.7 example (`Same in every row: Counterparty, Currency, Book` for key `T123|BOOKA`) is inconsistent with any single reading: it omits the Trade ID key column, which is the same on every row, yet lists `Book` (also a key column) last, out of layout order; so it decides neither point. (2) The Same line names columns by their §6.7 heading (`Notional / Notional Amt` for a pair whose headers differ), in column-layout order. (3) Same columns are not shown as columns, only named in the Same line; the differing columns are shown in column-layout order. (4) Stacked rows: Comparison rows first, then Reference rows, each in source row order. (5) Remaining columns keep their sheet column order. The remaining columns have different names on the two sides, so no heading appears twice. `T9201` repeats on both sides, so the duplicate pop-up count for this run depends on an unruled point (one key or two); no DU-12 assertion depends on the pop-up. Per C17, the Reference live key check line would be the singular `1 keys repeat in Reference (2 rows)` wording, which is unruled, so it is deliberately not asserted (only the Comparison line is).
+
+### AG-01 — Sum
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `AG-01`; `Reference.xlsx` sheets `AG-01`
+
+**Setup `AG-01`** (`setups/AG-01.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `AG-01`; aggregation Aggregate by key; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `AG-01`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional` (Sum)
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Comparison is aggregated with Sum on Notional. `T0102` (rows 3, 4 and 6, not contiguous) sums to the signed total 500000 − 200000 + 100000 = 400000, equal to the Reference, TRUE. `T0103` (rows 5 and 7) sums to 500000 against Reference 600000, FALSE. Control `T0101` (one row) 1000000, TRUE. 3 keys `Found`, 1 Notional mismatch, no data issues.
+
+**Notes**
+
+Ruling (applies to every AG scenario): on an aggregated side, `prepared.rows` lists every non-empty source row with its own original compare values and the status of its key; `groups` lists each group (displayed key from its first row in source order, its rows, the aggregated values); the grid shows the aggregated value and its `sourceRows` are all rows of the group; the side reports 0 duplicate keys and rows (§6.3).
+
+### AG-02 — Count on a numeric column and on a text column (e.g. a Leg ID column)
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `AG-02`; `Reference.xlsx` sheets `AG-02`
+
+**Setup `AG-02`** (`setups/AG-02.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `AG-02`; aggregation Aggregate by key; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `AG-02`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Leg ID` = Reference `Leg Count` (Count); Comparison `Notional` = Reference `Notional Count` (Count)
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Comparison is aggregated with Count on `Leg ID` (text) and on `Notional` (numeric); validation does not block the text column. `T0202` (rows 3-5): Leg ID count 3 (`L1`, `L2`, `L3`); Notional count 2 (500000 and the text `TBC` are counted, the empty cell of row 5 is not), both TRUE against the Reference counts 3 and 2. `T0203`: Leg ID count 2 against Reference 3, FALSE; Notional count 2, TRUE. Control `T0201`: counts 1 and 1, TRUE. `TBC` in a Count column raises no data issue (C8). 3 keys `Found`, 1 Leg ID mismatch.
+
+### AG-03 — Min
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `AG-03`; `Reference.xlsx` sheets `AG-03`
+
+**Setup `AG-03`** (`setups/AG-03.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `AG-03`; aggregation Aggregate by key; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `AG-03`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional` (Min)
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Comparison is aggregated with Min on Notional. `T0302` (500000, −200000 and an empty cell) gives −200000: the smallest signed value, with the blank ignored; TRUE against Reference −200000. `T0303` (300000, 100000) gives 100000 against Reference 300000 (its first row's value), FALSE. Control `T0301` 1000000, TRUE. 3 keys `Found`, 1 Notional mismatch, no data issues.
+
+### AG-04 — Max
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `AG-04`; `Reference.xlsx` sheets `AG-04`
+
+**Setup `AG-04`** (`setups/AG-04.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `AG-04`; aggregation Aggregate by key; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `AG-04`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional` (Max)
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Comparison is aggregated with Max on Notional. `T0402` (−500000, −200000 and an empty cell) gives −200000: the blank is ignored, not read as 0 (which would give 0); TRUE against Reference −200000. `T0403` (100000, 300000) gives 300000 against Reference 100000 (its first row's value), FALSE. Control `T0401` 1000000, TRUE. 3 keys `Found`, 1 Notional mismatch, no data issues.
+
+### AG-05 — Avg
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `AG-05`; `Reference.xlsx` sheets `AG-05`
+
+**Setup `AG-05`** (`setups/AG-05.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `AG-05`; aggregation Aggregate by key; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `AG-05`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional` (Avg)
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Comparison is aggregated with Avg on Notional. `T0502` (300000, 500000 and an empty cell) gives 400000: the mean of the 2 non-blank values (the blank is not counted as 0, which would give 266666.67); TRUE against Reference 400000. `T0503` (200000, −100000) gives the signed mean 50000 against Reference 100000 (the Sum), FALSE. Control `T0501` 1000000, TRUE. 3 keys `Found`, 1 Notional mismatch, no data issues.
+
+### AG-06 — Only the Comparison side aggregated
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `AG-06`; `Reference.xlsx` sheets `AG-06`
+
+**Setup `AG-06`** (`setups/AG-06.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `AG-06`; aggregation Aggregate by key; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `AG-06`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional` (Sum)
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Comparison is aggregated (Sum on Notional); Reference is not, with duplicate handling Exclude. `T0602` (Comparison rows 3 and 4) sums to 1000000 and is compared with the single Reference row 3 (1000000), TRUE. `T0603` repeats on Reference (rows 4 and 5, exact copies): Reference Exclude still applies, so the key is excluded entirely, although the Comparison group would sum to 500000. Comparison rows 5 and 6 and Reference rows 4 and 5 are `Duplicate (excluded)`, and the Duplicates section lists `T0603` repeating on Reference with handling `Excluded`. Control `T0601` TRUE. 2 keys `Found`, 1 key `Duplicate (excluded)`; Comparison 0 duplicate keys (aggregated side).
+
+**Notes**
+
+Ruling: duplicate handling (§4.7 step 5) comes before aggregation (step 6), and an excluded key is "excluded from the comparison entirely" (§6.6), so the excluded key `T0603` forms no group: `groups` on the Comparison side lists only `T0601` and `T0602`, while Comparison rows 5 and 6 stay in the prepared rows with status `Duplicate (excluded)`. The duplicate entry lists those Comparison rows (5, 6), but the Comparison side's `duplicateKeys` is 0 (an aggregated side has no duplicates, §6.3). Exactly one key repeats on Reference, so the duplicate pop-up and the live key check would use the singular-vs-plural wording that is not ruled (C17): UI tasks must not use AG-06 for pop-up or live-key-check text.
+
+### AG-07 — Both sides aggregated
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `AG-07`; `Reference.xlsx` sheets `AG-07`
+
+**Setup `AG-07`** (`setups/AG-07.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `AG-07`; aggregation Aggregate by key; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `AG-07`; aggregation Aggregate by key; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional` (Sum)
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Both sides are aggregated with Sum on Notional; the Reference sheet splits each trade into cashflows (`Cashflow ID`, not in any pair), its rows not contiguous. `T0702`: Comparison rows 3 and 4 (600000 + 400000) give 1000000 and Reference rows 3 and 5 (250000 + 750000) give 1000000, TRUE although no single row matches. `T0703`: Comparison rows 5-7 give 600000 and Reference rows 4 and 6 give 550000, FALSE. Control `T0701` (one row each side) TRUE. 3 keys `Found`, 1 Notional mismatch, no data issues.
+
+### AG-08 — Group with +300 and −500 (Sum), against a Reference value of 200
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `AG-08`; `Reference.xlsx` sheets `AG-08`
+
+**Setup `AG-08`** (`setups/AG-08.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `AG-08`; aggregation Aggregate by key; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `AG-08`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional` (Sum)
+- Threshold: 0; Ignore sign: off
+
+**Setup `AG-08-ignore-sign-on`** (`setups/AG-08-ignore-sign-on.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `AG-08`; aggregation Aggregate by key; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `AG-08`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional` (Sum)
+- Threshold: 0; Ignore sign: on
+
+**Expected outcome**
+
+Comparison is aggregated with Sum. `T0802` (rows 3 and 4: 300 and −500) sums to −200. Run AG-08 (Ignore sign off): |200 − (−200)| = 400, FALSE. Run AG-08-ignore-sign-on: |200| − |−200| = 0, TRUE; aggregation comes first and the absolute value is taken of the result (taking it row by row would give 800, FALSE). Control `T0801` TRUE in both runs. The grid shows the aggregated value −200 in both runs.
+
+### AG-09 — Group where every value is blank
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `AG-09`; `Reference.xlsx` sheets `AG-09`
+
+**Setup `AG-09`** (`setups/AG-09.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `AG-09`; aggregation Aggregate by key; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `AG-09`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional` (Sum); Comparison `Fee` = Reference `Fee` (Min); Comparison `Commission` = Reference `Commission` (Max); Comparison `Accrued` = Reference `Accrued` (Avg); Comparison `Settlement Ref` = Reference `Settlement Count` (Count)
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Comparison is aggregated with a different function on each of five columns: Notional Sum, Fee Min, Commission Max, Accrued Avg, Settlement Ref Count. Every compare value of group `T0902` (rows 3 and 4) is blank (empty cells, and the placeholder `N/A` in Settlement Ref row 4), so its Sum, Min, Max and Avg are blank and its Count is 0. They are compared with Reference blanks (blank vs blank, TRUE) and Reference Count 0 (TRUE). Control `T0901` gives the numeric values that let the columns pass validation, every Match TRUE. 2 keys `Found`, no data issues.
+
+**Notes**
+
+One Compare Pair per function, each on its own column, because a header may be used only once per side within a table (§4.8). The placeholder `N/A` (text, not the error `#N/A`) is blank (§7), so it is neither counted nor a data issue.
+
+### AG-10 — Numbers stored as text in a Sum column
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `AG-10`; `Reference.xlsx` sheets `AG-10`
+
+**Setup `AG-10`** (`setups/AG-10.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `AG-10`; aggregation Aggregate by key; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `AG-10`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional` (Sum)
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Comparison is aggregated with Sum on Notional, which holds text cells. `T1002`: text `1,250.00` (1250) + text `750` + number 500 = 2500; `T1003`: text `2,000` (2000) + text `(500)` (−500) = 1500. Both equal the Reference numbers, TRUE. Control `T1001` TRUE. The prepared rows keep the text values as stored; no data issues (none of the texts is a possible decimal comma).
+
+### AG-11 — A stray `TBC` in a Sum column
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `AG-11`; `Reference.xlsx` sheets `AG-11`
+
+**Setup `AG-11`** (`setups/AG-11.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `AG-11`; aggregation Aggregate by key; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `AG-11`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional` (Sum)
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Comparison is aggregated with Sum on Notional. The text `TBC` in row 4 does not block the run; it is treated as blank, so `T1102` sums 500000 + 250000 = 750000, TRUE against the Reference. One data issue: Comparison, row 4, Notional, `TBC`, `Non-numeric value in aggregated column`. Control `T1101` TRUE.
+
+### AG-12 — All-text column set to Sum
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `AG-12`; `Reference.xlsx` sheets `AG-12`
+
+**Setup `AG-12`** (`setups/AG-12.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `AG-12`; aggregation Aggregate by key; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `AG-12`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional` (Sum); Comparison `Counterparty` = Reference `Counterparty` (Sum)
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Comparison is aggregated, with Sum on Notional (numeric) and on Counterparty (text only: `Barclays`, `HSBC`). Counterparty has no numeric value on the aggregated side, so validation blocks the run with one failure on Compare Pairs row 2 naming the column `Counterparty` and the function `Sum`. The Reference side is not aggregated, so its Counterparty column is not checked.
+
+### AG-13 — `#N/A` in one row of a Sum group
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `AG-13`; `Reference.xlsx` sheets `AG-13`
+
+**Setup `AG-13`** (`setups/AG-13.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `AG-13`; aggregation Aggregate by key; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `AG-13`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional` (Sum)
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Comparison is aggregated with Sum on Notional. `T1302` holds the error cell `#N/A` in row 4, so its group result is `#N/A` (not 750000, the sum of the other rows); under §8.4 `#N/A` against the Reference number 750000 is FALSE. `T1303` holds `#REF!` (row 7) then `#N/A` (row 8): the result is the first error in source order, `#REF!`, which equals the Reference error cell `#REF!`, TRUE. Control `T1301` TRUE. One `Excel error value` data issue per error cell: Comparison rows 4, 7 and 8, and Reference row 4 (4 in all); the group results add none (C8).
+
+### AG-14 — Floating-point sum (0.1 + 0.2) against 0.3, Threshold 0
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `AG-14`; `Reference.xlsx` sheets `AG-14`
+
+**Setup `AG-14`** (`setups/AG-14.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `AG-14`; aggregation Aggregate by key; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `AG-14`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional` (Sum)
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Comparison is aggregated with Sum, Threshold 0. `T1402` sums 0.1 + 0.2 (0.30000000000000004 in floating point); rounded to 10 decimal places it equals the Reference 0.3, TRUE. The aggregated value is shown as `0.3` (C10). Control `T1401` TRUE.
+
+**Notes**
+
+Ruling (C10): an aggregated `number` in the expected file is the result rounded to 10 decimal places, the same value its `display` shows; the harness compares aggregated numbers after rounding to 10 dp.
+
+### AG-15 — Vertical merged range in a Sum column
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `AG-15`; `Reference.xlsx` sheets `AG-15`
+
+**Setup `AG-15`** (`setups/AG-15.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `AG-15`; aggregation Aggregate by key; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `AG-15`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional` (Sum)
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Notional `C3:C5` is merged (value 250000) and Comparison is aggregated with Sum. After unmerging, rows 3, 4 and 5 each hold 250000, so `T1502` sums to 750000 (the filled value counted once per row), TRUE against the Reference. One data issue: Comparison, rows 3-5, Notional, 250000, `Merged cell in compare column`. Control `T1501` TRUE.
+
+### AG-16 — Drill-down from an aggregated row
+
+- **Kind:** results-screen
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Reference.xlsx`
+
+**Setup `AG-16`** (`setups/AG-16.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `AG-07`; aggregation Aggregate by key; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `AG-07`; aggregation Aggregate by key; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional` (Sum)
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Run AG-16 has the Setup of AG-07 (sheet AG-07 of both workbooks, both sides aggregated, Sum on Notional) and gives the same results as run AG-07. Clicking the grid row `T0703` opens the drill-down panel: Comparison source rows 5, 6 and 7 (Notional 300000, 200000, 100000; aggregated 600000) and Reference source rows 4 and 6 (Notional 300000, 250000; aggregated 550000), each with its source row number. In run AG-06 (only Comparison aggregated), clicking `T0602` shows Comparison rows 3 and 4 and the single Reference row 3.
+
+**Notes**
+
+Run AG-16 repeats the AG-07 Setup because every scenario declares its own run. The behaviour assertions fix only which source rows appear per side, their source row numbers and their original Notional values; which other columns the drill-down panel shows (for example `Leg ID`) is left to Phase 4.

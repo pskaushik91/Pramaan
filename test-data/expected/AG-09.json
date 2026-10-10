@@ -1,0 +1,135 @@
+{
+  "id": "AG-09",
+  "kind": "engine",
+  "runs": [
+    {
+      "run": "AG-09",
+      "scope": "full",
+      "prepared": {
+        "comparison": {
+          "sourceRows": 3,
+          "skippedEmptyRows": [],
+          "rows": [
+            {
+              "row": 2, "keyParts": ["T0901"], "displayedKey": "T0901", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 1000000, "display": "1000000" },
+                "Fee": { "type": "number", "number": 50, "display": "50" },
+                "Commission": { "type": "number", "number": 20, "display": "20" },
+                "Accrued": { "type": "number", "number": 10, "display": "10" },
+                "Settlement Ref": { "type": "text", "text": "STL-0901" }
+              }
+            },
+            {
+              "row": 3, "keyParts": ["T0902"], "displayedKey": "T0902", "status": "Found",
+              "values": {
+                "Notional": { "type": "blank" },
+                "Fee": { "type": "blank" },
+                "Commission": { "type": "blank" },
+                "Accrued": { "type": "blank" },
+                "Settlement Ref": { "type": "blank" }
+              }
+            },
+            {
+              "row": 4, "keyParts": ["T0902"], "displayedKey": "T0902", "status": "Found",
+              "values": {
+                "Notional": { "type": "blank" },
+                "Fee": { "type": "blank" },
+                "Commission": { "type": "blank" },
+                "Accrued": { "type": "blank" },
+                "Settlement Ref": { "type": "text", "text": "N/A" }
+              }
+            }
+          ],
+          "groups": [
+            {
+              "displayedKey": "T0901", "rows": [2],
+              "values": {
+                "Notional": { "type": "number", "number": 1000000, "display": "1000000" },
+                "Fee": { "type": "number", "number": 50, "display": "50" },
+                "Commission": { "type": "number", "number": 20, "display": "20" },
+                "Accrued": { "type": "number", "number": 10, "display": "10" },
+                "Settlement Ref": { "type": "number", "number": 1, "display": "1" }
+              }
+            },
+            {
+              "displayedKey": "T0902", "rows": [3, 4],
+              "values": {
+                "Notional": { "type": "blank" },
+                "Fee": { "type": "blank" },
+                "Commission": { "type": "blank" },
+                "Accrued": { "type": "blank" },
+                "Settlement Ref": { "type": "number", "number": 0, "display": "0" }
+              }
+            }
+          ]
+        },
+        "reference": {
+          "sourceRows": 2,
+          "skippedEmptyRows": [],
+          "rows": [
+            {
+              "row": 2, "keyParts": ["T0901"], "displayedKey": "T0901", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 1000000, "display": "1000000" },
+                "Fee": { "type": "number", "number": 50, "display": "50" },
+                "Commission": { "type": "number", "number": 20, "display": "20" },
+                "Accrued": { "type": "number", "number": 10, "display": "10" },
+                "Settlement Count": { "type": "number", "number": 1, "display": "1" }
+              }
+            },
+            {
+              "row": 3, "keyParts": ["T0902"], "displayedKey": "T0902", "status": "Found",
+              "values": {
+                "Notional": { "type": "blank" },
+                "Fee": { "type": "blank" },
+                "Commission": { "type": "blank" },
+                "Accrued": { "type": "blank" },
+                "Settlement Count": { "type": "number", "number": 0, "display": "0" }
+              }
+            }
+          ]
+        }
+      },
+      "dataIssues": [],
+      "duplicates": [],
+      "grid": [
+        {
+          "key": "T0901", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 1000000, "display": "1000000" }, "comparison": { "type": "number", "number": 1000000, "display": "1000000" }, "match": true },
+            { "column": "Fee", "reference": { "type": "number", "number": 50, "display": "50" }, "comparison": { "type": "number", "number": 50, "display": "50" }, "match": true },
+            { "column": "Commission", "reference": { "type": "number", "number": 20, "display": "20" }, "comparison": { "type": "number", "number": 20, "display": "20" }, "match": true },
+            { "column": "Accrued", "reference": { "type": "number", "number": 10, "display": "10" }, "comparison": { "type": "number", "number": 10, "display": "10" }, "match": true },
+            { "column": "Settlement Ref", "reference": { "type": "number", "number": 1, "display": "1" }, "comparison": { "type": "number", "number": 1, "display": "1" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [2], "reference": [2] }
+        },
+        {
+          "key": "T0902", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "blank" }, "comparison": { "type": "blank" }, "match": true },
+            { "column": "Fee", "reference": { "type": "blank" }, "comparison": { "type": "blank" }, "match": true },
+            { "column": "Commission", "reference": { "type": "blank" }, "comparison": { "type": "blank" }, "match": true },
+            { "column": "Accrued", "reference": { "type": "blank" }, "comparison": { "type": "blank" }, "match": true },
+            { "column": "Settlement Ref", "reference": { "type": "number", "number": 0, "display": "0" }, "comparison": { "type": "number", "number": 0, "display": "0" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [3, 4], "reference": [3] }
+        }
+      ],
+      "exceptions": [],
+      "summary": {
+        "comparison": { "sourceRows": 3, "comparedRows": 2, "duplicateKeys": 0, "duplicateRows": 0 },
+        "reference": { "sourceRows": 2, "comparedRows": 2, "duplicateKeys": 0, "duplicateRows": 0 },
+        "found": 2,
+        "onlyInComparison": 0,
+        "onlyInReference": 0,
+        "duplicateExcludedKeys": 0,
+        "duplicateNotUsedRows": 0,
+        "mismatchesByColumn": { "Notional": 0, "Fee": 0, "Commission": 0, "Accrued": 0, "Settlement Ref": 0 },
+        "allMatchFalse": 0,
+        "dataIssuesByType": {}
+      }
+    }
+  ]
+}

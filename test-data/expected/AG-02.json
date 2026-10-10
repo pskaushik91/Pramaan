@@ -1,0 +1,115 @@
+{
+  "id": "AG-02",
+  "kind": "engine",
+  "runs": [
+    {
+      "run": "AG-02",
+      "scope": "full",
+      "prepared": {
+        "comparison": {
+          "sourceRows": 6,
+          "skippedEmptyRows": [],
+          "rows": [
+            {
+              "row": 2, "keyParts": ["T0201"], "displayedKey": "T0201", "status": "Found",
+              "values": { "Leg ID": { "type": "text", "text": "L1" }, "Notional": { "type": "number", "number": 1000000, "display": "1000000" } }
+            },
+            {
+              "row": 3, "keyParts": ["T0202"], "displayedKey": "T0202", "status": "Found",
+              "values": { "Leg ID": { "type": "text", "text": "L1" }, "Notional": { "type": "number", "number": 500000, "display": "500000" } }
+            },
+            {
+              "row": 4, "keyParts": ["T0202"], "displayedKey": "T0202", "status": "Found",
+              "values": { "Leg ID": { "type": "text", "text": "L2" }, "Notional": { "type": "text", "text": "TBC" } }
+            },
+            {
+              "row": 5, "keyParts": ["T0202"], "displayedKey": "T0202", "status": "Found",
+              "values": { "Leg ID": { "type": "text", "text": "L3" }, "Notional": { "type": "blank" } }
+            },
+            {
+              "row": 6, "keyParts": ["T0203"], "displayedKey": "T0203", "status": "Found",
+              "values": { "Leg ID": { "type": "text", "text": "L1" }, "Notional": { "type": "number", "number": 750000, "display": "750000" } }
+            },
+            {
+              "row": 7, "keyParts": ["T0203"], "displayedKey": "T0203", "status": "Found",
+              "values": { "Leg ID": { "type": "text", "text": "L2" }, "Notional": { "type": "number", "number": 250000, "display": "250000" } }
+            }
+          ],
+          "groups": [
+            {
+              "displayedKey": "T0201", "rows": [2],
+              "values": { "Leg ID": { "type": "number", "number": 1, "display": "1" }, "Notional": { "type": "number", "number": 1, "display": "1" } }
+            },
+            {
+              "displayedKey": "T0202", "rows": [3, 4, 5],
+              "values": { "Leg ID": { "type": "number", "number": 3, "display": "3" }, "Notional": { "type": "number", "number": 2, "display": "2" } }
+            },
+            {
+              "displayedKey": "T0203", "rows": [6, 7],
+              "values": { "Leg ID": { "type": "number", "number": 2, "display": "2" }, "Notional": { "type": "number", "number": 2, "display": "2" } }
+            }
+          ]
+        },
+        "reference": {
+          "sourceRows": 3,
+          "skippedEmptyRows": [],
+          "rows": [
+            {
+              "row": 2, "keyParts": ["T0201"], "displayedKey": "T0201", "status": "Found",
+              "values": { "Leg Count": { "type": "number", "number": 1, "display": "1" }, "Notional Count": { "type": "number", "number": 1, "display": "1" } }
+            },
+            {
+              "row": 3, "keyParts": ["T0202"], "displayedKey": "T0202", "status": "Found",
+              "values": { "Leg Count": { "type": "number", "number": 3, "display": "3" }, "Notional Count": { "type": "number", "number": 2, "display": "2" } }
+            },
+            {
+              "row": 4, "keyParts": ["T0203"], "displayedKey": "T0203", "status": "Found",
+              "values": { "Leg Count": { "type": "number", "number": 3, "display": "3" }, "Notional Count": { "type": "number", "number": 2, "display": "2" } }
+            }
+          ]
+        }
+      },
+      "dataIssues": [],
+      "duplicates": [],
+      "grid": [
+        {
+          "key": "T0201", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Leg ID", "reference": { "type": "number", "number": 1, "display": "1" }, "comparison": { "type": "number", "number": 1, "display": "1" }, "match": true },
+            { "column": "Notional", "reference": { "type": "number", "number": 1, "display": "1" }, "comparison": { "type": "number", "number": 1, "display": "1" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [2], "reference": [2] }
+        },
+        {
+          "key": "T0202", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Leg ID", "reference": { "type": "number", "number": 3, "display": "3" }, "comparison": { "type": "number", "number": 3, "display": "3" }, "match": true },
+            { "column": "Notional", "reference": { "type": "number", "number": 2, "display": "2" }, "comparison": { "type": "number", "number": 2, "display": "2" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [3, 4, 5], "reference": [3] }
+        },
+        {
+          "key": "T0203", "keyStatus": "Found", "duplicateNote": "", "allMatch": false,
+          "columns": [
+            { "column": "Leg ID", "reference": { "type": "number", "number": 3, "display": "3" }, "comparison": { "type": "number", "number": 2, "display": "2" }, "match": false },
+            { "column": "Notional", "reference": { "type": "number", "number": 2, "display": "2" }, "comparison": { "type": "number", "number": 2, "display": "2" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [6, 7], "reference": [4] }
+        }
+      ],
+      "exceptions": [],
+      "summary": {
+        "comparison": { "sourceRows": 6, "comparedRows": 3, "duplicateKeys": 0, "duplicateRows": 0 },
+        "reference": { "sourceRows": 3, "comparedRows": 3, "duplicateKeys": 0, "duplicateRows": 0 },
+        "found": 3,
+        "onlyInComparison": 0,
+        "onlyInReference": 0,
+        "duplicateExcludedKeys": 0,
+        "duplicateNotUsedRows": 0,
+        "mismatchesByColumn": { "Leg ID": 1, "Notional": 0 },
+        "allMatchFalse": 1,
+        "dataIssuesByType": {}
+      }
+    }
+  ]
+}

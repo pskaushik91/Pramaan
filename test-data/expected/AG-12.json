@@ -1,0 +1,19 @@
+{
+  "id": "AG-12",
+  "kind": "engine",
+  "runs": [
+    {
+      "run": "AG-12",
+      "scope": "blocked",
+      "validation": [
+        {
+          "problem": "aggregation-needs-numbers",
+          "table": "Compare Pairs",
+          "row": 2,
+          "header": "Counterparty",
+          "mustMention": ["Counterparty", "Sum"]
+        }
+      ]
+    }
+  ]
+}

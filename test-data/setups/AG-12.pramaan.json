@@ -1,0 +1,36 @@
+{
+  "format": "pramaan-setup",
+  "formatVersion": 1,
+  "comparison": {
+    "file": "Comparison.xlsx",
+    "sheet": "AG-12",
+    "aggregation": "Aggregate by key",
+    "duplicateHandling": "Exclude"
+  },
+  "reference": {
+    "file": "Reference.xlsx",
+    "sheet": "AG-12",
+    "aggregation": "None",
+    "duplicateHandling": "Exclude"
+  },
+  "keyPairs": [
+    {
+      "comparison": "Trade ID",
+      "reference": "Trade ID"
+    }
+  ],
+  "comparePairs": [
+    {
+      "comparison": "Notional",
+      "reference": "Notional",
+      "function": "Sum"
+    },
+    {
+      "comparison": "Counterparty",
+      "reference": "Counterparty",
+      "function": "Sum"
+    }
+  ],
+  "threshold": 0,
+  "ignoreSign": false
+}
