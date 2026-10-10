@@ -80,7 +80,7 @@ The `Main` sheet is realistic: the Reference sheet orders its columns differentl
 
 **Notes**
 
-Each CSV cell is the `Main` cell's displayed text, so the CSV run's original values are text where run `Main` has number and date cells; `sameResultsAs` covers statuses, keys, Match results, All Match, displayed values, data issues and the summary counts. CSV record numbers equal the sheet row numbers (C1).
+Each CSV cell is the `Main` cell's displayed text, so its original values are text where run `Main` has number and date cells; `sameResultsAs` is compared as defined in C18 (value types may differ). CSV record numbers equal the sheet row numbers (C1).
 
 ### IN-22 — Engine tests run under `TZ=Asia/Kolkata` and `TZ=UTC`
 
