@@ -1299,3 +1299,355 @@ Run AG-16 has the Setup of AG-07 (sheet AG-07 of both workbooks, both sides aggr
 **Notes**
 
 Run AG-16 repeats the AG-07 Setup because every scenario declares its own run. The behaviour assertions fix only which source rows appear per side, their source row numbers and their original Notional values; which other columns the drill-down panel shows (for example `Leg ID`) is left to Phase 4.
+
+### NU-01 — Numbers stored as text against number cells
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `NU-01`; `Reference.xlsx` sheets `NU-01`
+
+**Setup `NU-01`** (`setups/NU-01.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `NU-01`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `NU-01`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Text `1000000` (Comparison) against the number cell 1000000, the number cell 1250.5 against text `1250.50` (Reference), and text `-300` against the number cell -300 are all read as numbers (§8 rule 4) and equal: TRUE. Control `N0104` (number cells 750000) TRUE. All 4 keys `Found`, every Match TRUE, no data issues.
+
+### NU-02 — `1,250.00` and Indian grouping `1,00,000`
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `NU-02`; `Reference.xlsx` sheets `NU-02`
+
+**Setup `NU-02`** (`setups/NU-02.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `NU-02`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `NU-02`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Text `1,250.00` (Comparison) is read as 1250 and matches the number cell 1250; text `1,00,000` (Reference) is read as 100000 and matches the number cell 100000. Neither is a possible decimal comma (in each, the last `,` is not followed by only one or two digits, and in `1,250.00` it comes before the `.`), so the commas are removed. Control `N0203` TRUE. All 3 keys `Found`, every Match TRUE, no data issues.
+
+### NU-03 — `$1,000`, `USD 1,000`, `INR 500`, `Rs. 500`, `₹500` and `($500)`
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `NU-03`; `Reference.xlsx` sheets `NU-03`
+
+**Setup `NU-03`** (`setups/NU-03.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `NU-03`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `NU-03`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Each currency text is read as a number and matches its number cell: `$1,000` and `USD 1,000` as 1000, `INR 500`, `Rs. 500` (Reference) and `₹500` as 500, and `($500)` (Reference) as -500 against the number cell -500. Control `N0307` TRUE. All 7 keys `Found`, every Match TRUE, no data issues.
+
+**Notes**
+
+Cleaning (§8.2): spaces are removed first (`USD1,000`, `INR500`, `Rs.500`), then one currency marker; `Rs.` is a marker in its own right, so `Rs.500` loses `Rs.` and reads 500 (not `.500`). In `($500)` the `$` sits next to the bracket, so it is removed and `(500)` reads -500.
+
+### NU-04 — `TBC`
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `NU-04`; `Reference.xlsx` sheets `NU-04`
+
+**Setup `NU-04`** (`setups/NU-04.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `NU-04`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `NU-04`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+`TBC` is not an ISO 4217 code, so it is not removed as a currency marker and is non-numeric text. `N0401`: `TBC` against the number cell 1000 compares as text (§8 rule 5) and is FALSE. `N0402`: `TBC` against `TBC` compares as text, TRUE. Control `N0403` TRUE. All 3 keys `Found`; Notional mismatches 1, All Match FALSE for `N0401` only; no data issues.
+
+### NU-05 — `(500)` and `500-`
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `NU-05`; `Reference.xlsx` sheets `NU-05`
+
+**Setup `NU-05`** (`setups/NU-05.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `NU-05`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `NU-05`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Accounting brackets `(500)` and the trailing minus `500-` are both read as -500 and match the number cell -500: TRUE. Control `N0503` (500 against 500) TRUE. All 3 keys `Found`, every Match TRUE, no data issues.
+
+### NU-06 — `5%` text against 0.05; a percent-formatted cell showing 5% against 0.05
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `NU-06`; `Reference.xlsx` sheets `NU-06`
+
+**Setup `NU-06`** (`setups/NU-06.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `NU-06`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `NU-06`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Compare Pair `Rate`. `N0601`: text `5%` is read as 0.05 and matches the number cell 0.05: TRUE. `N0602`: a number cell formatted `0%` (stored 0.05, displayed `5%`) uses its stored value 0.05 and matches the General number cell 0.05: TRUE. Control `N0603` (0.025 against 0.025) TRUE. All 3 keys `Found`, every Match TRUE, no data issues.
+
+### NU-07 — `1.5E+06` against 1500000
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `NU-07`; `Reference.xlsx` sheets `NU-07`
+
+**Setup `NU-07`** (`setups/NU-07.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `NU-07`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `NU-07`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Text `1.5E+06` (scientific notation) is read as 1500000 and matches the number cell 1500000: TRUE. Control `N0702` TRUE. Both keys `Found`, every Match TRUE, no data issues.
+
+### NU-08 — Non-breaking space inside `1 000`
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `NU-08`; `Reference.xlsx` sheets `NU-08`
+
+**Setup `NU-08`** (`setups/NU-08.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `NU-08`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `NU-08`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Text `1`+U+00A0+`000` (a non-breaking space as the thousands separator): the non-breaking space becomes a space and every space is removed, so it is read as 1000 and matches the number cell 1000: TRUE. Control `N0802` TRUE. Both keys `Found`, every Match TRUE, no data issues.
+
+### NU-09 — Threshold 0.1: 1.05 against 1.0, 1.1 against 1.0, 1.2 against 1.0
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `NU-09`; `Reference.xlsx` sheets `NU-09`
+
+**Setup `NU-09`** (`setups/NU-09.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `NU-09`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `NU-09`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0.1; Ignore sign: off
+
+**Expected outcome**
+
+Threshold 0.1, all number cells. `N0901` 1.05 against 1: difference 0.05, inside, TRUE. `N0902` 1.1 against 1: the floating-point difference 0.10000000000000009 rounds to 0.1 at 10 decimal places, exactly at the threshold, TRUE. `N0903` 1.2 against 1: difference 0.2, outside, FALSE. Control `N0904` (2 against 2) TRUE. All 4 keys `Found`; Notional mismatches 1 (`N0903`), All Match FALSE 1; no data issues.
+
+### NU-10 — Threshold 0: 100 against 100, and 100 against 100.01
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `NU-10`; `Reference.xlsx` sheets `NU-10`
+
+**Setup `NU-10`** (`setups/NU-10.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `NU-10`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `NU-10`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Threshold 0, all number cells. `N1001` 100 against 100 (the clean control): TRUE. `N1002` 100 against 100.01: difference 0.01 > 0, FALSE. Both keys `Found`; Notional mismatches 1, All Match FALSE 1; no data issues.
+
+### NU-11 — −500 against +500
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `NU-11`; `Reference.xlsx` sheets `NU-11`
+
+**Setup `NU-11-ignore-sign-off`** (`setups/NU-11-ignore-sign-off.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `NU-11`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `NU-11`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Setup `NU-11-ignore-sign-on`** (`setups/NU-11-ignore-sign-on.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `NU-11`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `NU-11`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: on
+
+**Expected outcome**
+
+Two runs on sheet `NU-11`, Threshold 0. `N1101` is the number cell -500 against the number cell 500. Run `NU-11-ignore-sign-off`: |500 - (-500)| = 1000 > 0, FALSE (Notional mismatches 1, All Match FALSE 1). Run `NU-11-ignore-sign-on`: ||500| - |-500|| = 0, TRUE (no mismatches). Control `N1102` TRUE in both runs. Both keys `Found` in both runs, no data issues.
+
+### NU-12 — `500 CR` against 500
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `NU-12`; `Reference.xlsx` sheets `NU-12`
+
+**Setup `NU-12`** (`setups/NU-12.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `NU-12`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `NU-12`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+CR/DR markers are not supported (§8.2), so `500 CR` is non-numeric text: against the number cell 500 it compares as text (§8 rule 5) and is FALSE. Beyond the §13 row, `N1202` does the same for `500 DR` (FALSE). Control `N1203` TRUE. All 3 keys `Found`; Notional mismatches 2, All Match FALSE 2; no data issues.
+
+### NU-13 — `1,5` and `1.234,56`
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `NU-13`; `Reference.xlsx` sheets `NU-13`
+
+**Setup `NU-13`** (`setups/NU-13.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `NU-13`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `NU-13`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+`1,5` (Comparison row 2: its last `,` is followed by one digit) and `1.234,56` (Reference row 3: its last `,` comes after its last `.`) are possible decimal commas: each is non-numeric text and records a `Possible decimal comma` data issue (2 in all, column `Notional`). Each is compared with the number its decimal-comma reading would give (1.5 and 1234.56), as text (§8 rule 5), so both are FALSE; reading them as decimal commas would wrongly give TRUE. Control `N1303` TRUE. All 3 keys `Found`; Notional mismatches 2, All Match FALSE 2.
+
+### NU-14 — Lone `-` against 0, and lone `-` against blank
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `NU-14`; `Reference.xlsx` sheets `NU-14`
+
+**Setup `NU-14`** (`setups/NU-14.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `NU-14`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `NU-14`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+`N1401`: a lone `-` is the number 0 and matches the number cell 0: TRUE. `N1402`: a lone `-` against an empty Reference Notional cell: the blank rule (§8 rule 2) applies and a lone `-` is not blank, so FALSE. Control `N1403` TRUE. All 3 keys `Found`; Notional mismatches 1, All Match FALSE 1; no data issues.
+
+### TX-01 — Case difference
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `TX-01`; `Reference.xlsx` sheets `TX-01`
+
+**Setup `TX-01`** (`setups/TX-01.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `TX-01`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `TX-01`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Text compares case-insensitively: `BARCLAYS` against `Barclays` and `hsbc` against `HSBC` are TRUE. Control `X0103` (`UBS`) TRUE. All 3 keys `Found`, every Match TRUE, no data issues; the grid shows each side's original text.
+
+### TX-02 — Leading and trailing space difference
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `TX-02`; `Reference.xlsx` sheets `TX-02`
+
+**Setup `TX-02`** (`setups/TX-02.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `TX-02`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `TX-02`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Leading and trailing spaces are trimmed before text is compared: `  Barclays` (two leading spaces) against `Barclays`, `HSBC ` (trailing space) against `HSBC`, and `UBS` against ` UBS  ` (Reference, both) are TRUE. Control `X0204` TRUE. All 4 keys `Found`, every Match TRUE, no data issues; the grid shows the original text with its spaces.
+
+### TX-03 — Internal space difference (`New  York` against `New York`)
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `TX-03`; `Reference.xlsx` sheets `TX-03`
+
+**Setup `TX-03`** (`setups/TX-03.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `TX-03`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `TX-03`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Branch` = Reference `Branch`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Compare Pair `Branch`. Internal spaces are kept exactly and repeated spaces are not collapsed, so `New  York` (two spaces) against `New York` (one space) is FALSE. Control `X0302` (`London`) TRUE. Both keys `Found`; Branch mismatches 1, All Match FALSE 1; no data issues.
+
+### TX-04 — Non-breaking space against a space; a zero-width character
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `TX-04`; `Reference.xlsx` sheets `TX-04`
+
+**Setup `TX-04`** (`setups/TX-04.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `TX-04`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `TX-04`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+`X0401`: `Credit`+U+00A0+`Suisse` (non-breaking space) against `Credit Suisse` (ordinary space): the non-breaking space is treated as a space, TRUE. `X0402`: `Nom`+U+200B+`ura` (a zero-width space inside) against `Nomura`: the zero-width character is removed, TRUE. Control `X0403` TRUE. All 3 keys `Found`, every Match TRUE, no data issues; the grid shows the original text with its invisible characters.
+
+### TX-05 — Boolean TRUE cell against the text `true`
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `TX-05`; `Reference.xlsx` sheets `TX-05`
+
+**Setup `TX-05`** (`setups/TX-05.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `TX-05`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `TX-05`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Confirmed` = Reference `Confirmed`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Compare Pair `Confirmed`. Boolean cells compare as the text `TRUE` or `FALSE`, case-insensitively: the Comparison boolean TRUE cell against the Reference text `true` is TRUE, and (the other way round) the Comparison text `false` against the Reference boolean FALSE cell is TRUE. Control `X0503` (boolean TRUE cells on both sides) TRUE. All 3 keys `Found`, every Match TRUE, no data issues.
+
+### TX-06 — `NA` against blank
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `TX-06`; `Reference.xlsx` sheets `TX-06`
+
+**Setup `TX-06`** (`setups/TX-06.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `TX-06`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `TX-06`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Region` = Reference `Region`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Compare Pair `Region`. `X0601`: `NA` is ordinary text (a region code), not a placeholder, so against an empty Reference cell the blank rule (§8 rule 2) gives FALSE. Beyond the §13 row, `X0602` shows the contrast: the placeholder `N/A` is blank, so against an empty cell it is TRUE. Control `X0603` (`EMEA`) TRUE. All 3 keys `Found`; Region mismatches 1, All Match FALSE 1; no data issues.

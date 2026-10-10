@@ -1,0 +1,68 @@
+{
+  "id": "TX-04",
+  "kind": "engine",
+  "runs": [
+    {
+      "run": "TX-04",
+      "scope": "full",
+      "prepared": {
+        "comparison": {
+          "sourceRows": 3,
+          "skippedEmptyRows": [],
+          "rows": [
+            { "row": 2, "keyParts": ["X0401"], "displayedKey": "X0401", "status": "Found", "values": { "Counterparty": { "type": "text", "text": "Credit Suisse" } } },
+            { "row": 3, "keyParts": ["X0402"], "displayedKey": "X0402", "status": "Found", "values": { "Counterparty": { "type": "text", "text": "Nom​ura" } } },
+            { "row": 4, "keyParts": ["X0403"], "displayedKey": "X0403", "status": "Found", "values": { "Counterparty": { "type": "text", "text": "HSBC" } } }
+          ]
+        },
+        "reference": {
+          "sourceRows": 3,
+          "skippedEmptyRows": [],
+          "rows": [
+            { "row": 2, "keyParts": ["X0401"], "displayedKey": "X0401", "status": "Found", "values": { "Counterparty": { "type": "text", "text": "Credit Suisse" } } },
+            { "row": 3, "keyParts": ["X0402"], "displayedKey": "X0402", "status": "Found", "values": { "Counterparty": { "type": "text", "text": "Nomura" } } },
+            { "row": 4, "keyParts": ["X0403"], "displayedKey": "X0403", "status": "Found", "values": { "Counterparty": { "type": "text", "text": "HSBC" } } }
+          ]
+        }
+      },
+      "dataIssues": [],
+      "duplicates": [],
+      "grid": [
+        {
+          "key": "X0401", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Counterparty", "reference": { "type": "text", "text": "Credit Suisse" }, "comparison": { "type": "text", "text": "Credit Suisse" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [2], "reference": [2] }
+        },
+        {
+          "key": "X0402", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Counterparty", "reference": { "type": "text", "text": "Nomura" }, "comparison": { "type": "text", "text": "Nom​ura" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [3], "reference": [3] }
+        },
+        {
+          "key": "X0403", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Counterparty", "reference": { "type": "text", "text": "HSBC" }, "comparison": { "type": "text", "text": "HSBC" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [4], "reference": [4] }
+        }
+      ],
+      "exceptions": [],
+      "summary": {
+        "comparison": { "sourceRows": 3, "comparedRows": 3, "duplicateKeys": 0, "duplicateRows": 0 },
+        "reference": { "sourceRows": 3, "comparedRows": 3, "duplicateKeys": 0, "duplicateRows": 0 },
+        "found": 3,
+        "onlyInComparison": 0,
+        "onlyInReference": 0,
+        "duplicateExcludedKeys": 0,
+        "duplicateNotUsedRows": 0,
+        "mismatchesByColumn": { "Counterparty": 0 },
+        "allMatchFalse": 0,
+        "dataIssuesByType": {}
+      }
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "id": "TX-03",
+  "kind": "engine",
+  "runs": [
+    {
+      "run": "TX-03",
+      "scope": "full",
+      "prepared": {
+        "comparison": {
+          "sourceRows": 2,
+          "skippedEmptyRows": [],
+          "rows": [
+            { "row": 2, "keyParts": ["X0301"], "displayedKey": "X0301", "status": "Found", "values": { "Branch": { "type": "text", "text": "New  York" } } },
+            { "row": 3, "keyParts": ["X0302"], "displayedKey": "X0302", "status": "Found", "values": { "Branch": { "type": "text", "text": "London" } } }
+          ]
+        },
+        "reference": {
+          "sourceRows": 2,
+          "skippedEmptyRows": [],
+          "rows": [
+            { "row": 2, "keyParts": ["X0301"], "displayedKey": "X0301", "status": "Found", "values": { "Branch": { "type": "text", "text": "New York" } } },
+            { "row": 3, "keyParts": ["X0302"], "displayedKey": "X0302", "status": "Found", "values": { "Branch": { "type": "text", "text": "London" } } }
+          ]
+        }
+      },
+      "dataIssues": [],
+      "duplicates": [],
+      "grid": [
+        {
+          "key": "X0301", "keyStatus": "Found", "duplicateNote": "", "allMatch": false,
+          "columns": [
+            { "column": "Branch", "reference": { "type": "text", "text": "New York" }, "comparison": { "type": "text", "text": "New  York" }, "match": false }
+          ],
+          "sourceRows": { "comparison": [2], "reference": [2] }
+        },
+        {
+          "key": "X0302", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Branch", "reference": { "type": "text", "text": "London" }, "comparison": { "type": "text", "text": "London" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [3], "reference": [3] }
+        }
+      ],
+      "exceptions": [],
+      "summary": {
+        "comparison": { "sourceRows": 2, "comparedRows": 2, "duplicateKeys": 0, "duplicateRows": 0 },
+        "reference": { "sourceRows": 2, "comparedRows": 2, "duplicateKeys": 0, "duplicateRows": 0 },
+        "found": 2,
+        "onlyInComparison": 0,
+        "onlyInReference": 0,
+        "duplicateExcludedKeys": 0,
+        "duplicateNotUsedRows": 0,
+        "mismatchesByColumn": { "Branch": 1 },
+        "allMatchFalse": 1,
+        "dataIssuesByType": {}
+      }
+    }
+  ]
+}

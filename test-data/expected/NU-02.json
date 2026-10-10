@@ -1,0 +1,68 @@
+{
+  "id": "NU-02",
+  "kind": "engine",
+  "runs": [
+    {
+      "run": "NU-02",
+      "scope": "full",
+      "prepared": {
+        "comparison": {
+          "sourceRows": 3,
+          "skippedEmptyRows": [],
+          "rows": [
+            { "row": 2, "keyParts": ["N0201"], "displayedKey": "N0201", "status": "Found", "values": { "Notional": { "type": "text", "text": "1,250.00" } } },
+            { "row": 3, "keyParts": ["N0202"], "displayedKey": "N0202", "status": "Found", "values": { "Notional": { "type": "number", "number": 100000, "display": "100000" } } },
+            { "row": 4, "keyParts": ["N0203"], "displayedKey": "N0203", "status": "Found", "values": { "Notional": { "type": "number", "number": 500000, "display": "500000" } } }
+          ]
+        },
+        "reference": {
+          "sourceRows": 3,
+          "skippedEmptyRows": [],
+          "rows": [
+            { "row": 2, "keyParts": ["N0201"], "displayedKey": "N0201", "status": "Found", "values": { "Notional": { "type": "number", "number": 1250, "display": "1250" } } },
+            { "row": 3, "keyParts": ["N0202"], "displayedKey": "N0202", "status": "Found", "values": { "Notional": { "type": "text", "text": "1,00,000" } } },
+            { "row": 4, "keyParts": ["N0203"], "displayedKey": "N0203", "status": "Found", "values": { "Notional": { "type": "number", "number": 500000, "display": "500000" } } }
+          ]
+        }
+      },
+      "dataIssues": [],
+      "duplicates": [],
+      "grid": [
+        {
+          "key": "N0201", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 1250, "display": "1250" }, "comparison": { "type": "text", "text": "1,250.00" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [2], "reference": [2] }
+        },
+        {
+          "key": "N0202", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "text", "text": "1,00,000" }, "comparison": { "type": "number", "number": 100000, "display": "100000" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [3], "reference": [3] }
+        },
+        {
+          "key": "N0203", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 500000, "display": "500000" }, "comparison": { "type": "number", "number": 500000, "display": "500000" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [4], "reference": [4] }
+        }
+      ],
+      "exceptions": [],
+      "summary": {
+        "comparison": { "sourceRows": 3, "comparedRows": 3, "duplicateKeys": 0, "duplicateRows": 0 },
+        "reference": { "sourceRows": 3, "comparedRows": 3, "duplicateKeys": 0, "duplicateRows": 0 },
+        "found": 3,
+        "onlyInComparison": 0,
+        "onlyInReference": 0,
+        "duplicateExcludedKeys": 0,
+        "duplicateNotUsedRows": 0,
+        "mismatchesByColumn": { "Notional": 0 },
+        "allMatchFalse": 0,
+        "dataIssuesByType": {}
+      }
+    }
+  ]
+}
