@@ -12,6 +12,7 @@
     "typecheck": "tsc -p tsconfig.app.json && tsc -p tsconfig.engine.json && tsc -p tsconfig.node.json",
     "lint": "eslint .",
     "gen:test-data": "tsx scripts/test-data/generate.ts",
+    "check:test-data": "tsx scripts/test-data/check.ts",
     "check:deps": "node scripts/check-no-registry-xlsx.mjs"
   },
   "dependencies": {
