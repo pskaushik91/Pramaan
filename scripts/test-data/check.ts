@@ -14,6 +14,7 @@ import type { FileSpec, Scenario } from './model';
 import { scenarios as registry } from './scenarios/index';
 import { setupFileSchema, type SetupFile } from './setup-schema';
 import { specScenarioIds } from './spec-ids';
+import { specialFiles } from './special-files';
 
 export interface CheckOptions {
   /** The `test-data/` folder. */
@@ -88,8 +89,10 @@ class TestDataChecker {
   private readonly listing = new Map<string, string>(); // NFC name -> actual name
   private readonly bookCache = new Map<string, { names: string[]; book: XLSX.WorkBook } | { error: string }>();
   private readonly sheetCache = new Map<string, SheetLoad>();
+  private readonly exempt: Set<string>;
 
   constructor(private readonly opts: CheckOptions) {
+    this.exempt = this.unreadableByDesign();
     if (existsSync(opts.root)) {
       for (const name of readdirSync(opts.root)) {
         if (statSync(join(opts.root, name)).isFile()) this.listing.set(nfc(name), name);
@@ -184,8 +187,15 @@ class TestDataChecker {
     return result.data;
   }
 
-  private fileSpecFor(scenario: Scenario, fileName: string): FileSpec | undefined {
-    return scenario.files?.find((f) => nfc(f.path) === nfc(fileName));
+  /** Paths of files that are unreadable by design: raw bytes, password-protected workbooks, and the special files. */
+  private unreadableByDesign(): Set<string> {
+    const paths = new Set<string>();
+    const add = (spec: FileSpec): void => {
+      if (spec.kind === 'raw' || (spec.kind === 'xlsx' && spec.password !== undefined)) paths.add(nfc(spec.path));
+    };
+    for (const s of this.opts.scenarios) for (const f of s.files ?? []) add(f);
+    for (const f of specialFiles()) add(f);
+    return paths;
   }
 
   private checkSetupSheet(scenario: Scenario, runName: string, side: string, file: string, sheet: string): void {
@@ -195,9 +205,7 @@ class TestDataChecker {
       this.problem(id, `run "${runName}": ${side} file "${file}" does not exist in test-data`);
       return;
     }
-    const spec = this.fileSpecFor(scenario, file);
-    if (spec?.kind === 'xlsx' && spec.password !== undefined) return; // unreadable by design
-    if (nfc(file) === 'Corrupt.xlsx') return;
+    if (this.exempt.has(nfc(file))) return; // unreadable by design
     const loaded = this.loadSheet(actual, sheet);
     if ('problem' in loaded) this.problem(id, `run "${runName}": ${side} ${loaded.problem}`);
   }
@@ -290,6 +298,12 @@ class TestDataChecker {
     for (const exp of expected.runs) {
       if (exp.scope === 'full') this.checkFullRun(id, exp, setups.get(exp.run));
     }
+    if (scenario.kind === 'engine') {
+      const named = new Set(expected.runs.map((r) => r.run));
+      for (const run of scenario.runs) {
+        if (!named.has(run.name)) this.problem(id, `run "${run.name}" has no RunExpectation in expected/${id}.json`);
+      }
+    }
   }
 
   private namedRuns(expected: ExpectedFile): string[] {
@@ -370,6 +384,55 @@ class TestDataChecker {
       checkRows('Reference', `grid "${g.key}"`, g.sourceRows.reference);
     }
     for (const e of exp.exceptions) checkRows('Reference', `exception "${e.key}"`, e.sourceRows);
+
+    this.checkStructure(id, exp, setup);
+  }
+
+  /** Cross-field structure of a `full` expectation against its Setup (no SPEC rule is applied). */
+  private checkStructure(id: string, exp: Extract<RunExpectation, { scope: 'full' }>, setup: SetupFile): void {
+    const label = `run "${exp.run}"`;
+    for (const [name, side, prepared] of [
+      ['Comparison', setup.comparison, exp.prepared.comparison],
+      ['Reference', setup.reference, exp.prepared.reference],
+    ] as const) {
+      const aggregated = side.aggregation === 'Aggregate by key';
+      if (aggregated && prepared.groups === undefined) this.problem(id, `${label}: ${name} is aggregated but has no groups`);
+      if (!aggregated && prepared.groups !== undefined) this.problem(id, `${label}: ${name} is not aggregated but has groups`);
+    }
+
+    for (const d of exp.duplicates) {
+      const repeats = new Set(d.repeatsOn);
+      for (const [side, handling] of [
+        ['Comparison', d.handling.comparison],
+        ['Reference', d.handling.reference],
+      ] as const) {
+        if (repeats.has(side) && handling === undefined) {
+          this.problem(id, `${label}: duplicate "${d.displayedKey}" repeats on ${side} but has no handling for it`);
+        }
+        if (!repeats.has(side) && handling !== undefined) {
+          this.problem(id, `${label}: duplicate "${d.displayedKey}" has a handling for ${side}, which it does not repeat on`);
+        }
+      }
+    }
+
+    const columns = setup.comparePairs.map((p) => p.comparison).filter((h): h is string => h !== null);
+    const sameList = (a: string[], b: string[]): boolean => a.length === b.length && a.every((x, i) => x === b[i]);
+    const summaryKeys = Object.keys(exp.summary.mismatchesByColumn);
+    if (summaryKeys.length !== columns.length || !columns.every((c) => summaryKeys.includes(c))) {
+      this.problem(id, `${label}: summary.mismatchesByColumn keys [${summaryKeys.join(', ')}] differ from the Compare Pairs [${columns.join(', ')}]`);
+    }
+    for (const g of exp.grid) {
+      const got = g.columns.map((c) => c.column);
+      if (!sameList(got, columns)) {
+        this.problem(id, `${label}: grid "${g.key}" columns [${got.join(', ')}] differ from the Compare Pairs [${columns.join(', ')}]`);
+      }
+    }
+    for (const e of exp.exceptions) {
+      const got = e.values.map((v) => v.column);
+      if (!sameList(got, columns)) {
+        this.problem(id, `${label}: exception "${e.key}" columns [${got.join(', ')}] differ from the Compare Pairs [${columns.join(', ')}]`);
+      }
+    }
   }
 }
 

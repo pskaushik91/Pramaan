@@ -27,8 +27,10 @@ The generator and the scenario definitions live in `scripts/test-data/`. `script
 
 1. Every §13 ID has exactly one Scenario, a `### <ID>` heading in `SCENARIOS.md`, an `expected/<ID>.json` that parses against `expected-schema.ts` and at least one run; there are no extra IDs.
 2. Every run's Setup file exists and parses against `setup-schema.ts` (and equals the Scenario's run); every run named in an expected file (runs, assertions, `sameResultsAs`) exists.
-3. Every file named by a Setup exists (names compared after Unicode NFC normalisation), and the sheet it names exists (CSV sheet = file name without extension, C2). Password-protected and corrupt files are exempt from the sheet check.
+3. Every file named by a Setup exists (names compared after Unicode NFC normalisation), and the sheet it names exists (CSV sheet = file name without extension, C2). Files that are unreadable by design (declared `raw` or password-protected by any Scenario, or one of the special files) are exempt from the sheet check.
 4. For `scope: "full"` expectations, every row number is a non-empty row of that side's sheet, and every header used in `values` or in a data issue's `column` exists in that side's row 1 (header matching rule, SPEC §4.2).
+5. For `scope: "full"` expectations, the structure matches the Setup: `groups` are present on a side exactly when it is aggregated; every duplicate has one `handling` entry per repeating side and none for other sides; `mismatchesByColumn` has one key per Compare Pair; every grid row and exception lists the Compare Pairs' Comparison headers in table order.
+6. Every run of an `engine` Scenario is named by a run expectation in its expected file.
 
 ## Setup format
 
