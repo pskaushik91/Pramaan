@@ -762,3 +762,231 @@ Pad length 5. Everywhere a key is shown, it is the original value: the grid show
 **Notes**
 
 Each prepared row keeps its own displayed key (row 5 displays `007`); the duplicate key is displayed by its first row (C5).
+
+### DU-01 — Exact duplicate rows
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `DU-01`; `Reference.xlsx` sheets `DU-01`
+
+**Setup `DU-01`** (`setups/DU-01.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `DU-01`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `DU-01`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Comparison rows 3 and 4 are exact copies (`T8102`, 2000000, `HSBC`). They are not collapsed into one row: both stay in the prepared data and `T8102` is a duplicate key repeating on Comparison (2 rows; Reference 1 row). Under Exclude both Comparison rows and Reference row 3 are `Duplicate (excluded)`, and the Duplicates section lists `T8102` with handling `Excluded`. Controls `T8101` and `T8103` are `Found`, every Match TRUE, no data issues.
+
+### DU-02 — Same key, different values, on the Comparison side
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `DU-02`; `Reference.xlsx` sheets `DU-02`
+
+**Setup `DU-02`** (`setups/DU-02.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `DU-02`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `DU-02`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Comparison rows 3 (2000000, `HSBC`) and 5 (2500000, `Citibank`) share the key `T8202` with different values: a duplicate key repeating on Comparison (2 rows; Reference 0 rows). The Reference side has no `T8202`. Under Exclude both rows are `Duplicate (excluded)`; the key is listed in Duplicates with handling `Excluded` and is not `Only in Comparison`. Controls `T8201` and `T8203` are `Found`, every Match TRUE, no data issues.
+
+### DU-03 — Same key, different values, on the Reference side
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `DU-03`; `Reference.xlsx` sheets `DU-03`
+
+**Setup `DU-03`** (`setups/DU-03.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `DU-03`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `DU-03`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Reference rows 3 (750000) and 5 (800000) share the key `T8305` with different Notional values: a duplicate key repeating on Reference (2 rows; Comparison 0 rows). Under Exclude both rows are `Duplicate (excluded)`; the key is listed in Duplicates (displayed key from Reference row 3, C5) with handling `Excluded`, and is not `Only in Reference` (no Exceptions). `T8301`, `T8302` and `T8303` are `Found`, every Match TRUE, no data issues.
+
+### DU-04 — Exclude
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `DU-04`; `Reference.xlsx` sheets `DU-04`
+
+**Setup `DU-04`** (`setups/DU-04.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `DU-04`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `DU-04`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Two keys repeat on the Comparison side, both handled by Exclude: `T8402` (Comparison rows 3 and 5, and once on Reference, row 3) and `T8405` (Comparison rows 6 and 7, not on Reference). Every one of these rows, including Reference row 3, is `Duplicate (excluded)`. Neither key is in the results grid; both are listed in Duplicates with handling `Excluded`. Neither is counted as `Only in Comparison` or `Only in Reference`: the summary shows exactly one of each, the genuine `T8403` (`Only in Comparison`, in the grid with All Match `Only in Comparison`) and `T8404` (`Only in Reference`, in Exceptions), with 1 `Found` key (`T8401`, every Match TRUE) and 2 keys `Duplicate (excluded)`.
+
+### DU-05 — Key repeats on the Reference side (Exclude) and appears once on the Comparison side
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `DU-05`; `Reference.xlsx` sheets `DU-05`
+
+**Setup `DU-05`** (`setups/DU-05.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `DU-05`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `DU-05`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+`T8502` is on Reference rows 3 and 5 (Reference handling Exclude) and once on Comparison (row 3). The key is excluded entirely: Comparison row 3 and Reference rows 3 and 5 are `Duplicate (excluded)`, the key is not in the results grid and Comparison row 3 is not compared (its Notional 2000000 equals Reference row 3, but no Match is produced). The Duplicates section lists `T8502` repeating on Reference (Comparison 1 row, Reference 2 rows), handling `Excluded`. Controls `T8501` and `T8503` are `Found`, every Match TRUE, no data issues.
+
+### DU-06 — First occurrence
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `DU-06`; `Reference.xlsx` sheets `DU-06`
+
+**Setup `DU-06`** (`setups/DU-06.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `DU-06`; aggregation None; duplicate handling First occurrence
+- Reference: file `Reference.xlsx`, sheet `DU-06`; aggregation None; duplicate handling First occurrence
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Duplicate handling is First occurrence on both sides. `T8602` repeats on Comparison (rows 3, 4, 5): row 3 (2000000) is compared with Reference 3000000, so Notional is FALSE; Duplicate Note `Comparison: first of 3 rows used`; rows 4 and 5 are `Duplicate (not used)`. `T8603` repeats on Reference (rows 4, 5): row 4 (500000) is used, Notional TRUE, Note `Reference: first of 2 rows used`, row 5 `Duplicate (not used)`. `T8604` repeats on both sides: Comparison row 7 and Reference row 6 (750000 each) are used, TRUE, Note `Comparison: first of 2 rows used; Reference: first of 2 rows used`, Comparison row 8 and Reference row 7 `Duplicate (not used)`. Control `T8601` `Found`, TRUE. Summary: 4 `Found`, 5 rows `Duplicate (not used)`, 1 Notional mismatch.
+
+**Notes**
+
+The data of DU-06 and DU-07 is the same (Trade IDs `T86xx` and `T87xx`), so First and Last occurrence give opposite Match results on `T8x02` and `T8x03`. The rows of each duplicate key are contiguous, so ordering the grid by the key's first row (C4) or by the row used gives the same order.
+
+### DU-07 — Last occurrence
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `DU-07`; `Reference.xlsx` sheets `DU-07`
+
+**Setup `DU-07`** (`setups/DU-07.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `DU-07`; aggregation None; duplicate handling Last occurrence
+- Reference: file `Reference.xlsx`, sheet `DU-07`; aggregation None; duplicate handling Last occurrence
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+The DU-06 data with Last occurrence on both sides. `T8702`: Comparison row 5 (3000000) is used, Notional TRUE against 3000000, Note `Comparison: last of 3 rows used`, rows 3 and 4 `Duplicate (not used)`. `T8703`: Reference row 5 (450000) is used, Notional FALSE against Comparison 500000, Note `Reference: last of 2 rows used`, row 4 `Duplicate (not used)`. `T8704`: Comparison row 8 and Reference row 7 (800000 each) are used, TRUE, Note `Comparison: last of 2 rows used; Reference: last of 2 rows used`, Comparison row 7 and Reference row 6 `Duplicate (not used)`. Control `T8701` `Found`, TRUE. Summary: 4 `Found`, 5 rows `Duplicate (not used)`, 1 Notional mismatch.
+
+### DU-08 — Key repeats on both sides: Comparison First occurrence, Reference Exclude
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `DU-08`; `Reference.xlsx` sheets `DU-08`
+
+**Setup `DU-08`** (`setups/DU-08.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `DU-08`; aggregation None; duplicate handling First occurrence
+- Reference: file `Reference.xlsx`, sheet `DU-08`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+`T8802` repeats on both sides (Comparison rows 3, 4; Reference rows 3, 4). Reference handling is Exclude, so the key is excluded entirely although Comparison uses First occurrence: all four rows are `Duplicate (excluded)` (none `Duplicate (not used)`), the key is not in the grid, and Duplicates lists it repeating on Comparison and Reference with handling `Excluded` on both. Contrast `T8803`, which repeats on Comparison only: First occurrence uses row 5 (500000, TRUE against Reference row 5), Note `Comparison: first of 2 rows used`, row 6 `Duplicate (not used)`. Control `T8801` `Found`, TRUE.
+
+### DU-09 — **[Aggregate this side]** in the live key check
+
+- **Kind:** ui
+- **Files and sheets:** `Comparison.xlsx` sheets `DU-09`; `Reference.xlsx` sheets `DU-09`
+
+**Setup `DU-09`** (`setups/DU-09.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `DU-09`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `DU-09`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Quantity` = Reference `Quantity`
+- Threshold: 0; Ignore sign: off
+
+**Setup `DU-09-aggregated`** (`setups/DU-09-aggregated.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `DU-09`; aggregation Aggregate by key; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `DU-09`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional` (Sum); Comparison `Quantity` = Reference `Quantity` (Sum)
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+With Setup DU-09 the live key check shows `⚠ 2 keys repeat in Comparison (5 rows). Handling: Exclude.` (`T8902` on 2 rows, `T8904` on 3) with **[Review]** and **[Aggregate this side]**. Clicking **[Aggregate this side]** sets Comparison to *Aggregate by key*, enables the Aggregation function column with `Sum` on both Compare Pairs and disables Comparison duplicate handling; the Setup then equals run DU-09-aggregated, and the duplicate line is replaced by `Comparison: 7 rows → 4 groups after aggregation`. Run DU-09-aggregated: the Comparison groups sum to the Reference values (`T8902` 2500000 / 25, `T8904` 600000 / 6), so 4 keys `Found`, every Match TRUE, and no duplicate keys (an aggregated side has none).
+
+**Notes**
+
+Both Compare Pairs are numeric, so the default `Sum` passes validation. Run DU-09-aggregated keeps Comparison duplicate handling `Exclude` (the setting is kept but disabled while the side is aggregated, §4.6). Ruling: on an aggregated side the summary's `duplicateKeys` and `duplicateRows` are 0, because duplicates are detected only on a side that is not aggregated (§6.3).
+
+### DU-10 — Run with duplicates present
+
+- **Kind:** ui
+- **Files and sheets:** `Comparison.xlsx` sheets `DU-10`; `Reference.xlsx` sheets `DU-10`
+
+**Setup `DU-10`** (`setups/DU-10.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `DU-10`; aggregation None; duplicate handling First occurrence
+- Reference: file `Reference.xlsx`, sheet `DU-10`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Three keys repeat on Comparison only (`T9002`, `T9003`, `T9004`) and two on Reference only (`T9005`, `T9006`). Run shows the pop-up `There are 5 duplicate keys (Comparison: 3, Reference: 2). Do you want to proceed?` with **[Proceed]** and **[Cancel]**. Cancel returns to the setup screen without running. Proceed runs with each side's handling: Comparison First occurrence uses rows 3, 5 and 7 (`Found`, TRUE, 3 rows `Duplicate (not used)`), and Reference Exclude excludes `T9005` and `T9006`; with control `T9001`, 4 keys `Found` and 2 keys `Duplicate (excluded)`.
+
+**Notes**
+
+No key repeats on both sides and every repeating key repeats on one side only, so the total (5) is the same whether it counts distinct keys or adds the two side counts.
+
+### DU-11 — Run with no duplicates
+
+- **Kind:** ui
+- **Files and sheets:** `Comparison.xlsx` sheets `DU-11`; `Reference.xlsx` sheets `DU-11`
+
+**Setup `DU-11`** (`setups/DU-11.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `DU-11`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `DU-11`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Every key is unique on both sides (`T9101`, `T9102`, `T9103`). Run goes straight to the results with no pop-up: 3 keys `Found`, every Match TRUE.
+
+### DU-12 — Duplicate Review screen
+
+- **Kind:** ui
+- **Files and sheets:** `Comparison.xlsx` sheets `DU-12`; `Reference.xlsx` sheets `DU-12`
+
+**Setup `DU-12`** (`setups/DU-12.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `DU-12`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `DU-12`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Quantity` = Reference `Quantity`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Duplicate Review lists `T9201 — Comparison: 2, Reference: 2` and `T9203 — Comparison: 2, Reference: 1`. For `T9201` it stacks Comparison rows 2, 3 and Reference rows 2, 3. Columns in §6.7 order: Trade ID; `Notional / Notional Amt`, Quantity, Counterparty; Comparison remaining Book, Trader; Reference remaining Region, Status. The line reads `Same in every row: Trade ID, Quantity, Counterparty, Book, Region`: Quantity is the same only as numbers (100, 100, text `100.00`, 100), Counterparty only case-insensitively (`Barclays`, `BARCLAYS`, `barclays`, `Barclays`). `Notional / Notional Amt` (1,000,000.00, 1,250,000.00, text `1,000,000.00`, 1000000), Trader (`A. Shah`, `R. Iyer`) and Status (`Live`, `Amended`) differ: shown in full with original values and highlighted. `T9203` (exact copies on Comparison) has every column in the Same line.
+
+**Notes**
+
+Rulings: (1) Key Pair columns are paired columns and follow the same/differ rule like Compare Pair columns (§6.7 "A paired column is the same when every stacked row … has the same value"), so `Trade ID` is in the Same line. (2) The Same line names columns by their §6.7 heading (`Notional / Notional Amt` for a pair whose headers differ), in column-layout order. (3) Same columns are not shown as columns, only named in the Same line; the differing columns are shown in column-layout order. (4) Stacked rows: Comparison rows first, then Reference rows, each in source row order. (5) Remaining columns keep their sheet column order. The remaining columns have different names on the two sides, so no heading appears twice. `T9201` repeats on both sides, so the duplicate pop-up count for this run depends on an unruled point (one key or two); no DU-12 assertion depends on the pop-up.
