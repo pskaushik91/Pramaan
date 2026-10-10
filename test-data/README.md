@@ -61,7 +61,7 @@ The generator and the scenario definitions live in `scripts/test-data/`. `script
 - `id`, `kind` (`engine`, `ui`, `results-screen` or `export`), `runs`, optional `references` (IDs of engine scenarios whose results are reused) and optional `assertions`.
 - Each run is one of four scopes: `full` (prepared rows, data issues, duplicates, the results grid, exceptions and the summary), `summary` (summary counts only), `blocked` (the validation failures that stop the run) or `sameResultsAs` (another run's results, compared as defined by convention C18: the same results and display text, while value types may differ).
 - Values are typed (`blank`, `text`, `number` with its `display`, `date`, `boolean`, `error`) and always the original value as stored (C9).
-- `engine` scenarios need at least one run. `ui`, `results-screen` and `export` scenarios need at least one assertion or reference: they reuse engine results and add structured assertions (messages, folder listings, workbook sheets, validation failures, live key check lines, behaviours) checked by the e2e tests of the phase that builds them.
+- `engine` scenarios need at least one run. `ui`, `results-screen` and `export` scenarios need at least one assertion or reference: they reuse engine results and add structured assertions (messages, folder listings, workbook sheets, validation failures, live key check lines, behaviours) checked by the e2e tests of the phase that builds them. A `liveKeyCheck` assertion lists status lines that must appear in the live key check; it is not a complete list, so other lines may also be shown.
 
 ## Conventions
 

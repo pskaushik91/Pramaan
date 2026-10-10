@@ -7,7 +7,7 @@
       "scope": "full",
       "prepared": {
         "comparison": {
-          "sourceRows": 3,
+          "sourceRows": 4,
           "skippedEmptyRows": [],
           "rows": [
             {
@@ -30,11 +30,18 @@
                 "Notional": { "type": "number", "number": 500000, "display": "500000" },
                 "Counterparty": { "type": "text", "text": "UBS" }
               }
+            },
+            {
+              "row": 5, "keyParts": ["", "AB|"], "displayedKey": "|AB|", "status": "Only in Comparison",
+              "values": {
+                "Notional": { "type": "number", "number": 750000, "display": "750000" },
+                "Counterparty": { "type": "text", "text": "Nomura" }
+              }
             }
           ]
         },
         "reference": {
-          "sourceRows": 3,
+          "sourceRows": 4,
           "skippedEmptyRows": [],
           "rows": [
             {
@@ -57,11 +64,21 @@
                 "Notional": { "type": "number", "number": 500000, "display": "500000" },
                 "Counterparty": { "type": "text", "text": "UBS" }
               }
+            },
+            {
+              "row": 5, "keyParts": ["|AB", ""], "displayedKey": "|AB|", "status": "Only in Reference",
+              "values": {
+                "Notional": { "type": "number", "number": 750000, "display": "750000" },
+                "Counterparty": { "type": "text", "text": "Nomura" }
+              }
             }
           ]
         }
       },
-      "dataIssues": [],
+      "dataIssues": [
+        { "side": "Comparison", "rows": [5], "column": "Trade ID", "value": { "type": "blank" }, "type": "Partly blank key" },
+        { "side": "Reference", "rows": [5], "column": "Leg ID", "value": { "type": "blank" }, "type": "Partly blank key" }
+      ],
       "duplicates": [],
       "grid": [
         {
@@ -87,6 +104,14 @@
             { "column": "Counterparty", "reference": { "type": "text", "text": "UBS" }, "comparison": { "type": "text", "text": "UBS" }, "match": true }
           ],
           "sourceRows": { "comparison": [4], "reference": [4] }
+        },
+        {
+          "key": "|AB|", "keyStatus": "Only in Comparison", "duplicateNote": "", "allMatch": "Only in Comparison",
+          "columns": [
+            { "column": "Notional", "reference": null, "comparison": { "type": "number", "number": 750000, "display": "750000" }, "match": null },
+            { "column": "Counterparty", "reference": null, "comparison": { "type": "text", "text": "Nomura" }, "match": null }
+          ],
+          "sourceRows": { "comparison": [5], "reference": [] }
         }
       ],
       "exceptions": [
@@ -97,19 +122,27 @@
             { "column": "Notional", "reference": { "type": "number", "number": 1000000, "display": "1000000" } },
             { "column": "Counterparty", "reference": { "type": "text", "text": "Barclays" } }
           ]
+        },
+        {
+          "key": "|AB|",
+          "sourceRows": [5],
+          "values": [
+            { "column": "Notional", "reference": { "type": "number", "number": 750000, "display": "750000" } },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "Nomura" } }
+          ]
         }
       ],
       "summary": {
-        "comparison": { "sourceRows": 3, "comparedRows": 3, "duplicateKeys": 0, "duplicateRows": 0 },
-        "reference": { "sourceRows": 3, "comparedRows": 3, "duplicateKeys": 0, "duplicateRows": 0 },
+        "comparison": { "sourceRows": 4, "comparedRows": 4, "duplicateKeys": 0, "duplicateRows": 0 },
+        "reference": { "sourceRows": 4, "comparedRows": 4, "duplicateKeys": 0, "duplicateRows": 0 },
         "found": 2,
-        "onlyInComparison": 1,
-        "onlyInReference": 1,
+        "onlyInComparison": 2,
+        "onlyInReference": 2,
         "duplicateExcludedKeys": 0,
         "duplicateNotUsedRows": 0,
         "mismatchesByColumn": { "Notional": 0, "Counterparty": 0 },
         "allMatchFalse": 0,
-        "dataIssuesByType": {}
+        "dataIssuesByType": { "Partly blank key": 2 }
       }
     }
   ]
