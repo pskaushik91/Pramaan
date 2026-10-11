@@ -8,7 +8,7 @@ Pramaan is a static, browser-only web app that compares a **Reference** sheet wi
 
 **`SPEC.md` is the authoritative requirements document.** Read the relevant sections before changing behaviour. This file records only how to work here and the decisions the spec leaves open.
 
-Status: Phase 0 complete and signed off by the product owner (2026-10-11), including the scenarios and expected results. The skeleton and tooling exist, and `test-data/` holds the files, Setups and hand-written expected results for all 149 §13 scenarios. No app logic yet. Phase 1 is next. Keep this file up to date (especially **Commands**) as phases land.
+Status: Phase 0 complete and signed off by the product owner (2026-10-11), including the scenarios and expected results; `test-data/` holds the files, Setups and hand-written expected results for all 149 §13 scenarios. Phase 1 (engine: reading and preparing data, plus the folder layer interface) is complete and signed off by the owner (2026-10-11; `docs/phase-1-report.md`). Phase 2 is next. Keep this file up to date (especially **Commands**) as phases land.
 
 ## How work proceeds (SPEC §12)
 
@@ -62,6 +62,15 @@ Keep two forms of every value side by side:
 - **Network.** At run time the app makes no requests other than for its own files. Bundle every library and font (use `@fontsource/*`, never Google Fonts or a CDN), and add no analytics (EX-10).
 - **Writes.** Source files are never modified. The only files the app writes are the export workbook and `<name>.pramaan.json` setup files. Compare file and sheet names after Unicode NFC normalisation.
 
+## Owner rulings on points the spec leaves open
+
+Phase 0 conventions C1–C19 are in `test-data/README.md`, and rulings R1–R29 in `docs/phase-0-report.md`. Phase 1's decisions P1–P19 are in `docs/phase-1-report.md` §4. The owner ruled on these on 2026-10-11:
+
+- Trimming in text cleaning (§6.1, §8.1) and in the header matching rule removes line breaks (CR, LF, U+2028, U+2029) at both ends, as well as spaces. Line breaks inside a value are kept.
+- `N/A`, `NULL` and `nil` in a key column are ordinary text, not blank key parts.
+- A text date followed by any time-shaped text, even an impossible time such as `15/03/2027 25:00`, is date-like. The time is never checked.
+- The owner delegates small spec-open decisions to the developer. Decide them, then list each call in the phase report.
+
 ## Stack decisions
 
 The product owner left library choice to us. Prefer popular, well-supported libraries over hand-rolled code, and keep the implementation conventional. These were chosen in October 2026. Before using them, check the current API docs: through context7 when it's available, otherwise the library's own docs. These libraries change their APIs between major versions.
@@ -88,7 +97,7 @@ These match `package.json`; keep the two in sync. Scripts use `cross-env` for th
 
 - `npm run dev` starts the Vite dev server. `localhost` is a secure context, which the File System Access API requires.
 - `npm run build` type-checks, then builds. `npm run preview` serves the built app from a static server on localhost.
-- `npm test` runs Vitest twice, under `TZ=Asia/Kolkata` and under `TZ=UTC`. It covers `src/**/*.test.ts`, `tests/test-data/**/*.test.ts`, `tests/lint/**/*.test.ts` (the engine lint-restriction self-test) and `tests/tooling/**/*.test.ts` (check:deps).
+- `npm test` runs Vitest twice, under `TZ=Asia/Kolkata` and under `TZ=UTC`. It covers `src/**/*.test.ts` (unit tests), `tests/engine/**/*.test.ts` (scenario tests against `test-data/expected/`, the performance test and the Node-only check; `tests/engine/harness.ts` runs a Setup through the engine), `tests/test-data/**/*.test.ts`, `tests/lint/**/*.test.ts` (the engine lint-restriction self-test) and `tests/tooling/**/*.test.ts` (check:deps).
 - `npm run test:e2e` runs Playwright in Chromium and WebKit (starts the dev server on port 5173; first run needs `npx playwright install chromium webkit`).
 - `npm run typecheck` type-checks the three tsconfigs (`tsconfig.app.json`, `tsconfig.engine.json` without the DOM lib, `tsconfig.node.json`). `npm run lint` runs ESLint, including the engine restrictions.
 - `npm run check:deps` fails unless `package-lock.json` has at least one `xlsx` package and every one (found by path, or by `name` for an npm alias) comes from `cdn.sheetjs.com`. `npm test` runs the same check (`tests/tooling/check-deps.test.ts`).
@@ -99,6 +108,7 @@ These match `package.json`; keep the two in sync. Scripts use `cross-env` for th
 To run a single test:
 
 - `TZ=UTC npx vitest run src/engine/keys.test.ts -t "pads"`
+- `TZ=UTC npx vitest run tests/engine/phase-1-scenarios.test.ts -t "KY-07"`
 - `npx playwright test tests/e2e/setup.spec.ts --project=webkit`
 
 ## Test data (Phase 0)
