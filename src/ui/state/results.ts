@@ -260,11 +260,6 @@ export interface DrillDown {
   sides: DrillDownSide[];
 }
 
-/** The drill-down opens when either side is aggregated (SPEC §9.2). */
-export function drillDownAvailable(results: Results): boolean {
-  return results.comparison.aggregated || results.reference.aggregated;
-}
-
 /** The source rows behind each side's values for one grid row. */
 export function drillDown(results: Results, row: GridRow): DrillDown {
   return {
@@ -335,6 +330,25 @@ export interface ExceptionLine {
   sourceRows: string;
   /** The Reference compare values as displayed, keyed by the Compare Pair's Comparison header (convention C14). */
   values: Record<string, string>;
+}
+
+/**
+ * What the Exceptions section lists, in words, for the run (decision F17): what an exception is, why it is not in the
+ * results grid, and what the Source Row and value columns hold.
+ */
+export function exceptionsDescription(results: Results): { summary: string; details: string[] } {
+  const { comparison, reference } = results.setup;
+  const name = (side: { file: string; sheet: string }) => `${side.file} · ${side.sheet}`;
+  const aggregated = reference.aggregation === 'Aggregate by key';
+  return {
+    summary: 'Keys found only in the Reference sheet',
+    details: [
+      `These keys are in ${name(reference)} but not in ${name(comparison)}, so there was nothing to compare them with. That is why they are not in the Results grid.`,
+      aggregated
+        ? 'Source Row lists the Reference rows that share the key. The other columns show their combined (aggregated) Reference values for the compared columns.'
+        : "Source Row is the key's row number in the Reference sheet. The other columns show its Reference values for the compared columns.",
+    ],
+  };
 }
 
 export function exceptionLines(results: Results): ExceptionLine[] {

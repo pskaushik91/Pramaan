@@ -10,9 +10,9 @@ import {
   dataIssueLines,
   dataIssuePasses,
   drillDown,
-  drillDownAvailable,
   duplicateLines,
   exceptionLines,
+  exceptionsDescription,
   gridColumnHeaders,
   gridRowPasses,
   gridRowTexts,
@@ -164,9 +164,13 @@ describe('Results grid (SPEC §9.2)', () => {
 });
 
 describe('Drill-down (SPEC §9.2)', () => {
-  it('is available only when a side is aggregated', () => {
-    expect(drillDownAvailable(results('Main'))).toBe(false);
-    expect(drillDownAvailable(results('AG-06'))).toBe(true);
+  it('shows the single source row of each side when no side is aggregated (decision F16)', () => {
+    const run = results('Main');
+    const drill = drillDown(run, run.grid.find((row) => row.key === 'T1005|IR-NYC')!);
+    expect(drill.sides.map((side) => [side.side, side.aggregated, side.rows.map((row) => row.row)])).toEqual([
+      ['Comparison', false, [6]],
+      ['Reference', false, [7]],
+    ]);
   });
 
   it('AG-16 lists the source rows of each side with the aggregated results', () => {
@@ -218,6 +222,19 @@ describe('Duplicates, Exceptions and Data issues sections (SPEC §9.3)', () => {
       ['T1015|IR-LDN', '15', '1,800,000.00'],
       ['T1021|FX-LDN', '21', '2,000,000.00'],
     ]);
+  });
+
+  it('describes what the Exceptions section lists (decision F17)', () => {
+    const main = exceptionsDescription(results('Main'));
+    expect(main).toEqual({
+      summary: 'Keys found only in the Reference sheet',
+      details: [
+        'These keys are in Reference.xlsx · Main but not in Comparison.xlsx · Main, so there was nothing to compare them with. That is why they are not in the Results grid.',
+        "Source Row is the key's row number in the Reference sheet. The other columns show its Reference values for the compared columns.",
+      ],
+    });
+    const aggregated = exceptionsDescription(results('UI-12-reference-aggregated'));
+    expect(aggregated.details[1]).toContain('combined (aggregated) Reference values');
   });
 
   it('RS-06 data issues, filterable by type and side', () => {
