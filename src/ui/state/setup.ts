@@ -1,0 +1,388 @@
+/**
+ * The setup screen's state and its transitions, as pure functions (CLAUDE.md: Phase 3 unit-tests them): choosing
+ * files and sheets, keeping pairs when a sheet changes, auto-fill, adding, removing and reordering pairs, the
+ * aggregation function column, Swap, and saving and loading a Setup. No DOM, no React.
+ */
+import { findHeaderColumns, normaliseHeader, sameName, type Aggregation, type AggregationFunction, type DuplicateHandling, type Setup } from '../../engine';
+import { SETUP_FORMAT, SETUP_FORMAT_VERSION, type SetupFile } from '../../setup/setup-file';
+
+export type SideKey = 'comparison' | 'reference';
+export const SIDE_KEYS: readonly SideKey[] = ['comparison', 'reference'];
+export const SIDE_LABEL: Record<SideKey, 'Comparison' | 'Reference'> = { comparison: 'Comparison', reference: 'Reference' };
+
+export interface SideState {
+  file: string | null;
+  sheet: string | null;
+  aggregation: Aggregation;
+  duplicateHandling: DuplicateHandling;
+}
+
+export interface PairRow {
+  /** A stable identity for the row on screen (drag and drop, React keys). Not saved. */
+  id: string;
+  comparison: string | null;
+  reference: string | null;
+}
+
+export interface ComparePairRow extends PairRow {
+  function: AggregationFunction | null;
+}
+
+export type PairTable = 'keyPairs' | 'comparePairs';
+export const TABLE_LABEL: Record<PairTable, 'Key Pairs' | 'Compare Pairs'> = { keyPairs: 'Key Pairs', comparePairs: 'Compare Pairs' };
+
+export interface SetupState {
+  comparison: SideState;
+  reference: SideState;
+  keyPairs: PairRow[];
+  comparePairs: ComparePairRow[];
+  /** The Threshold field's text, as typed. It is read as a number only when the Setup is used (`parseThreshold`). */
+  threshold: string;
+  ignoreSign: boolean;
+}
+
+/** The folder as the setup screen knows it: every listed spreadsheet with its sheets. */
+export interface FolderModel {
+  files: { name: string; readable: boolean; sheetNames: string[] }[];
+}
+
+/**
+ * The row-1 headers of a file's sheet, or null when they are not known: the sheet has not been read, or its row 1
+ * fails the header row checks (SPEC §4.2), so no header can be judged against it.
+ */
+export type HeadersOf = (file: string, sheet: string) => string[] | null;
+
+let nextId = 0;
+export function newRowId(): string {
+  nextId += 1;
+  return `row-${nextId}`;
+}
+
+const emptySide = (): SideState => ({ file: null, sheet: null, aggregation: 'None', duplicateHandling: 'Exclude' });
+
+/** The setup screen when the app opens: one empty Key Pair row and one empty Compare Pair row, default settings. */
+export function initialSetup(): SetupState {
+  return {
+    comparison: emptySide(),
+    reference: emptySide(),
+    keyPairs: [{ id: newRowId(), comparison: null, reference: null }],
+    comparePairs: [{ id: newRowId(), comparison: null, reference: null, function: null }],
+    threshold: '0',
+    ignoreSign: false,
+  };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Files and sheets (SPEC §4.2, §4.9)
+
+/** The folder's own spelling of a readable file, matched after NFC normalisation, or null. */
+export function findFile(folder: FolderModel, name: string): FolderModel['files'][number] | null {
+  return folder.files.find((file) => file.readable && sameName(file.name, name)) ?? null;
+}
+
+/**
+ * Chooses a side's file. The sheet stays chosen if the new file has a sheet of the same name; a file with a single
+ * sheet (every CSV file) has it chosen; otherwise the sheet is left to choose. Pairs are not touched here: they are
+ * kept wherever their headers exist once the new sheet's headers are known (`keepPairsWhereHeadersExist`).
+ */
+export function selectFile(state: SetupState, side: SideKey, file: string | null, folder: FolderModel): SetupState {
+  const entry = file === null ? null : findFile(folder, file);
+  let sheet: string | null = null;
+  if (entry) {
+    const current = state[side].sheet;
+    sheet = (current !== null ? entry.sheetNames.find((name) => sameName(name, current)) : undefined) ?? (entry.sheetNames.length === 1 ? entry.sheetNames[0]! : null);
+  }
+  return { ...state, [side]: { ...state[side], file: entry?.name ?? null, sheet } };
+}
+
+export function selectSheet(state: SetupState, side: SideKey, sheet: string | null): SetupState {
+  return { ...state, [side]: { ...state[side], sheet } };
+}
+
+/** A side's header as the sheet writes it, if the sheet has it (header matching rule), else null. */
+function headerIn(headers: readonly string[], header: string | null): string | null {
+  if (header === null) return null;
+  const column = findHeaderColumns(headers, header)[0];
+  return column === undefined ? null : headers[column]!;
+}
+
+/**
+ * Keeps each pair's header on a side wherever it exists in the side's newly selected sheet (SPEC §4.9), in the
+ * sheet's own spelling, and empties it otherwise.
+ */
+export function keepPairsWhereHeadersExist(state: SetupState, side: SideKey, headers: readonly string[]): SetupState {
+  return {
+    ...state,
+    keyPairs: state.keyPairs.map((pair) => ({ ...pair, [side]: headerIn(headers, pair[side]) })),
+    comparePairs: state.comparePairs.map((pair) => ({ ...pair, [side]: headerIn(headers, pair[side]) })),
+  };
+}
+
+/** Empties a side's file and sheet and every header of that side (the file is no longer in the folder). */
+export function clearSide(state: SetupState, side: SideKey): SetupState {
+  return {
+    ...state,
+    [side]: { ...state[side], file: null, sheet: null },
+    keyPairs: state.keyPairs.map((pair) => ({ ...pair, [side]: null })),
+    comparePairs: state.comparePairs.map((pair) => ({ ...pair, [side]: null })),
+  };
+}
+
+/**
+ * After the folder is scanned again (Rescan, or Choose folder again in read-only folder mode), keeps the Setup
+ * wherever its files, sheets and headers still exist (SPEC §4.1): a file that is gone empties that side; a sheet that
+ * is gone empties the sheet and that side's headers; otherwise each header is kept if row 1 still has it.
+ */
+export function reconcileWithFolder(state: SetupState, folder: FolderModel, headersOf: HeadersOf): SetupState {
+  let next = state;
+  for (const side of SIDE_KEYS) {
+    const { file, sheet } = next[side];
+    if (file === null) continue;
+    const entry = findFile(folder, file);
+    if (!entry) {
+      next = clearSide(next, side);
+      continue;
+    }
+    const sheetName = sheet === null ? null : (entry.sheetNames.find((name) => sameName(name, sheet)) ?? null);
+    if (sheet !== null && sheetName === null) {
+      const cleared = clearSide(next, side);
+      next = { ...cleared, [side]: { ...cleared[side], file: entry.name, sheet: null } };
+      continue;
+    }
+    next = { ...next, [side]: { ...next[side], file: entry.name, sheet: sheetName } };
+    const headers = sheetName === null ? null : headersOf(entry.name, sheetName);
+    if (headers) next = keepPairsWhereHeadersExist(next, side, headers);
+  }
+  return next;
+}
+
+/** True when both sides use the same file and sheet (SPEC §4.2: a warning, not a failure). */
+export function sameFileAndSheet(state: SetupState): boolean {
+  const { comparison: c, reference: r } = state;
+  return c.file !== null && r.file !== null && c.sheet !== null && r.sheet !== null && sameName(c.file, r.file) && sameName(c.sheet, r.sheet);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Pairs (SPEC §4.3, §4.5)
+
+/** The Aggregation function column is enabled only when at least one side is set to Aggregate by key (SPEC §4.5). */
+export function functionColumnEnabled(state: Pick<SetupState, 'comparison' | 'reference'>): boolean {
+  return state.comparison.aggregation === 'Aggregate by key' || state.reference.aggregation === 'Aggregate by key';
+}
+
+export function addPair(state: SetupState, table: PairTable): SetupState {
+  if (table === 'keyPairs') return { ...state, keyPairs: [...state.keyPairs, { id: newRowId(), comparison: null, reference: null }] };
+  const fn = functionColumnEnabled(state) ? 'Sum' : null;
+  return { ...state, comparePairs: [...state.comparePairs, { id: newRowId(), comparison: null, reference: null, function: fn }] };
+}
+
+export function removePair(state: SetupState, table: PairTable, index: number): SetupState {
+  return { ...state, [table]: state[table].filter((_, i) => i !== index) };
+}
+
+/** Moves a pair row to another position; row order sets the key part order and the compare column order. */
+export function movePair(state: SetupState, table: PairTable, from: number, to: number): SetupState {
+  const rows: PairRow[] = [...state[table]];
+  if (from < 0 || from >= rows.length || to < 0 || to >= rows.length || from === to) return state;
+  const [row] = rows.splice(from, 1);
+  rows.splice(to, 0, row!);
+  return { ...state, [table]: rows };
+}
+
+/**
+ * Sets one header of a pair row. Auto-fill (SPEC §4.3): when the user picks a Comparison header, the Reference header
+ * is filled with the Reference sheet's matching header (header matching rule), if one exists. If none exists, a
+ * Reference header that was the previous Comparison header's match (an earlier auto-fill) is emptied, and one the
+ * user paired by hand is kept.
+ */
+export function setPairHeader(
+  state: SetupState,
+  table: PairTable,
+  index: number,
+  side: SideKey,
+  header: string | null,
+  referenceHeaders: readonly string[] | null,
+): SetupState {
+  const rows: PairRow[] = state[table].map((row, i) => {
+    if (i !== index) return row;
+    const next = { ...row, [side]: header };
+    if (side === 'comparison' && header !== null && referenceHeaders) {
+      const match = headerIn(referenceHeaders, header);
+      if (match !== null) next.reference = match;
+      else if (row.comparison !== null && row.reference !== null && headerIn([row.comparison], row.reference) !== null) next.reference = null;
+    }
+    return next;
+  });
+  return { ...state, [table]: rows };
+}
+
+export function setPairFunction(state: SetupState, index: number, fn: AggregationFunction | null): SetupState {
+  return { ...state, comparePairs: state.comparePairs.map((row, i) => (i === index ? { ...row, function: fn } : row)) };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Aggregation and settings (SPEC §4.4, §4.6)
+
+/**
+ * Sets a side's aggregation. When the Aggregation function column becomes enabled, every Compare Pair defaults to
+ * Sum (SPEC §4.5); when it becomes disabled, the functions are cleared, as the column then shows no function. A side's
+ * duplicate handling value is kept while it is aggregated (the control is only disabled).
+ */
+export function setAggregation(state: SetupState, side: SideKey, aggregation: Aggregation): SetupState {
+  const before = functionColumnEnabled(state);
+  const next = { ...state, [side]: { ...state[side], aggregation } };
+  const after = functionColumnEnabled(next);
+  if (!before && after) return { ...next, comparePairs: next.comparePairs.map((row) => ({ ...row, function: 'Sum' as const })) };
+  if (before && !after) return { ...next, comparePairs: next.comparePairs.map((row) => ({ ...row, function: null })) };
+  return next;
+}
+
+/** True when a side's duplicate handling control is disabled: the side is aggregated (SPEC §4.6). */
+export function duplicateHandlingDisabled(state: SetupState, side: SideKey): boolean {
+  return state[side].aggregation === 'Aggregate by key';
+}
+
+export function setDuplicateHandling(state: SetupState, side: SideKey, duplicateHandling: DuplicateHandling): SetupState {
+  return { ...state, [side]: { ...state[side], duplicateHandling } };
+}
+
+export function setThreshold(state: SetupState, threshold: string): SetupState {
+  return { ...state, threshold };
+}
+
+export function setIgnoreSign(state: SetupState, ignoreSign: boolean): SetupState {
+  return { ...state, ignoreSign };
+}
+
+/**
+ * The Threshold field read as a number: plain decimal notation (with an optional sign and exponent). An empty or
+ * non-numeric field is NaN, which validation reports as `threshold-invalid` (phase 0 ruling R20).
+ */
+export function parseThreshold(text: string): number {
+  const trimmed = text.trim();
+  return /^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/.test(trimmed) ? Number(trimmed) : Number.NaN;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Swap (SPEC §2)
+
+/**
+ * Swap exchanges everything that belongs to a side: the file and sheet selections, the two headers of every Key Pair
+ * and Compare Pair, the aggregation setting and the duplicate handling setting. The aggregation functions, Threshold
+ * and Ignore sign stay as they are.
+ */
+export function swap(state: SetupState): SetupState {
+  return {
+    ...state,
+    comparison: state.reference,
+    reference: state.comparison,
+    keyPairs: state.keyPairs.map((pair) => ({ ...pair, comparison: pair.reference, reference: pair.comparison })),
+    comparePairs: state.comparePairs.map((pair) => ({ ...pair, comparison: pair.reference, reference: pair.comparison })),
+  };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The Setup for the engine, and setup files (SPEC §4.9)
+
+/** The Setup the engine runs. A side with no file or sheet chosen has empty names; Run reports it. */
+export function toEngineSetup(state: SetupState): Setup {
+  const side = (s: SideState) => ({ file: s.file ?? '', sheet: s.sheet ?? '', aggregation: s.aggregation, duplicateHandling: s.duplicateHandling });
+  return {
+    comparison: side(state.comparison),
+    reference: side(state.reference),
+    keyPairs: state.keyPairs.map(({ comparison, reference }) => ({ comparison, reference })),
+    comparePairs: state.comparePairs.map(({ comparison, reference, function: fn }) => ({ comparison, reference, function: fn })),
+    threshold: parseThreshold(state.threshold),
+    ignoreSign: state.ignoreSign,
+  };
+}
+
+export type SetupFileResult = { ok: true; file: SetupFile } | { ok: false; message: string };
+
+/**
+ * The setup file for the screen's Setup: names and settings only, never data from the files. Both files and sheets
+ * must be chosen, and the Threshold must be a number (a setup file holds it as a number).
+ */
+export function toSetupFile(state: SetupState): SetupFileResult {
+  for (const side of SIDE_KEYS) {
+    if (state[side].file === null || state[side].sheet === null) {
+      return { ok: false, message: `Choose the ${SIDE_LABEL[side]} file and sheet before saving the setup.` };
+    }
+  }
+  const threshold = parseThreshold(state.threshold);
+  if (Number.isNaN(threshold)) return { ok: false, message: 'Threshold must be a number before the setup can be saved.' };
+  const engine = toEngineSetup(state);
+  return { ok: true, file: { format: SETUP_FORMAT, formatVersion: SETUP_FORMAT_VERSION, ...engine, threshold } };
+}
+
+/** The name a setup is saved under: what the user typed, without a `.pramaan.json` ending they may have added. */
+export function setupBaseName(name: string): string {
+  return name.trim().replace(/\.pramaan\.json$/i, '').trim();
+}
+
+/** Why a setup name can't be used as a file name, or null when it can. */
+export function setupNameProblem(name: string): string | null {
+  const base = setupBaseName(name);
+  if (base === '') return 'Enter a name for the setup.';
+  if (/[\\/:*?"<>|]/.test(base) || base.startsWith('.')) return 'A setup name can\'t start with a dot or contain \\ / : * ? " < > |.';
+  return null;
+}
+
+export interface RestoredSetup {
+  state: SetupState;
+  /** What could not be restored, one item per file, sheet or header. Empty when everything was restored. */
+  notRestored: string[];
+}
+
+/**
+ * Load setup (SPEC §4.9): restores every part of a setup file that still matches the folder. A file, sheet or header
+ * that is missing is left empty and listed. File and sheet names match after NFC normalisation and are restored in
+ * the folder's own spelling; headers match by the header matching rule. An empty aggregation function stays empty
+ * (phase 0 ruling R19), and headers of a sheet whose row 1 fails the header row checks are kept for Run to report.
+ */
+export function restoreSetup(file: SetupFile, folder: FolderModel, headersOf: HeadersOf): RestoredSetup {
+  const notRestored: string[] = [];
+  const sides = {} as Record<SideKey, SideState>;
+  const headers = {} as Record<SideKey, string[] | null | 'none'>;
+  for (const side of SIDE_KEYS) {
+    const saved = file[side];
+    const label = SIDE_LABEL[side];
+    const entry = findFile(folder, saved.file);
+    const sheet = entry ? (entry.sheetNames.find((name) => sameName(name, saved.sheet)) ?? null) : null;
+    if (!entry) notRestored.push(`${label} file ${saved.file} (not in the folder, or can't be read)`);
+    else if (sheet === null) notRestored.push(`${label} sheet ${saved.sheet} (not in ${entry.name})`);
+    sides[side] = { file: entry?.name ?? null, sheet, aggregation: saved.aggregation, duplicateHandling: saved.duplicateHandling };
+    headers[side] = entry && sheet !== null ? headersOf(entry.name, sheet) : 'none';
+  }
+
+  const restoreHeader = (table: PairTable, row: number, side: SideKey, header: string | null): string | null => {
+    if (header === null) return null;
+    const known = headers[side];
+    if (known === 'none') return null; // the file or sheet is already listed
+    if (known === null) return header;
+    const found = headerIn(known, header);
+    if (found === null) notRestored.push(`${TABLE_LABEL[table]} row ${row}: ${SIDE_LABEL[side]} header ${header}`);
+    return found;
+  };
+  const keyPairs = file.keyPairs.map((pair, i) => ({
+    id: newRowId(),
+    comparison: restoreHeader('keyPairs', i + 1, 'comparison', pair.comparison),
+    reference: restoreHeader('keyPairs', i + 1, 'reference', pair.reference),
+  }));
+  const comparePairs = file.comparePairs.map((pair, i) => ({
+    id: newRowId(),
+    comparison: restoreHeader('comparePairs', i + 1, 'comparison', pair.comparison),
+    reference: restoreHeader('comparePairs', i + 1, 'reference', pair.reference),
+    function: pair.function,
+  }));
+  return {
+    state: { ...sides, keyPairs, comparePairs, threshold: String(file.threshold), ignoreSign: file.ignoreSign },
+    notRestored,
+  };
+}
+
+/** The headers a side's dropdowns offer: the sheet's row-1 headers, blank ones left out, each text once. */
+export function headerOptions(headers: readonly string[] | null): string[] {
+  if (!headers) return [];
+  return [...new Set(headers.filter((header) => normaliseHeader(header) !== ''))];
+}

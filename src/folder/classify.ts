@@ -22,3 +22,12 @@ export function classifyEntry(name: string): EntryKind {
   if (isSetupFileName(name)) return 'setup';
   return /\.(xlsx|xlsm|xls|csv)$/i.test(name) ? 'spreadsheet' : 'ignored';
 }
+
+/**
+ * Read-only folder mode: true for a file at the top level of the chosen folder, whose relative path is
+ * `<folder>/<name>`. The browser also gives the files of subfolders, which are ignored (SPEC §3). A file without a
+ * relative path (a browser that gives none) is taken as top-level.
+ */
+export function isTopLevel(relativePath: string): boolean {
+  return relativePath === '' || relativePath.split('/').length === 2;
+}
