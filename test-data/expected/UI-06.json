@@ -1,0 +1,18 @@
+{
+  "id": "UI-06",
+  "kind": "ui",
+  "runs": [
+    {
+      "run": "UI-06",
+      "scope": "sameResultsAs",
+      "sameResultsAs": "Main"
+    }
+  ],
+  "references": ["IN-02"],
+  "assertions": [
+    {
+      "type": "behaviour",
+      "description": "Choose Comparison.xlsx sheet Main and Reference.xlsx sheet Main. Fill the Key Pairs Trade ID and Book (auto-filled). In the Compare Pairs table pick Comparison header Notional: the Reference header stays empty, because the Reference sheet has Notional Amt and no header matching Notional under the header matching rule. Open the Reference header dropdown: it offers the Reference sheet's row-1 headers Trade ID, Book, Trade Date, Counterparty, Notional Amt, Rate, Currency; pick Notional Amt by hand. Add Trade Date, Counterparty and Rate (auto-filled). The Setup now equals the Setup of run UI-06 (the Main Setup), and Run gives the same results as run Main: Notional of T1001 compared with Notional Amt (TRUE), T1005 and T1014 FALSE."
+    }
+  ]
+}

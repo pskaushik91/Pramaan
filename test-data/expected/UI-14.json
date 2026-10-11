@@ -1,0 +1,15 @@
+{
+  "id": "UI-14",
+  "kind": "ui",
+  "runs": [],
+  "assertions": [
+    {
+      "type": "sourceFilesUnchanged",
+      "files": ["Comparison.xlsx", "Reference.xlsx"]
+    },
+    {
+      "type": "behaviour",
+      "description": "Live folder mode (Chromium), on a temporary copy of test-data/: choose the folder and build on screen the Setup of run UI-14: Comparison Comparison.xlsx sheet Main, aggregation None, duplicate handling Last occurrence; Reference Reference.xlsx sheet Main, Aggregate by key, duplicate handling First occurrence (disabled); Key Pairs Book = Book then Trade ID = Trade ID; Compare Pairs Rate = Rate (Avg), Notional = Notional Amt (Sum), Counterparty = Counterparty (Count), Trade Date = Trade Date (Count); Threshold 0.01; Ignore sign on. Click Save setup and enter the name UI-14 Saved: the folder now holds UI-14 Saved.pramaan.json, which parses with the setup schema and is equal as JSON to test-data/setups/UI-14.pramaan.json (names and settings only, no data from the files, a format version). Reload the page and choose the folder again: Saved setups lists UI-14 Saved.pramaan.json; Load setup restores every choice listed above, with no message about anything not restored. Save setup again with the name UI-14 Saved: the app asks before overwriting; cancelling leaves the file unchanged, confirming rewrites it. WebKit (read-only folder mode): Save setup gives a download (UI-24), and Load setup of that file picked from disk restores every choice the same way. The source files are unchanged."
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "format": "pramaan-setup",
+  "formatVersion": 1,
+  "comparison": {
+    "file": "Société.xlsx",
+    "sheet": "Opérations",
+    "aggregation": "None",
+    "duplicateHandling": "Exclude"
+  },
+  "reference": {
+    "file": "Société.xlsx",
+    "sheet": "Référence",
+    "aggregation": "None",
+    "duplicateHandling": "Exclude"
+  },
+  "keyPairs": [
+    {
+      "comparison": "Trade ID",
+      "reference": "Trade ID"
+    }
+  ],
+  "comparePairs": [
+    {
+      "comparison": "Counterparty",
+      "reference": "Counterparty",
+      "function": null
+    },
+    {
+      "comparison": "Notional",
+      "reference": "Notional",
+      "function": null
+    }
+  ],
+  "threshold": 0,
+  "ignoreSign": false
+}

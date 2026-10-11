@@ -9,6 +9,7 @@ import { mainScenarios } from './main';
 import { nuScenarios } from './nu';
 import { stScenarios } from './st';
 import { txScenarios } from './tx';
+import { uiScenarios } from './ui';
 
 /** Concatenation of the per-group scenario arrays (each authoring task adds its group here). */
 export const scenarios: Scenario[] = [
@@ -22,4 +23,5 @@ export const scenarios: Scenario[] = [
   ...dtScenarios,
   ...blScenarios,
   ...stScenarios,
+  ...uiScenarios,
 ];

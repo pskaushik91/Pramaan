@@ -1,0 +1,19 @@
+{
+  "id": "UI-15",
+  "kind": "ui",
+  "runs": [],
+  "references": ["IN-02"],
+  "assertions": [
+    {
+      "type": "folderListing",
+      "listed": ["Comparison.xlsx", "Reference.xlsx"],
+      "notListed": [],
+      "unreadable": [],
+      "savedSetups": ["UI-15 Renamed header.pramaan.json"]
+    },
+    {
+      "type": "behaviour",
+      "description": "Choose the folder (test-data/): Saved setups lists UI-15 Renamed header.pramaan.json. Load it. Restored: Comparison Comparison.xlsx sheet Main, Reference Reference.xlsx sheet Main, aggregation None and duplicate handling Exclude on both sides, Key Pairs Trade ID = Trade ID and Book = Book, Compare Pairs 2 to 4 (Trade Date, Counterparty, Rate on both sides), Threshold 0, Ignore sign off, and Compare Pair 1's Comparison header Notional. Compare Pair 1's Reference header is left empty, because Notional Amount is not in row 1 of the Reference sheet Main (it now says Notional Amt). A message lists what could not be restored and names Notional Amount (SPEC quotes no wording; the test checks the message contains Notional Amount and names nothing else). Picking Notional Amt for that cell makes the Setup equal to Main.pramaan.json, and Run then gives the same results as run Main."
+    }
+  ]
+}

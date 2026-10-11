@@ -1,0 +1,29 @@
+{
+  "id": "UI-12",
+  "kind": "ui",
+  "runs": [
+    {
+      "run": "UI-12-reference-aggregated",
+      "scope": "summary",
+      "summary": {
+        "comparison": { "sourceRows": 7, "comparedRows": 2, "duplicateKeys": 2, "duplicateRows": 5 },
+        "reference": { "sourceRows": 4, "comparedRows": 2, "duplicateKeys": 0, "duplicateRows": 0 },
+        "found": 2,
+        "onlyInComparison": 0,
+        "onlyInReference": 0,
+        "duplicateExcludedKeys": 2,
+        "duplicateNotUsedRows": 0,
+        "mismatchesByColumn": { "Notional": 0, "Quantity": 0 },
+        "allMatchFalse": 0,
+        "dataIssuesByType": {}
+      }
+    }
+  ],
+  "references": ["DU-09"],
+  "assertions": [
+    {
+      "type": "behaviour",
+      "description": "Load the Setup of run UI-12 (sheet DU-09, no side aggregated): the Aggregation function column of the Compare Pairs table is disabled and shows no function. Set the Comparison side to Aggregate by key: the column becomes enabled with Sum on both rows (Notional, Quantity); the Setup now equals run DU-09-aggregated. Also set the Reference side to Aggregate by key: the column stays enabled and both rows still show Sum. Set the Comparison side back to None: the column stays enabled (the Reference side is still aggregated) with Sum on both rows; the Setup now equals run UI-12-reference-aggregated. Set the Reference side back to None: the column is disabled again. Starting again from run UI-12, setting only the Reference side to Aggregate by key also enables the column with Sum on both rows. Run UI-12-reference-aggregated gives the summary above. Not asserted: what a function changed by the user becomes after the column is disabled and enabled again."
+    }
+  ]
+}

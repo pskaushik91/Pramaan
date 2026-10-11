@@ -1,0 +1,18 @@
+{
+  "id": "UI-13",
+  "kind": "ui",
+  "runs": [
+    {
+      "run": "UI-13",
+      "scope": "sameResultsAs",
+      "sameResultsAs": "DU-09-aggregated"
+    }
+  ],
+  "references": ["DU-09"],
+  "assertions": [
+    {
+      "type": "behaviour",
+      "description": "Load the Setup of run UI-13 (Comparison sheet DU-09 aggregated, Comparison duplicate handling First occurrence; Reference not aggregated, Exclude). The Comparison duplicate handling control is disabled and still shows First occurrence; the Reference control is enabled. Set the Reference side to Aggregate by key: the Reference control becomes disabled too. Set the Comparison side to None: the Comparison control becomes enabled again with First occurrence. Back in the loaded Setup, Run gives the same results as run DU-09-aggregated: the disabled First occurrence has no effect (no Duplicate Note, no Duplicate (not used) rows, no duplicate pop-up)."
+    }
+  ]
+}

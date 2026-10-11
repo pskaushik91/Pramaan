@@ -124,6 +124,13 @@ function mainSetup(files: { comparison: string; reference: string; comparisonShe
 export const mainXlsxSetup = (): SetupFile =>
   mainSetup({ comparison: 'Comparison.xlsx', reference: 'Reference.xlsx', comparisonSheet: 'Main', referenceSheet: 'Main' });
 
+/** The Setup of run `Main-csv` (IN-03); UI scenarios that only reuse the CSV copy give their own run this Setup. */
+export const mainCsvSetup = (): SetupFile =>
+  mainSetup({ comparison: 'Comparison.csv', reference: 'Reference.csv', comparisonSheet: 'Comparison', referenceSheet: 'Reference' });
+
+/** The records of `Comparison.csv` (header record first), as fresh arrays a scenario may edit (UI-17). */
+export const mainComparisonCsvRows = (): string[][] => [COMPARISON_HEADERS.slice(), ...comparisonRows.map((row) => row.map((cell) => cell.shown))];
+
 const MAIN_OUTCOME_COUNTS =
   '20 Comparison rows and 20 Reference rows; 18 keys `Found`, 2 `Only in Comparison` (`T1011|FX-LDN`, `T1015|IR-NYC`), ' +
   '2 `Only in Reference` (`T1015|IR-LDN`, `T1021|FX-LDN`); mismatches Notional 2, Trade Date 1, Counterparty 1, Rate 2; ' +
@@ -177,7 +184,7 @@ export const mainScenarios: Scenario[] = [
     runs: [
       {
         name: 'Main-csv',
-        setup: mainSetup({ comparison: 'Comparison.csv', reference: 'Reference.csv', comparisonSheet: 'Comparison', referenceSheet: 'Reference' }),
+        setup: mainCsvSetup(),
       },
     ],
     outcome:
