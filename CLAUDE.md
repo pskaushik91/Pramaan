@@ -8,7 +8,7 @@ Pramaan is a static, browser-only web app that compares a **Reference** sheet wi
 
 **`SPEC.md` is the authoritative requirements document.** Read the relevant sections before changing behaviour. This file records only how to work here and the decisions the spec leaves open.
 
-Status: Phase 0 complete and signed off by the product owner (2026-10-11), including the scenarios and expected results; `test-data/` holds the files, Setups and hand-written expected results for all 149 §13 scenarios. Phase 1 (engine: reading and preparing data, plus the folder layer interface) is complete and signed off by the owner (2026-10-11; `docs/phase-1-report.md`). Phase 2 (engine: validation, duplicate handling, aggregation, comparison and the results model) is complete and signed off by the owner (2026-10-11; `docs/phase-2-report.md`). Phase 3 is next. Keep this file up to date (especially **Commands**) as phases land.
+Status: Phase 0 complete and signed off by the product owner (2026-10-11), including the scenarios and expected results; `test-data/` holds the files, Setups and hand-written expected results for all 149 §13 scenarios. Phase 1 (engine: reading and preparing data, plus the folder layer interface) is complete and signed off by the owner (2026-10-11; `docs/phase-1-report.md`). Phase 2 (engine: validation, duplicate handling, aggregation, comparison and the results model) is complete and signed off by the owner (2026-10-11; `docs/phase-2-report.md`). Phase 3 (setup screen, both folder modes, live key check, duplicate pop-up, Duplicate Review, placeholder results view) is complete and signed off by the owner (2026-10-11; `docs/phase-3-report.md`). Phase 4 is next. Keep this file up to date (especially **Commands**) as phases land.
 
 ## How work proceeds (SPEC §12)
 
@@ -64,7 +64,7 @@ Keep two forms of every value side by side:
 
 ## Owner rulings on points the spec leaves open
 
-Phase 0 conventions C1–C19 are in `test-data/README.md`, and rulings R1–R29 in `docs/phase-0-report.md`. Phase 1's decisions P1–P19 are in `docs/phase-1-report.md` §4. Phase 2's decisions (N1–N8, M1–M2, V1–V8, G1–G9) are in `docs/phase-2-report.md` §4; the owner signed them off as written. The owner ruled on the following on 2026-10-11:
+Phase 0 conventions C1–C19 are in `test-data/README.md`, and rulings R1–R29 in `docs/phase-0-report.md`. Phase 1's decisions P1–P19 are in `docs/phase-1-report.md` §4. Phase 2's decisions (N1–N8, M1–M2, V1–V8, G1–G9) are in `docs/phase-2-report.md` §4; the owner signed them off as written. Phase 3's decisions D1–D27 are in `docs/phase-3-report.md` §4; the owner signed them off as written, and ruled that UI-07's Setup file, not its step text, is authoritative. The owner ruled on the following on 2026-10-11:
 
 - Trimming in text cleaning (§6.1, §8.1) and in the header matching rule removes line breaks (CR, LF, U+2028, U+2029) at both ends, as well as spaces. Line breaks inside a value are kept.
 - `N/A`, `NULL` and `nil` in a key column are ordinary text, not blank key parts.
@@ -97,9 +97,9 @@ These match `package.json`; keep the two in sync. Scripts use `cross-env` for th
 
 - `npm run dev` starts the Vite dev server. `localhost` is a secure context, which the File System Access API requires.
 - `npm run build` type-checks, then builds. `npm run preview` serves the built app from a static server on localhost.
-- `npm test` runs Vitest twice, under `TZ=Asia/Kolkata` and under `TZ=UTC`. It covers `src/**/*.test.ts` (unit tests), `tests/engine/**/*.test.ts` (scenario tests against `test-data/expected/`: Phase 1 preparation, and Phase 2 full runs in `phase-2-scenarios.test.ts` and `results-all-scenarios.test.ts`; the performance test and the Node-only check. `tests/engine/harness.ts` runs a Setup through the engine and `tests/engine/expect-run.ts` compares one expected run), `tests/test-data/**/*.test.ts`, `tests/lint/**/*.test.ts` (the engine lint-restriction self-test) and `tests/tooling/**/*.test.ts` (check:deps).
-- `npm run test:e2e` runs Playwright in Chromium and WebKit (starts the dev server on port 5173; first run needs `npx playwright install chromium webkit`).
-- `npm run typecheck` type-checks the three tsconfigs (`tsconfig.app.json`, `tsconfig.engine.json` without the DOM lib, `tsconfig.node.json`). `npm run lint` runs ESLint, including the engine restrictions.
+- `npm test` runs Vitest twice, under `TZ=Asia/Kolkata` and under `TZ=UTC`. It covers `src/**/*.test.ts` (unit tests, including the pure setup-state transitions in `src/ui/state/`), `tests/ui/**/*.test.ts` (setup-state scenario tests against test-data: every `liveKeyCheck` and `duplicatePopup` assertion, Swap and save/load giving the named Setups, DU-12's Duplicate Review), `tests/engine/**/*.test.ts` (scenario tests against `test-data/expected/`: Phase 1 preparation, and Phase 2 full runs in `phase-2-scenarios.test.ts` and `results-all-scenarios.test.ts`; the performance test and the Node-only check. `tests/engine/harness.ts` runs a Setup through the engine and `tests/engine/expect-run.ts` compares one expected run), `tests/test-data/**/*.test.ts`, `tests/lint/**/*.test.ts` (the engine lint-restriction self-test) and `tests/tooling/**/*.test.ts` (check:deps).
+- `npm run test:e2e` runs Playwright in Chromium and WebKit (starts the dev server on port 5173; first run needs `npx playwright install chromium webkit`). Chromium runs live folder mode: an init script replaces `showDirectoryPicker` with an OPFS folder filled from test-data (`test.use({ denyWrite: true })` wraps it to deny write access). WebKit runs read-only folder mode: a temporary copy of the folder is given to the `webkitdirectory` input through the file chooser. `test.use({ folderMode: 'read-only' | 'unsupported' })` overrides the mode. Helpers are in `tests/e2e/support/` (`folder.ts` for the test folder, `app.ts` for driving the screen, `expect-results.ts` for comparing a UI run with `test-data/expected/`). The app exposes its last run on `window.__PRAMAAN_E2E__` only when an init script creates that object.
+- `npm run typecheck` type-checks the four tsconfigs (`tsconfig.app.json`, `tsconfig.engine.json` without the DOM lib, `tsconfig.node.json` for scripts and Node tests, `tsconfig.e2e.json` with the DOM lib for `tests/e2e`). Code imported by Node tests (`src/ui/state/`, `src/folder/classify.ts`, `src/setup/`) must not use DOM types. `npm run lint` runs ESLint, including the engine restrictions.
 - `npm run check:deps` fails unless `package-lock.json` has at least one `xlsx` package and every one (found by path, or by `name` for an npm alias) comes from `cdn.sheetjs.com`. `npm test` runs the same check (`tests/tooling/check-deps.test.ts`).
 - `npm run gen:test-data` regenerates `test-data/` except `expected/` and `README.md` (`tsx scripts/test-data/generate.ts`). Afterwards `git status` must show no changes.
 - `npm run check:test-data` checks coverage and consistency of `test-data/` (every §13 ID has files, Setups and expected results; see `test-data/README.md`). The same check runs inside `npm test`.
@@ -110,7 +110,8 @@ To run a single test:
 - `TZ=UTC npx vitest run src/engine/keys.test.ts -t "pads"`
 - `TZ=UTC npx vitest run tests/engine/phase-1-scenarios.test.ts -t "KY-07"`
 - `TZ=UTC npx vitest run tests/engine/phase-2-scenarios.test.ts -t "AG-13"`
-- `npx playwright test tests/e2e/setup.spec.ts --project=webkit`
+- `npx playwright test tests/e2e/keycheck.spec.ts -g UI-19 --project=webkit`
+- `TZ=UTC npx vitest run tests/ui/setup-scenarios.test.ts -t UI-10`
 
 ## Test data (Phase 0)
 

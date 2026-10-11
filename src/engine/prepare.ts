@@ -81,11 +81,15 @@ export type LoadResult =
 export type SideLoad = { ok: true; sheet: Sheet } | { ok: false; failure: ValidationFailure };
 
 /**
- * Reads the selected sheet of one side and runs the checks that need only the file: the file can be read, the sheet
- * exists, and row 1 passes the header row checks (SPEC §3, §4.2, §4.8).
+ * Reads the selected sheet of one side and runs the checks that need only the file: a file and sheet are chosen, the
+ * file can be read, the sheet exists, and row 1 passes the header row checks (SPEC §3, §4.2, §4.8).
  */
 export function loadSide(side: Side, file: SourceFile, sheetName: string): SideLoad {
   const table = side === 'Comparison' ? 'Comparison sheet' : 'Reference sheet';
+  if (file.name === '' || sheetName === '') {
+    const what = file.name === '' ? 'file and sheet' : 'sheet';
+    return { ok: false, failure: { problem: 'sheet-missing', table, message: `${table}: choose a ${side} ${what}.` } };
+  }
   const result = file.bytes ? readSheet(file.name, file.bytes, sheetName) : null;
   if (!result || (!result.ok && result.reason === 'unreadable')) {
     return { ok: false, failure: { problem: 'file-unreadable', table, message: `The ${side} file ${file.name} can't be read.` } };

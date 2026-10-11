@@ -1,3 +1,71 @@
+import { Alert, Box, Container, Group, Stack, Text, Title } from '@mantine/core';
+import { IconAlertTriangle, IconScale } from '@tabler/icons-react';
+import { UNSUPPORTED_BROWSER_MESSAGE } from '../folder';
+import { DuplicatePopup } from './components/DuplicatePopup';
+import { DuplicateReview } from './components/DuplicateReview';
+import { FilesPanel } from './components/FilesPanel';
+import { FolderPanel } from './components/FolderPanel';
+import { KeyCheckPanel } from './components/KeyCheckPanel';
+import { PairsTable } from './components/PairsTable';
+import { ResultsView } from './components/ResultsView';
+import { RunPanel } from './components/RunPanel';
+import { Section } from './components/Section';
+import { AggregationPanel, SettingsPanel } from './components/SettingsPanels';
+import { useAppStore } from './store';
+
 export function App() {
-  return <h1>Pramaan</h1>;
+  const support = useAppStore((state) => state.support);
+  const screen = useAppStore((state) => state.screen);
+  return (
+    <Box bg="var(--mantine-color-gray-0)" mih="100vh">
+      <Box component="header" bg="white" style={{ borderBottom: '1px solid var(--mantine-color-gray-2)' }}>
+        <Container size="lg" py="md">
+          <Group gap="sm">
+            <IconScale size={28} color="var(--mantine-color-indigo-6)" aria-hidden />
+            <div>
+              <Title order={1} fz={22} lh={1.1}>
+                Pramaan
+              </Title>
+              <Text size="xs" c="dimmed">
+                Reference vs Comparison data compare · runs entirely in your browser
+              </Text>
+            </div>
+          </Group>
+        </Container>
+      </Box>
+      <Container size="lg" py="xl" component="main">
+        {support === 'unsupported' ? (
+          <Alert color="red" icon={<IconAlertTriangle size={20} />} data-testid="unsupported-browser">
+            {UNSUPPORTED_BROWSER_MESSAGE}
+          </Alert>
+        ) : screen === 'results' ? (
+          <ResultsView />
+        ) : (
+          <SetupScreen />
+        )}
+      </Container>
+      <DuplicatePopup />
+      <DuplicateReview />
+    </Box>
+  );
+}
+
+/** The setup screen (SPEC §4): one page, its sections in the spec's order. */
+function SetupScreen() {
+  return (
+    <Stack gap="lg">
+      <FolderPanel />
+      <FilesPanel />
+      <Section step={3} title="Key Pairs" testId="key-pairs-panel" description="Pairs of headers that build the composite key, in key part order.">
+        <PairsTable table="keyPairs" />
+        <KeyCheckPanel />
+      </Section>
+      <AggregationPanel />
+      <Section step={5} title="Compare Pairs" testId="compare-pairs-panel" description="Pairs of headers whose values are compared, in results column order.">
+        <PairsTable table="comparePairs" />
+      </Section>
+      <SettingsPanel />
+      <RunPanel />
+    </Stack>
+  );
 }

@@ -1,0 +1,41 @@
+/** Values the setup screen derives from the store: the selected sheets, their headers and the live key check. */
+import { useMemo } from 'react';
+import { keyCheck, type CheckSide, type KeyCheck } from '../engine';
+import { headerOptions, type SideKey } from './state/setup';
+import { selectedSheet, useAppStore, type SheetEntry } from './store';
+
+export function useSelectedSheet(side: SideKey): SheetEntry | null {
+  return useAppStore((state) => selectedSheet(state, side));
+}
+
+/** The headers a side's dropdowns offer: row 1 of the selected sheet (SPEC §4.3). */
+export function useHeaderOptions(side: SideKey): string[] {
+  const entry = useSelectedSheet(side);
+  return useMemo(() => headerOptions(entry?.status === 'ready' && entry.headerMessage === null ? entry.headers : null), [entry]);
+}
+
+/** Both sides as the engine's checks need them, when both sheets are read and pass the header row checks. */
+export function useCheckSides(): { comparison: CheckSide; reference: CheckSide } | null {
+  const comparison = useSelectedSheet('comparison');
+  const reference = useSelectedSheet('reference');
+  const c = useAppStore((state) => state.setup.comparison);
+  const r = useAppStore((state) => state.setup.reference);
+  return useMemo(() => {
+    if (comparison?.status !== 'ready' || reference?.status !== 'ready') return null;
+    if (comparison.headerMessage !== null || reference.headerMessage !== null) return null;
+    return {
+      comparison: { sheet: comparison.sheet, aggregation: c.aggregation, duplicateHandling: c.duplicateHandling },
+      reference: { sheet: reference.sheet, aggregation: r.aggregation, duplicateHandling: r.duplicateHandling },
+    };
+  }, [comparison, reference, c.aggregation, c.duplicateHandling, r.aggregation, r.duplicateHandling]);
+}
+
+/**
+ * The live key check (SPEC §6.4). It recalculates whenever the files, sheets, Key Pairs, aggregation settings or
+ * duplicate handling change, synchronously, so the line is current on the next paint.
+ */
+export function useKeyCheck(): KeyCheck | null {
+  const sides = useCheckSides();
+  const keyPairs = useAppStore((state) => state.setup.keyPairs);
+  return useMemo(() => (sides ? keyCheck(sides, keyPairs) : null), [sides, keyPairs]);
+}
