@@ -1,0 +1,93 @@
+# Pramaan manual test checklist
+
+This checklist covers what the automated tests cannot (SPEC §12, Phase 5): the browsers' real folder choosers and permission prompts, saving into a real folder, the download fallback, Safari itself (the automated tests use Playwright's WebKit, which is close to Safari but not the same), and setup files moved between Windows and macOS.
+
+Run it on **Chrome on Windows**, **Chrome on macOS** and **Safari on macOS**, plus a **quick check in Edge** (sections A and B only). Use the current version of each browser. Tick each box per platform, and note anything unexpected under "Findings" at the end.
+
+## Before you start
+
+1. Build and serve the app on your computer (see README, "Run the app locally"):
+
+   ```bash
+   npm install
+   ```
+
+   ```bash
+   npm run build
+   ```
+
+   ```bash
+   npm run preview
+   ```
+
+   Then open http://localhost:4173. (`npm run dev` and http://localhost:5173 also work.) To test on another computer, copy the `dist/` folder there and serve it with any static server on `localhost`.
+2. Make a **working copy** of the repository's `test-data/` folder somewhere outside the repository, for example `Desktop/pramaan-test`. Every step below uses that copy, never the original. Note down the file sizes and modified times of `Comparison.xlsx` and `Reference.xlsx`, to check at the end that they were never changed.
+3. Keep Excel (or Numbers on macOS) at hand to open the exported workbooks.
+
+Column key: **CW** Chrome on Windows · **CM** Chrome on macOS · **SM** Safari on macOS · **E** Edge (quick check).
+
+## A. Every browser
+
+| # | Step | Expected | CW | CM | SM | E |
+|---|---|---|---|---|---|---|
+| A1 | Open the app. | The page title and header say **Pramaan**. The setup screen shows the Choose folder step. | [ ] | [ ] | [ ] | [ ] |
+| A2 | Open the browser's developer tools on the Network tab, then do sections B or C up to and including an export. | Every request is to `localhost` (the app's own files). Nothing goes to a CDN, font service or analytics host. | [ ] | [ ] | [ ] | [ ] |
+| A3 | Choose the working copy, load the saved setup **Main.pramaan.json**, and click **Run**. | The results screen shows the Summary panel (18 Found, 2 Only in Comparison, 2 Only in Reference, All Match FALSE 5), the results grid with light red FALSE cells and light amber `Only in Comparison` cells, and the Duplicates, Exceptions and Data issues tabs. | [ ] | [ ] | [ ] | [ ] |
+
+## B. Chrome and Edge (live folder mode)
+
+| # | Step | Expected | CW | CM | E |
+|---|---|---|---|---|---|
+| B1 | Click **Choose folder** and pick the working copy. | The system folder chooser opens. Chrome then asks to let the site view **and edit** files in the folder; allow it. The folder panel shows the folder name and the **Rescan** button, and no read-only note. | [ ] | [ ] | [ ] |
+| B2 | Look at the file list. | `Protected.xlsx` and `Corrupt.xlsx` are marked "Can't read this file" and can't be selected. `~$Comparison.xlsx`, `.DS_Store`, `._…` files and the `Archive` subfolder's file are not listed. | [ ] | [ ] | [ ] |
+| B3 | With **Main.pramaan.json** loaded, open `Comparison.csv` in a text editor, change one Notional value, save, then click **Rescan** and **Run** with a setup that uses `Comparison.csv` (choose it as the Comparison file). Undo the edit afterwards. | The run uses the edited value (live folder mode reads the folder's current contents). | [ ] | [ ] | [ ] |
+| B4 | Run **Main.pramaan.json**, then click **Export to Excel**. | The notice says `Exported Comparison_vs_Reference_<YYYYMMDD>_<HHMM>.xlsx to the folder.`, with today's date and the current local time. The file appears in the working copy. No download is offered. | [ ] | [ ] | [ ] |
+| B5 | Click **Export to Excel** again within the same minute. | A second file with `_2` before `.xlsx` appears; the first file is unchanged. | [ ] | [ ] | — |
+| B6 | Open the exported workbook in Excel (section D). | As listed in section D. | [ ] | [ ] | — |
+| B7 | Click **Back to setup**, then **Save setup** with the name `Manual check`. | The notice says `Saved Manual check.pramaan.json to the folder.` The file is in the working copy and is listed under Saved setups. Saving again with the same name asks before overwriting. | [ ] | [ ] | [ ] |
+| B8 | **Write access denied.** Click the site information icon at the left of the address bar, open **Site settings**, and set **File editing** to **Block** (or reload the page, choose the folder again and refuse the edit permission if Chrome asks separately). Choose the folder again, run **Main.pramaan.json** and click **Export to Excel**; then **Save setup** as `Denied check`. | Both are saved as browser downloads with the same names as in B4 and B7 (the notices say "as a download"). Nothing new appears in the working copy, and no error stops the app. Set File editing back to **Ask** afterwards. | [ ] | [ ] | — |
+
+## C. Safari on macOS (read-only folder mode)
+
+| # | Step | Expected | SM |
+|---|---|---|---|
+| C1 | Click **Choose folder** and pick the working copy. | Safari's folder chooser opens; it may word the step as an upload ("Upload"). Nothing leaves the computer. The folder panel shows the note "Read-only folder access in this browser. Exports and setups go to your Downloads folder. To pick up changes to files, choose the folder again." and the button **Choose folder again**. | [ ] |
+| C2 | Look at the file list. | As B2: unreadable files are marked, clutter files are hidden, and the `Archive` subfolder's file is not listed. | [ ] |
+| C3 | Run **Main.pramaan.json** and click **Export to Excel**. | The notice says `Exported Comparison_vs_Reference_<YYYYMMDD>_<HHMM>.xlsx as a download.` The workbook arrives in **Downloads** with that name. Nothing is written into the working copy. | [ ] |
+| C4 | Open the downloaded workbook in Excel or Numbers (section D). | As listed in section D. | [ ] |
+| C5 | Click **Back to setup**, then **Save setup** as `Safari check`. | `Safari check.pramaan.json` arrives in **Downloads**; the notice says "as a download". | [ ] |
+| C6 | **Editing after choosing the folder.** Choose the folder, select `Comparison.csv` as the Comparison file, then edit and save `Comparison.csv` in a text editor. Click **Run** without choosing the folder again. | Either the run uses the file as it was when the folder was chosen, or it stops with "A file has changed since you chose the folder. Choose the folder again." It never shows a mix. | [ ] |
+| C7 | Click **Choose folder again**, pick the same folder, and run again. | The run uses the edited file. Undo the edit afterwards. | [ ] |
+
+## D. The export workbook (open in Excel)
+
+Check these on at least one export per platform (B6, C4).
+
+| # | Expected | CW | CM | SM |
+|---|---|---|---|---|
+| D1 | The workbook opens without a repair prompt and has six sheets, in order: **Summary, Results, Annotated Comparison, Duplicates, Exceptions, Data Issues**. | [ ] | [ ] | [ ] |
+| D2 | On every sheet the header row is bold, stays visible when you scroll down (frozen), and has filter buttons. | [ ] | [ ] | [ ] |
+| D3 | **Results** matches the on-screen grid: same columns and rows. FALSE cells (including All Match) are light red; `Only in Comparison` cells are light amber. Notional shows `1,250,000.00`, Rate shows `4.25%`, Trade Date shows `01/03/2027` and is a real date (Excel's date filter offers years and months). Match and All Match cells are TRUE/FALSE booleans. | [ ] | [ ] | [ ] |
+| D4 | **Annotated Comparison** is a copy of the Comparison sheet with Key, Key Status and Duplicate Note at the front, and `<Column>_Reference` and `<Column>_Match` after each compared column. FALSE Match cells are light red. | [ ] | [ ] | [ ] |
+| D5 | **Summary** lists the counts and the run settings (files, sheets, Key Pairs, Compare Pairs, aggregation, duplicate handling, Threshold, Ignore sign, date and time of the run). | [ ] | [ ] | [ ] |
+| D6 | Run **AG-01** (click **Load setup from disk** and pick `setups/AG-01.pramaan.json` from the working copy; the Comparison side is aggregated) and export. The workbook has five sheets: no Annotated Comparison. | [ ] | [ ] | [ ] |
+
+## E. Setup files between Windows and macOS
+
+| # | Step | Expected | Done |
+|---|---|---|---|
+| E1 | On **Windows** (Chrome), save a setup named `From Windows` into the working copy (B7). Copy the working copy, with the setup file, to the Mac. In **Chrome on macOS** and in **Safari**, choose the copied folder and load `From Windows.pramaan.json`. | The setup loads completely: files, sheets, Key Pairs, Compare Pairs, aggregation, duplicate handling, Threshold and Ignore sign, and Run gives the same results as on Windows. | [ ] |
+| E2 | On **macOS** (Chrome or Safari), save a setup named `From Mac`; copy it with the folder to Windows and load it in **Chrome on Windows**. | As E1. | [ ] |
+| E3 | On macOS, load **UI-25 Société.pramaan.json** from the working copy (it names `Société.xlsx`, whose name macOS may store decomposed), and the same after copying the folder to Windows. | The file `Société.xlsx` and its sheets are restored on both systems. | [ ] |
+
+## F. At the end
+
+| # | Expected | CW | CM | SM |
+|---|---|---|---|---|
+| F1 | `Comparison.xlsx` and `Reference.xlsx` in the working copy have the same sizes and modified times as at the start: the app never modified a source file. | [ ] | [ ] | [ ] |
+
+## Findings
+
+| Platform | Step | What happened |
+|---|---|---|
+| | | |

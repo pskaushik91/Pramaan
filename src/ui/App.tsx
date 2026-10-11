@@ -1,10 +1,12 @@
 import { Alert, Box, Container, Group, Stack, Text, Title } from '@mantine/core';
 import { IconAlertTriangle, IconScale } from '@tabler/icons-react';
+import { useLayoutEffect } from 'react';
 import { UNSUPPORTED_BROWSER_MESSAGE } from '../folder';
 import { DuplicatePopup } from './components/DuplicatePopup';
 import { DuplicateReview } from './components/DuplicateReview';
 import { FilesPanel } from './components/FilesPanel';
 import { FolderPanel } from './components/FolderPanel';
+import { ExampleKey } from './components/ExampleKey';
 import { KeyCheckPanel } from './components/KeyCheckPanel';
 import { PairsTable } from './components/PairsTable';
 import { ResultsView } from './components/ResultsView';
@@ -52,12 +54,17 @@ export function App() {
 
 /** The setup screen (SPEC §4): one page, its sections in the spec's order. */
 function SetupScreen() {
+  // Back to setup opens the setup screen at the top, not at the results screen's scroll position (F21).
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, left: 0 });
+  }, []);
   return (
     <Stack gap="lg">
       <FolderPanel />
       <FilesPanel />
       <Section step={3} title="Key Pairs" testId="key-pairs-panel" description="Pairs of headers that build the composite key, in key part order.">
         <PairsTable table="keyPairs" />
+        <ExampleKey />
         <KeyCheckPanel />
       </Section>
       <AggregationPanel />

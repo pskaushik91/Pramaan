@@ -1,0 +1,198 @@
+# Phase 5 report: Excel export and handover
+
+| | |
+|---|---|
+| Date | 2026-10-11 |
+| Branch | `phase-5` (from `main` at `bdcc16b`) |
+| Status | **Complete. Signed off by the product owner on 2026-10-12.** Every Phase 5 acceptance item is met (section 7). The owner tested the app (including in Safari on macOS and the exported workbook in Excel), asked for the changes in §4.4 and §4.5, and signed off. |
+
+This report is for the product owner. It covers what Phase 5 built, how it was tested, where it departs from the spec, and the spec-open points Phase 5 decided under the owner's delegation (section 4). **No expected result in `test-data/expected/` was changed**, and no expected result looked wrong.
+
+## Contents
+
+1. [What was built](#1-what-was-built)
+2. [Tests added and their results](#2-tests-added-and-their-results)
+3. [Deviations from the spec, and why](#3-deviations-from-the-spec-and-why)
+4. [Decisions on points the spec leaves open](#4-decisions-on-points-the-spec-leaves-open)
+5. [Open questions](#5-open-questions)
+6. [Handover](#6-handover)
+7. [Phase 5 acceptance checklist](#7-phase-5-acceptance-checklist)
+
+---
+
+## 1. What was built
+
+Phase 5 adds SPEC §9.4, **Export to Excel**, and the handover documents: the README and a manual test checklist.
+
+### 1.1 Export to Excel
+
+The results screen has an **Export to Excel** button next to **Back to setup**. It writes an `.xlsx` workbook named `<ComparisonFileName>_vs_<ReferenceFileName>_YYYYMMDD_HHMM.xlsx`:
+
+- **Live folder mode with write access:** into the chosen folder. If a file with that name is already there, `_2`, `_3` and so on are added before `.xlsx`, so an earlier export is never overwritten.
+- **Read-only folder mode, or write access denied:** as a browser download with the same name.
+
+A notice under the header says where the workbook went: `Exported <name> to the folder.` or `Exported <name> as a download.` If the export fails, it says "The workbook could not be exported. Try again." and the results stay on screen.
+
+The workbook's sheets, in order:
+
+| Sheet | Contents |
+|---|---|
+| **Summary** | Columns Section, Item, Value. Every count of the Summary panel (row counts per side, key counts, mismatches per compare column, keys where All Match is FALSE, data issues by type), the hidden-rows note, and the run settings: files and sheets, Key Pairs, Compare Pairs with their functions, aggregation and duplicate handling per side, Threshold, Ignore sign and the date and time of the run. Counts and Threshold are number cells. |
+| **Results** | The results grid: the same columns, rows, order and highlighting as on screen. |
+| **Annotated Comparison** | Only when the Comparison side is not aggregated. A copy of the Comparison sheet after unmerging, with Key, Key Status and Duplicate Note at the front and `<Column>_Reference` and `<Column>_Match` after each compared column (` (2)` added when the sheet already has that header). Sheet row n holds source row n, so empty rows stay in place with blank added columns. |
+| **Duplicates** | Every row of every duplicate key from both sides: Side, Source Row, Key, Key Status, Handling Applied, Differing Columns, then the Duplicate Review layout of §6.7 (Key Pair columns, Compare Pair columns, then each sheet's remaining columns). |
+| **Exceptions** | The `Only in Reference` keys: Key, Source Row, then the Reference compare values, headed with the Comparison headers (C14). |
+| **Data Issues** | Every data issue: Side, Source Row, Column, Original Value, Issue Type. |
+
+**Values** are original values with their original types: numbers as numbers with the source number format, dates as real dates formatted `dd/mm/yyyy`, text as text, booleans as booleans and Excel errors as the text of the code. Aggregated results are numbers. Match and All Match cells are booleans, except `Only in Comparison`, which is text. **Formatting:** light red `#FFC7CE` and light amber `#FFEB9C` as on screen; on every sheet row 1 is bold, frozen and has a filter.
+
+### 1.2 Code
+
+| Where | What |
+|---|---|
+| `src/export/workbook.ts` | **New.** Builds the workbook with ExcelJS from a finished run (its results, the time Run was clicked, and the sheets it read). It applies no comparison rule: values and matches come from the engine's results model, the Summary lines and grid headers from `src/ui/state/results.ts`, and the Duplicates layout from the engine's `duplicateReview`. No DOM code, so Node tests run it. |
+| `src/export/file-name.ts` | **New.** The file name, the time stamp and the `_2`, `_3` suffixes, as pure functions. |
+| `src/ui/store.ts` | `exportResults()`: the file name from the local time of the click, write permission checked first (while the click still counts as the user's, since the browser may prompt), the next free name, then the workbook built and written through the folder layer. ExcelJS is loaded only on the first export (`import()`), so it is its own 259 kB (gzipped) chunk and the first page load does not pay for it. |
+| `src/ui/components/ResultsView.tsx` | The **Export to Excel** button and the export notice. |
+| `vite.config.ts` | `optimizeDeps.include: ['exceljs']`, so the dev server doesn't discover ExcelJS on the first export and reload the page (which would lose the results on screen). |
+| `README.md` | **New.** SPEC §11's contents (section 6). |
+| `docs/manual-test-checklist.md` | **New.** The manual checklist (section 6). |
+
+No engine or folder-layer code changed. The folder layer already had everything the export needs (`exists`, `checkWritePermission`, and `write` with its download fallback, from Phase 3's setup saving).
+
+---
+
+## 2. Tests added and their results
+
+### 2.1 Unit and scenario tests (Vitest, Node)
+
+| File | Tests | What they cover |
+|---|---|---|
+| `src/export/file-name.test.ts` | 4 | The file name and time stamp, extensions dropped (C15), the `_2`/`_3` numbering, and picking the first free name. |
+| `tests/export/export-scenarios.test.ts` | 168 | Each run's workbook is built as the app builds it, opened with ExcelJS and checked: **EX-04** (the sheets of runs EX-04, UI-12-reference-aggregated, AG-01 and EX-08 in order; header-only sheets; the Summary contents and run settings; Exceptions of EX-04 and EX-08; Data Issues of EX-08). **EX-05** (cell types, values and number formats of Main, BL-06, TX-05, DT-01, AG-01 and EX-08). **EX-06** (exactly the 15 filled cells of Main's Results sheet and the 6 of its Annotated Comparison, EX-08's 2; the F18 header bands and borders; bold, frozen, filtered header rows on every sheet of Main and AG-01). **EX-07** (the Results sheet of all 141 runs with a grid against the screen's text and highlight rules, and against the expected grid where one exists). **EX-08** (Annotated Comparison of EX-08 cell by cell, DU-06, DU-04, IN-16, IN-14). **EX-09** (Duplicates of EX-09 cell by cell, DU-06). |
+| `tests/export/read-export.ts` | — | Shared helpers for the Node and e2e tests: a cell's type, value, number format, display text (numbers through SheetJS's number formatter) and fill. |
+
+The Node tests run under both `TZ=Asia/Kolkata` and `TZ=UTC`, like every other Vitest test, which checks that date cells don't shift with the time zone. A mutation check (dropping number formats from the export) made 38 of them fail, so they do detect a wrong workbook. Building the workbook of UI-19 (1,204 grid rows, every sheet) takes about 70 ms in Node, so the export needs no Web Worker.
+
+### 2.2 End-to-end tests (Playwright)
+
+| Spec | Scenarios |
+|---|---|
+| `export.spec.ts` | **EX-01** (Chromium: written into the folder as `Comparison_vs_Reference_20270401_0930.xlsx` with the browser clock fixed at 09:30 on 1 April 2027 in Asia/Kolkata; exactly one new file; no download; the workbook equals, cell by cell, the one Node builds for the same run; sources unchanged). **EX-02** (Chromium: `_2` and `_3` within the same minute with earlier files byte-identical; and `_2` when the name is already in the folder). **EX-03** (Chromium with write access denied: a download with the same name, the folder unchanged, no error, the same workbook). **EX-11** (WebKit: a download with the same name and the same cells as live folder mode, nothing written to the folder). **IN-23** (both browsers: source file hashes unchanged after a run and an export, and equal to the originals). |
+| `network.spec.ts` | **EX-10** (both browsers, against the **built** app served by `vite preview`): from the first page load through choosing the folder, a run, every results tab and Export to Excel, every request is for the app's own files on its own origin (including the lazily loaded export chunk); requests to any other origin are blocked and none is attempted; sources unchanged. |
+| `export-results.spec.ts` | **EX-07** (Chromium, as `expected/EX-07.json` says): one test per referenced scenario, 134 scenarios and 141 runs. Each run is loaded from its setup file, run, read from the screen and exported into the folder. The Results sheet must equal the rendered grid cell by cell (text, typed Match cells, fill against the cell's on-screen background), and the expected grid where one is known. UI-19's 1,204-row grid is read by scrolling the grid. |
+
+Test-harness changes: `TestFolder.read` reads the temporary folder on disk in read-only folder mode (so IN-23 hashes the files the browser was given); `readTable` returns each row's index; `readWholeResultsGrid` reads a grid that scrolls in its frame. `playwright.config.ts` starts a second web server: the app built into `dist-e2e/` and served by `vite preview` on port 4173, for EX-10.
+
+### 2.3 Results
+
+Full regression of every phase:
+
+| Command | Result |
+|---|---|
+| `npm test` (TZ=Asia/Kolkata) | `Test Files  42 passed (42)` / `Tests  1152 passed (1152)` |
+| `npm test` (TZ=UTC) | `Test Files  42 passed (42)` / `Tests  1152 passed (1152)` |
+| `npm run test:e2e` | `502 passed`, `146 skipped` (Chromium and WebKit, 3.9 min; includes `usability.spec.ts` for F17 and F19 to F21, and the F16 drill-down test). The skips are scenarios that run in one folder mode only: Phase 3's 7, and Phase 5's EX-01 to EX-03 and EX-11 in the other browser and EX-07 in WebKit. |
+| `npm run typecheck` | exit 0 (four tsconfigs) |
+| `npm run lint` | exit 0 |
+| `npm run build` | `✓ built`. Main bundle 540 kB gzipped (unchanged); the export chunk 259 kB gzipped, loaded on the first export. |
+| `npm run check:deps` | `check:deps ok (1 xlsx entry, all from cdn.sheetjs.com)` |
+| `npm run check:test-data` | no problems |
+
+Every Phase 0–4 test still passes: the 971 earlier unit and scenario tests are among the 1,152, and Phase 3's and Phase 4's e2e tests are among the e2e total.
+
+---
+
+## 3. Deviations from the spec, and why
+
+No requirement was changed.
+
+| Point | Why |
+|---|---|
+| In read-only folder mode (and when write access is denied) a second export in the same minute is saved with the **same** name, not `_2`. | The app can't see the Downloads folder, so it can't know a file of that name is there (EX-02 tests live folder mode only, for this reason). Browsers add their own suffix to a repeated download name, for example `(1)`. The README and the manual checklist say so. |
+
+---
+
+## 4. Decisions on points the spec leaves open
+
+These were decided under the owner's delegation. None changes an expected result.
+
+### 4.1 File name and where the workbook goes
+
+| # | Decision | If the owner decides otherwise |
+|---|---|---|
+| F1 | **The time stamp** is the local date and time at which Export to Excel is clicked (the EX-01 ruling), not the time of the run. | Use the run's time: `exportResults` in `store.ts`. |
+| F2 | **`_2`, `_3` are added only when the workbook goes into the folder.** The app checks the folder for the name (after Unicode NFC normalisation, as for every file name) only when it has write access. A download always gets the plain name (section 3). | — |
+| F3 | **Write permission is checked first**, before the workbook is built, so a browser that needs to ask still sees the click as the user's. If the user refuses, or a write fails with `NotAllowedError`, the workbook is downloaded (the folder layer's existing fallback). | — |
+| F4 | **The export notice** reads `Exported <name> to the folder.` or `Exported <name> as a download.`, like the setup notice. It closes with its button, and clears on a new run or on Back to setup. | Other wording. |
+
+### 4.2 Sheets
+
+| # | Decision | If the owner decides otherwise |
+|---|---|---|
+| F5 | **Summary layout** (unruled): three columns, Section, Item and Value, so the sheet has a real header row to make bold, frozen and filtered (EX-06 asks for that on every sheet). Sections: Row counts, Key counts, Results, Data issues, Note, Run settings. Counts and Threshold are numbers; a Key Pair or Compare Pair is one text cell, `Comparison: Notional; Reference: Notional Amt` (with `; Function: Sum` when a side is aggregated). With no data issues the sheet says `No data issues` with 0. The run's date and time is `dd/mm/yyyy hh:mm` in local time, as on screen (E4). | Another layout. |
+| F6 | **Highlighting** on the Results and Annotated Comparison sheets uses the screen's rule (E12): a cell showing FALSE is light red, a cell showing `Only in Comparison` light amber. So the Results sheet always matches the screen (EX-07), a compared value that is itself FALSE (a boolean, as in TX-05) is red as on screen, and the Annotated Comparison's `Only in Comparison` Key Status cells are amber (EX-06 leaves this open). | Fill only Match and All Match cells: `addTable` in `workbook.ts`. |
+| F7 | **Annotated Comparison, duplicate rows:** a `Duplicate (excluded)` or `Duplicate (not used)` row has a blank Duplicate Note, `_Reference` and `_Match` (EX-08 leaves them open). The row used for a key carries the grid's Duplicate Note, even when the note is about the Reference side (EX-08 ruling 4). | — |
+| F8 | **Annotated Comparison, header clash:** "already exists" uses the header matching rule (§4.2: case and surrounding spaces ignored), checked against the sheet's own headers and the headers already inserted. If ` (2)` is also taken, ` (3)` is used, and so on. | Exact text only. |
+| F9 | **Annotated Comparison, skipped rows:** a row skipped as empty keeps its source cells as read (blank, or only spaces) and blank added columns. | — |
+| F10 | **Duplicates, Handling Applied** on a row of the side where the key does not repeat: `Excluded` when the key is excluded (EX-09 ruling 4); otherwise blank, because no handling is applied on that side (EX-09 leaves this open). | Show the other side's handling. |
+| F11 | **Duplicates, layout:** the Duplicate Review's columns and labels, every column in full (EX-09 ruling 2). When both sheets have a remaining column with the same header (Main's `Currency`), it appears twice, once per side, as on the Duplicate Review screen. | — |
+| F12 | **Source Row with several rows** (an aggregated Group in Exceptions, or a merged range in Data Issues): a text cell, the row numbers joined with `, ` as on screen. A single row is a number cell (EX-04). | One row per source row. |
+
+### 4.3 Cell values
+
+| # | Decision | If the owner decides otherwise |
+|---|---|---|
+| F13 | **Dates** are written as an Excel serial in the 1900 date system with a date number format, so they are real dates without any JavaScript `Date` (§11). The serial is worked out from the calendar date, so dates from a 1904 workbook are converted. A date with a time part keeps it and is formatted `dd/mm/yyyy hh:mm` (EX-05 leaves this open). | Drop the time. |
+| F14 | **Number formats:** a number keeps its source format; `General` is not written (Excel's default). Aggregated results have no number format (EX-05 leaves this open). | Give aggregated results the source column's format. |
+| F15 | **Column widths** are set from the longest value in each column, between 10 and 60 characters, so the workbook is readable when opened. | — |
+
+### 4.4 Changes after the owner's first test run (2026-10-12)
+
+The owner tested the app and asked for three changes. None changes an expected result.
+
+| # | Change | Why |
+|---|---|---|
+| F16 | **The drill-down opens on every run**, not only when a side is aggregated. This replaces Phase 4 decision E10, which the owner found looked unreliable: clicking a row opened the panel in one run and not in another, depending on whether a side was aggregated. A side that is not aggregated shows its single source row, as §9.2 says. Clicking any cell of a row opens it, including the pinned Key cell, and so does Enter on a selected row. The hint above the grid now always shows. A new e2e test clicks each kind of cell twice, closing the panel in between, in both browsers. | Owner request. SPEC §9.2 requires the drill-down when a side is aggregated and does not forbid it otherwise; AG-16 still passes. |
+| F17 | **The Exceptions section explains itself** (reworded after the second test run to be simpler). In bold: "Keys found only in the Reference sheet". Then: "These keys are in Reference.xlsx · Main but not in Comparison.xlsx · Main, so there was nothing to compare them with. That is why they are not in the Results grid." and "Source Row is the key's row number in the Reference sheet. The other columns show its Reference values for the compared columns." (with the run's own file and sheet names). When the Reference side is aggregated, the last line says Source Row lists the Reference rows that share the key and the values are combined (aggregated). | Owner request: the old one-line description, and the first rewrite, did not make clear what an exception is. |
+| F18 | **Results sheet colour coding** (owner ruling, 2026-10-12): the header cells of each compared column's `_Reference`, `_Comparison` and `_Match` columns share a pale colour (blue, green, lavender, teal, then again), and a medium border frames those three columns from the header to the last row. The Annotated Comparison sheet does the same for each compared column and its two inserted columns. Data cells keep only the light red and light amber highlights, so EX-06 and EX-07 hold as written. | Owner request. The owner chose header bands over tinting whole columns, which would have needed EX-06 and EX-07 amended. |
+
+### 4.5 Changes after the owner's second test run (2026-10-12)
+
+| # | Change | Why |
+|---|---|---|
+| F19 | **An example key under the Key Pairs table.** "Example key", the parts in order (`2 parts, joined with \|: Trade ID \| Book`), then the displayed key of each side's first row with its row number (`T1001\|FX-LDN`, Comparison row 2). It follows the Key Pairs as they are added, removed or reordered: a third Key Pair shows `T1001\|FX-LDN\|Barclays`. | Owner request: show what the composite key will look like. |
+| F20 | **The group count in the Aggregation section** (owner ruling: show it in both places). A side set to Aggregate by key shows `Comparison: 20 rows → 20 groups after aggregation` under its toggle. The live key check under Key Pairs keeps the same line, as SPEC §6.4 and the UI-10, UI-11, UI-19 and DU-09 expected results require. The live key check is now worked out once per change and shared by the three places that show part of it, so UI-19's 300 ms limit is unaffected. | Owner request: the message belongs next to the toggle that causes it. |
+| F21 | **Scrolling on the results screen.** A new run opens at the top of the page (before, it kept the setup screen's scroll position, so it opened part-way down). Choosing a results tab brings the tab bar to the top of the window with that tab's content below it; the tabs card is at least a window tall, so a short tab no longer makes the page jump. Back to setup opens the setup screen at the top. | Owner request: the page landed mid-way after Run and jumped when tabs were changed. |
+
+While building F21, a one-line React effect returned the result of `window.scrollTo`, which current Chromium returns as a Promise; React then failed on load in Chromium only. The full e2e run caught it before it reached the owner, and it was fixed (the effect now has a block body).
+
+---
+
+## 5. Open questions
+
+| # | Question | Where it matters |
+|---|---|---|
+| Q1 | **Bundle size** (Phase 4 Q1). The main bundle is unchanged at 540 kB gzipped, and Vite still warns above 500 kB. ExcelJS is now a separate chunk loaded on the first export. Splitting further (for example SheetJS, or the results screen) is possible if the first load matters; for a tool served from `localhost` it is under a second. Accept as is? | Build warning only. |
+| Q2 | **`npm audit`** (Phase 4 Q2) still reports 2 moderate issues, both the `uuid` advisory reached through ExcelJS 4.4.0 (the current release). The advisory is about `v3`, `v5` and `v6` when a caller passes its own buffer; ExcelJS calls only `v4()`, so Pramaan is not affected. `npm audit fix --force` would downgrade ExcelJS to 3.4.0, which would lose features the export needs, so it was not run. Accept, or add an npm `overrides` entry forcing a newer `uuid`? | Tooling. |
+
+---
+
+## 6. Handover
+
+- **README.md** covers what SPEC §11 asks: installing (including why SheetJS comes from its CDN tarball), running the app locally with the dev server and with a static server on `localhost` for the built app, running the unit and end-to-end tests, regenerating the test data, the supported browsers, and what changes in read-only folder mode (Safari).
+- **docs/manual-test-checklist.md** covers what automation can't, on Chrome on Windows, Chrome on macOS and Safari on macOS, with a quick check in Edge: the real folder chooser and permission prompts; in Chrome, exporting and saving setups to the folder and the download fallback when write access is denied; in Safari, choosing the folder, choosing it again after editing a file, and exports and setups arriving in Downloads; a setup saved on Windows loading on macOS and the other way round; and a check in Excel of the exported workbook.
+
+To try the app: `npm install`, `npm run build`, `npm run preview`, then open http://localhost:4173 in Chrome, Edge or Safari.
+
+---
+
+## 7. Phase 5 acceptance checklist
+
+- [x] **Scenarios EX-01 to EX-11 and IN-23 pass.** EX-01, EX-02, EX-03 and EX-11 in `export.spec.ts`; EX-04, EX-05, EX-06, EX-08 and EX-09 in `tests/export/export-scenarios.test.ts`; EX-07 in both (Node for all 141 runs, and `export-results.spec.ts` against the rendered grid in Chromium); EX-10 in `network.spec.ts` in both browsers; IN-23 in `export.spec.ts` (both browsers) and `network.spec.ts`. Section 2.
+- [x] **Node tests open each exported workbook with ExcelJS and check sheet names, columns, values, cell types and fills** (section 2.1).
+- [x] **End-to-end tests for exporting to the folder (Chromium) and as a download (WebKit, and Chromium with write access denied)** (section 2.2).
+- [x] **The README is complete (Section 11)** (section 6).
+- [x] **A manual checklist is written** for what automation can't cover (section 6). [x] *The product owner tested the app by hand on 2026-10-12 (Safari on macOS, and the exported workbook in Excel), and signed off Phase 5. Per-platform checklist results were not recorded in this report.*
+- [x] **Every test from every phase passes** (section 2.3).
+- [x] **The product owner has reviewed and signed off Phase 5** (2026-10-12).
