@@ -4,7 +4,7 @@
  */
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
-import { clickRun, combo, lastRun, loadFromDisk, loadSaved, pairLabel, runFailures, runToResults, shown } from './support/app';
+import { clickRun, combo, lastRun, loadFromDisk, loadSaved, pairLabel, readResultsGrid, runFailures, runToResults, shown, tableRecords } from './support/app';
 import { expectResults } from './support/expect-results';
 import { loadExpected } from '../engine/harness';
 
@@ -122,7 +122,7 @@ test('UI-17 a file edited after the folder scan: Run uses the new values', async
   const row = run.results.grid.find((gridRow) => gridRow.key === 'T1005|IR-NYC')!;
   expect(row.allMatch).toBe(true);
   expect(row.columns.find((column) => column.column === 'Notional')!.comparison).toMatchObject({ type: 'text', text: '3,000,500.00' });
-  await expect(page.locator('[data-testid=results-row][data-key="T1005|IR-NYC"] [data-testid=Notional_Comparison]')).toHaveText('3,000,500.00');
+  expect(tableRecords(await readResultsGrid(page)).find((record) => record.Key === 'T1005|IR-NYC')!.Notional_Comparison).toBe('3,000,500.00');
 });
 
 test('UI-18 a header renamed or a sheet deleted after setup: validation message, no run', async ({ page, folder }) => {

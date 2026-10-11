@@ -126,3 +126,89 @@ export async function saveSetupAs(page: Page, name: string, expectWhere: 'folder
     }, fileName),
   );
 }
+
+/** A table of the results screen as rendered: its column headers and, per row, each cell's text and background. */
+export interface ScreenTable {
+  headers: string[];
+  rows: { texts: string[]; backgrounds: string[] }[];
+}
+
+/**
+ * Reads an AG Grid table (by its test id) from the DOM: headers and cells in column order (`aria-colindex`), rows in
+ * row order (`row-index`), merging the pinned and the scrolling parts of each row. Every row of a short table is in
+ * the DOM (it grows to fit its rows) and every column is rendered.
+ */
+export async function readTable(page: Page, testId: string): Promise<ScreenTable> {
+  return page.getByTestId(testId).evaluate((root) => {
+    const colIndex = (el: Element) => Number(el.getAttribute('aria-colindex'));
+    const headerCells = [...root.querySelectorAll('.ag-header-row-column .ag-header-cell[aria-colindex]')].sort((a, b) => colIndex(a) - colIndex(b));
+    const headers = headerCells.map((cell) => cell.querySelector('.ag-header-cell-text')?.textContent ?? '');
+    const byRow = new Map<number, Element[]>();
+    for (const rowEl of root.querySelectorAll('.ag-row[row-index]')) {
+      const index = Number(rowEl.getAttribute('row-index'));
+      byRow.set(index, [...(byRow.get(index) ?? []), ...rowEl.querySelectorAll('.ag-cell[aria-colindex]')]);
+    }
+    const rows = [...byRow.entries()]
+      .sort(([a], [b]) => a - b)
+      .map(([, cells]) => {
+        const ordered = cells.sort((a, b) => colIndex(a) - colIndex(b));
+        return {
+          texts: ordered.map((cell) => cell.textContent ?? ''),
+          backgrounds: ordered.map((cell) => getComputedStyle(cell).backgroundColor),
+        };
+      });
+    return { headers, rows };
+  });
+}
+
+/** Waits until a table shows `count` rows, then reads it. */
+export async function readTableWithRows(page: Page, testId: string, count: number): Promise<ScreenTable> {
+  await expect.poll(async () => (await readTable(page, testId)).rows.length, { message: `${testId} rows` }).toBe(count);
+  return readTable(page, testId);
+}
+
+/** The rows of a table as records keyed by column header. */
+export function tableRecords(table: ScreenTable): Record<string, string>[] {
+  return table.rows.map((row) => Object.fromEntries(table.headers.map((header, i) => [header, row.texts[i] ?? ''])));
+}
+
+/** The results grid as shown: waits until it shows as many rows as its row count says, then reads it. */
+export async function readResultsGrid(page: Page): Promise<ScreenTable> {
+  const count = page.getByTestId('grid-count');
+  await expect(count).toHaveText(/^Showing [\d,]+ of [\d,]+ rows?$/);
+  const shown = Number((await count.textContent())!.match(/^Showing ([\d,]+)/)![1]!.replace(/,/g, ''));
+  return readTableWithRows(page, 'results-grid', shown);
+}
+
+/** The Key column of the results grid as shown. */
+export async function gridKeys(page: Page): Promise<string[]> {
+  return tableRecords(await readResultsGrid(page)).map((row) => row.Key!);
+}
+
+/** Opens a section of the results screen by its tab. */
+export async function openResultsTab(page: Page, tab: 'Results grid' | 'Duplicates' | 'Exceptions' | 'Data issues'): Promise<void> {
+  await page.getByRole('tab', { name: new RegExp(`^${tab}`) }).click();
+}
+
+/** A value of the Summary panel, by its group and label. */
+export function summaryValue(page: Page, group: string, label: string): Locator {
+  return page
+    .getByTestId('summary-panel')
+    .locator(`[data-testid=summary-line][data-group="${group}"][data-label="${label}"]`)
+    .getByTestId('summary-value');
+}
+
+/**
+ * Loads a run's Setup file from disk (`test-data/setups/<run>.pramaan.json`, or the file at the test-data root, C16),
+ * clicks Run, clicks Proceed at the duplicate pop-up if one appears, and waits for the results screen.
+ */
+export async function runSetupToResults(page: Page, setupFile: string): Promise<{ setup: Setup; results: Results }> {
+  await loadFromDisk(page, setupFile);
+  await clickRun(page);
+  const proceed = page.getByRole('dialog').getByRole('button', { name: 'Proceed' });
+  const results = page.getByTestId('results-screen');
+  await expect(results.or(proceed)).toBeVisible();
+  if (await proceed.isVisible()) await proceed.click();
+  await expect(results).toBeVisible();
+  return lastRun(page);
+}

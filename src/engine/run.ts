@@ -10,15 +10,17 @@ import { duplicateCounts, type DuplicateCounts } from './duplicates';
 import { loadSide, prepare, type PreparedData, type SourceFile } from './prepare';
 import { buildResults, type Results } from './results';
 import type { Setup, ValidationFailure } from './types';
+import type { Sheet } from './workbook';
 import { validateSetup } from './validate';
 
 export type StartRunResult =
   | { ok: false; failures: ValidationFailure[] }
-  | { ok: true; prepared: PreparedData; duplicateCounts: DuplicateCounts };
+  | { ok: true; prepared: PreparedData; duplicateCounts: DuplicateCounts; sheets: { comparison: Sheet; reference: Sheet } };
 
 /**
  * Re-reads both files, validates the Setup against them and prepares each side. Validation failures stop the run and
  * are all returned together: the file and sheet checks first, then the pairing tables, aggregation and settings.
+ * A run that can go ahead also returns the sheets it read, for the Duplicate Review screen opened from the results.
  */
 export function startRun(setup: Setup, files: { comparison: SourceFile; reference: SourceFile }): StartRunResult {
   const comparison = loadSide('Comparison', files.comparison, setup.comparison.sheet);
@@ -31,8 +33,9 @@ export function startRun(setup: Setup, files: { comparison: SourceFile; referenc
     }),
   ];
   if (failures.length > 0 || !comparison.ok || !reference.ok) return { ok: false, failures };
-  const prepared = prepare(setup, { comparison: comparison.sheet, reference: reference.sheet });
-  return { ok: true, prepared, duplicateCounts: duplicateCounts(prepared) };
+  const sheets = { comparison: comparison.sheet, reference: reference.sheet };
+  const prepared = prepare(setup, sheets);
+  return { ok: true, prepared, duplicateCounts: duplicateCounts(prepared), sheets };
 }
 
 /** Completes a run after the user has confirmed any duplicates: duplicate handling, aggregation and comparison. */
