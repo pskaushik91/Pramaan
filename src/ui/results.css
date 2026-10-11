@@ -1,0 +1,14 @@
+/* The spec's highlight colours (SPEC §9.2): FALSE light red, Only in Comparison light amber. */
+.ag-cell.pramaan-false {
+  background-color: #ffc7ce;
+}
+.ag-cell.pramaan-only-in-comparison {
+  background-color: #ffeb9c;
+}
+/* Original values keep their spaces and line breaks. */
+.ag-cell.pramaan-value {
+  white-space: pre;
+}
+.ag-row.pramaan-drillable {
+  cursor: pointer;
+}

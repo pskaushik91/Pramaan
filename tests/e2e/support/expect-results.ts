@@ -3,8 +3,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect } from '@playwright/test';
 import type { Results, Setup } from '../../../src/engine';
-import type { ExpectedFile, RunExpectation } from '../../../scripts/test-data/expected-schema';
-import { expectedResultsShape, findRunExpectation, loadExpected, resultsShape, summaryShape, TEST_DATA } from '../../engine/harness';
+import type { ExpectedFile, RunExpectation, Summary } from '../../../scripts/test-data/expected-schema';
+import { expectedDisplay, expectedResultsShape, findRunExpectation, loadExpected, resultsShape, summaryShape, TEST_DATA } from '../../engine/harness';
 
 const expectedFiles: ExpectedFile[] = readdirSync(path.join(TEST_DATA, 'expected'))
   .filter((name) => name.endsWith('.json'))
@@ -45,4 +45,49 @@ export function expectedSetup(run: string): unknown {
 export function setupPath(run: string): string {
   const deep = path.join(TEST_DATA, 'setups', `${run}.pramaan.json`);
   return existsSync(deep) ? deep : path.join(TEST_DATA, `${run}.pramaan.json`);
+}
+
+/** The summary counts expected for a run (its own, or at the end of its `sameResultsAs` chain). */
+export function expectedSummary(run: string): Summary {
+  const { expectation } = expectationFor(run);
+  if (expectation.scope !== 'full' && expectation.scope !== 'summary') throw new Error(`run ${run} has no summary (${expectation.scope})`);
+  return expectation.summary;
+}
+
+/** The results grid expected for a run, as display text (convention C18), keyed by the grid's column headers. */
+export function expectedGridTexts(run: string): { headers: string[]; rows: Record<string, string>[] } {
+  const { expectation } = expectationFor(run);
+  if (expectation.scope !== 'full') throw new Error(`run ${run} has no expected grid (${expectation.scope})`);
+  const columns = expectation.grid[0]?.columns.map((column) => column.column) ?? Object.keys(expectation.summary.mismatchesByColumn);
+  const headers = ['Key', 'Key Status', 'Duplicate Note', 'All Match', ...columns.flatMap((c) => [`${c}_Reference`, `${c}_Comparison`, `${c}_Match`])];
+  const matchText = (match: boolean | null) => (match === null ? '' : match ? 'TRUE' : 'FALSE');
+  const rows = expectation.grid.map((row) => {
+    const texts: Record<string, string> = {
+      Key: row.key,
+      'Key Status': row.keyStatus,
+      'Duplicate Note': row.duplicateNote,
+      'All Match': row.allMatch === 'Only in Comparison' ? 'Only in Comparison' : row.allMatch ? 'TRUE' : 'FALSE',
+    };
+    for (const column of row.columns) {
+      texts[`${column.column}_Reference`] = column.reference === null ? '' : expectedDisplay(column.reference);
+      texts[`${column.column}_Comparison`] = expectedDisplay(column.comparison);
+      texts[`${column.column}_Match`] = matchText(column.match);
+    }
+    return texts;
+  });
+  return { headers, rows };
+}
+
+/**
+ * The runs of a scenario whose expected grid is known (RS-08): a `full` run, or a `sameResultsAs` run whose chain
+ * ends at a `full` expectation.
+ */
+export function runsWithExpectedGrid(id: string): string[] {
+  return loadExpected(id)
+    .runs.filter((run) => {
+      if (run.scope === 'full') return true;
+      if (run.scope !== 'sameResultsAs') return false;
+      return findRunExpectation(run.sameResultsAs, expectedFiles).scope === 'full';
+    })
+    .map((run) => run.run);
 }

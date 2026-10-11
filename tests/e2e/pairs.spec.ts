@@ -15,6 +15,7 @@ import {
   saveSetupAs,
   setAggregation,
   shown,
+  readResultsGrid,
 } from './support/app';
 import { expectedSetup, expectResults } from './support/expect-results';
 import { loadExpected } from '../engine/harness';
@@ -182,7 +183,7 @@ test('UI-07 add, remove and reorder pairs: key parts follow the Key Pairs order'
   expect(keys.some((key) => key.startsWith('T1'))).toBe(false);
   expect(run.results.grid.filter((row) => row.keyStatus === 'Only in Comparison').map((row) => row.key)).toEqual(['FX-LDN|T1011', 'IR-NYC|T1015']);
   expect(run.results.exceptions.map((row) => row.key)).toEqual(['IR-LDN|T1015', 'FX-LDN|T1021']);
-  await expect(page.getByTestId('results-grid').locator('th')).toHaveText([
+  expect((await readResultsGrid(page)).headers).toEqual([
     'Key', 'Key Status', 'Duplicate Note', 'All Match',
     'Rate_Reference', 'Rate_Comparison', 'Rate_Match',
     'Counterparty_Reference', 'Counterparty_Comparison', 'Counterparty_Match',
