@@ -1,0 +1,18 @@
+{
+  "id": "RS-03",
+  "kind": "results-screen",
+  "runs": [
+    {
+      "run": "RS-03",
+      "scope": "sameResultsAs",
+      "sameResultsAs": "Main"
+    }
+  ],
+  "references": ["IN-02"],
+  "assertions": [
+    {
+      "type": "behaviour",
+      "description": "Run RS-03 (the Main Setup); the expected Match and All Match values are those of the grid of run Main in expected/IN-02.json. Light red #FFC7CE background on exactly these 11 cells, each showing FALSE: T1005|IR-NYC Notional_Match and All Match; T1008|CR-LDN Trade Date_Match and All Match; T1010|EQ-HKG Counterparty_Match and All Match; T1012|FX-LDN Rate_Match and All Match; T1014|IR-NYC Notional_Match, Rate_Match and All Match. Light amber #FFEB9C background on the 4 cells showing the text Only in Comparison: the Key Status and All Match cells of T1011|FX-LDN and of T1015|IR-NYC. No cell showing TRUE is highlighted; no other cell of the 5 rows with All Match FALSE is highlighted (for example T1005|IR-NYC Notional_Reference and Notional_Comparison); no cell of the 13 rows with All Match TRUE is highlighted. Not asserted: whether the other cells of the two Only in Comparison rows are also tinted."
+    }
+  ]
+}

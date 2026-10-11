@@ -1,0 +1,107 @@
+{
+  "id": "IN-07",
+  "kind": "engine",
+  "runs": [
+    {
+      "run": "IN-07",
+      "scope": "full",
+      "prepared": {
+        "comparison": {
+          "sourceRows": 3,
+          "skippedEmptyRows": [],
+          "rows": [
+            {
+              "row": 2, "keyParts": ["00123"], "displayedKey": "00123", "status": "Found",
+              "values": {
+                "Trade Date": { "type": "text", "text": "03/04/2027" },
+                "Notional": { "type": "text", "text": "500000" }
+              }
+            },
+            {
+              "row": 3, "keyParts": ["00456"], "displayedKey": "00456", "status": "Found",
+              "values": {
+                "Trade Date": { "type": "text", "text": "15/04/2027" },
+                "Notional": { "type": "text", "text": "750000" }
+              }
+            },
+            {
+              "row": 4, "keyParts": ["00789"], "displayedKey": "00789", "status": "Found",
+              "values": {
+                "Trade Date": { "type": "text", "text": "30/04/2027" },
+                "Notional": { "type": "text", "text": "125000" }
+              }
+            }
+          ]
+        },
+        "reference": {
+          "sourceRows": 3,
+          "skippedEmptyRows": [],
+          "rows": [
+            {
+              "row": 2, "keyParts": ["00123"], "displayedKey": "00123", "status": "Found",
+              "values": {
+                "Trade Date": { "type": "date", "date": "2027-04-03", "display": "03/04/2027" },
+                "Notional": { "type": "number", "number": 500000, "display": "500000" }
+              }
+            },
+            {
+              "row": 3, "keyParts": ["00456"], "displayedKey": "00456", "status": "Found",
+              "values": {
+                "Trade Date": { "type": "date", "date": "2027-04-15", "display": "15/04/2027" },
+                "Notional": { "type": "number", "number": 750000, "display": "750000" }
+              }
+            },
+            {
+              "row": 4, "keyParts": ["00789"], "displayedKey": "00789", "status": "Found",
+              "values": {
+                "Trade Date": { "type": "date", "date": "2027-04-30", "display": "30/04/2027" },
+                "Notional": { "type": "number", "number": 125000, "display": "125000" }
+              }
+            }
+          ]
+        }
+      },
+      "dataIssues": [],
+      "duplicates": [],
+      "grid": [
+        {
+          "key": "00123", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Trade Date", "reference": { "type": "date", "date": "2027-04-03", "display": "03/04/2027" }, "comparison": { "type": "text", "text": "03/04/2027" }, "match": true },
+            { "column": "Notional", "reference": { "type": "number", "number": 500000, "display": "500000" }, "comparison": { "type": "text", "text": "500000" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [2], "reference": [2] }
+        },
+        {
+          "key": "00456", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Trade Date", "reference": { "type": "date", "date": "2027-04-15", "display": "15/04/2027" }, "comparison": { "type": "text", "text": "15/04/2027" }, "match": true },
+            { "column": "Notional", "reference": { "type": "number", "number": 750000, "display": "750000" }, "comparison": { "type": "text", "text": "750000" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [3], "reference": [3] }
+        },
+        {
+          "key": "00789", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Trade Date", "reference": { "type": "date", "date": "2027-04-30", "display": "30/04/2027" }, "comparison": { "type": "text", "text": "30/04/2027" }, "match": true },
+            { "column": "Notional", "reference": { "type": "number", "number": 125000, "display": "125000" }, "comparison": { "type": "text", "text": "125000" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [4], "reference": [4] }
+        }
+      ],
+      "exceptions": [],
+      "summary": {
+        "comparison": { "sourceRows": 3, "comparedRows": 3, "duplicateKeys": 0, "duplicateRows": 0 },
+        "reference": { "sourceRows": 3, "comparedRows": 3, "duplicateKeys": 0, "duplicateRows": 0 },
+        "found": 3,
+        "onlyInComparison": 0,
+        "onlyInReference": 0,
+        "duplicateExcludedKeys": 0,
+        "duplicateNotUsedRows": 0,
+        "mismatchesByColumn": { "Trade Date": 0, "Notional": 0 },
+        "allMatchFalse": 0,
+        "dataIssuesByType": {}
+      }
+    }
+  ]
+}

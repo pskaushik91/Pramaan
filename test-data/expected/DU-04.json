@@ -1,0 +1,142 @@
+{
+  "id": "DU-04",
+  "kind": "engine",
+  "runs": [
+    {
+      "run": "DU-04",
+      "scope": "full",
+      "prepared": {
+        "comparison": {
+          "sourceRows": 6,
+          "skippedEmptyRows": [],
+          "rows": [
+            {
+              "row": 2, "keyParts": ["T8401"], "displayedKey": "T8401", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 1000000, "display": "1000000" },
+                "Counterparty": { "type": "text", "text": "Barclays" }
+              }
+            },
+            {
+              "row": 3, "keyParts": ["T8402"], "displayedKey": "T8402", "status": "Duplicate (excluded)",
+              "values": {
+                "Notional": { "type": "number", "number": 2000000, "display": "2000000" },
+                "Counterparty": { "type": "text", "text": "HSBC" }
+              }
+            },
+            {
+              "row": 4, "keyParts": ["T8403"], "displayedKey": "T8403", "status": "Only in Comparison",
+              "values": {
+                "Notional": { "type": "number", "number": 500000, "display": "500000" },
+                "Counterparty": { "type": "text", "text": "UBS" }
+              }
+            },
+            {
+              "row": 5, "keyParts": ["T8402"], "displayedKey": "T8402", "status": "Duplicate (excluded)",
+              "values": {
+                "Notional": { "type": "number", "number": 2200000, "display": "2200000" },
+                "Counterparty": { "type": "text", "text": "HSBC" }
+              }
+            },
+            {
+              "row": 6, "keyParts": ["T8405"], "displayedKey": "T8405", "status": "Duplicate (excluded)",
+              "values": {
+                "Notional": { "type": "number", "number": 300000, "display": "300000" },
+                "Counterparty": { "type": "text", "text": "Citibank" }
+              }
+            },
+            {
+              "row": 7, "keyParts": ["T8405"], "displayedKey": "T8405", "status": "Duplicate (excluded)",
+              "values": {
+                "Notional": { "type": "number", "number": 350000, "display": "350000" },
+                "Counterparty": { "type": "text", "text": "Citibank" }
+              }
+            }
+          ]
+        },
+        "reference": {
+          "sourceRows": 3,
+          "skippedEmptyRows": [],
+          "rows": [
+            {
+              "row": 2, "keyParts": ["T8401"], "displayedKey": "T8401", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 1000000, "display": "1000000" },
+                "Counterparty": { "type": "text", "text": "Barclays" }
+              }
+            },
+            {
+              "row": 3, "keyParts": ["T8402"], "displayedKey": "T8402", "status": "Duplicate (excluded)",
+              "values": {
+                "Notional": { "type": "number", "number": 2000000, "display": "2000000" },
+                "Counterparty": { "type": "text", "text": "HSBC" }
+              }
+            },
+            {
+              "row": 4, "keyParts": ["T8404"], "displayedKey": "T8404", "status": "Only in Reference",
+              "values": {
+                "Notional": { "type": "number", "number": 750000, "display": "750000" },
+                "Counterparty": { "type": "text", "text": "Nomura" }
+              }
+            }
+          ]
+        }
+      },
+      "dataIssues": [],
+      "duplicates": [
+        {
+          "displayedKey": "T8402",
+          "repeatsOn": ["Comparison"],
+          "rows": { "comparison": [3, 5], "reference": [3] },
+          "handling": { "comparison": "Excluded" }
+        },
+        {
+          "displayedKey": "T8405",
+          "repeatsOn": ["Comparison"],
+          "rows": { "comparison": [6, 7], "reference": [] },
+          "handling": { "comparison": "Excluded" }
+        }
+      ],
+      "grid": [
+        {
+          "key": "T8401", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 1000000, "display": "1000000" }, "comparison": { "type": "number", "number": 1000000, "display": "1000000" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "Barclays" }, "comparison": { "type": "text", "text": "Barclays" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [2], "reference": [2] }
+        },
+        {
+          "key": "T8403", "keyStatus": "Only in Comparison", "duplicateNote": "", "allMatch": "Only in Comparison",
+          "columns": [
+            { "column": "Notional", "reference": null, "comparison": { "type": "number", "number": 500000, "display": "500000" }, "match": null },
+            { "column": "Counterparty", "reference": null, "comparison": { "type": "text", "text": "UBS" }, "match": null }
+          ],
+          "sourceRows": { "comparison": [4], "reference": [] }
+        }
+      ],
+      "exceptions": [
+        {
+          "key": "T8404",
+          "sourceRows": [4],
+          "values": [
+            { "column": "Notional", "reference": { "type": "number", "number": 750000, "display": "750000" } },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "Nomura" } }
+          ]
+        }
+      ],
+      "summary": {
+        "comparison": { "sourceRows": 6, "comparedRows": 2, "duplicateKeys": 2, "duplicateRows": 4 },
+        "reference": { "sourceRows": 3, "comparedRows": 2, "duplicateKeys": 0, "duplicateRows": 0 },
+        "found": 1,
+        "onlyInComparison": 1,
+        "onlyInReference": 1,
+        "duplicateExcludedKeys": 2,
+        "duplicateNotUsedRows": 0,
+        "mismatchesByColumn": { "Notional": 0, "Counterparty": 0 },
+        "allMatchFalse": 0,
+        "dataIssuesByType": {}
+      }
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "id": "RS-04",
+  "kind": "results-screen",
+  "runs": [
+    {
+      "run": "RS-04",
+      "scope": "sameResultsAs",
+      "sameResultsAs": "Main"
+    }
+  ],
+  "references": ["IN-02"],
+  "assertions": [
+    {
+      "type": "behaviour",
+      "description": "Run RS-04 (the Main Setup); every list below is derived from the grid of run Main in expected/IN-02.json and is checked as the exact set of Key values shown, in grid order. No filter: all 20 rows. Filter All Match = FALSE: T1005|IR-NYC, T1008|CR-LDN, T1010|EQ-HKG, T1012|FX-LDN, T1014|IR-NYC (5 rows). Filter Only in Comparison: T1011|FX-LDN, T1015|IR-NYC (2 rows). Filter mismatches in one compare column: Notional gives T1005|IR-NYC, T1014|IR-NYC; Trade Date gives T1008|CR-LDN; Counterparty gives T1010|EQ-HKG; Rate gives T1012|FX-LDN, T1014|IR-NYC. Key search T101: T1010|EQ-HKG, T1011|FX-LDN, T1012|FX-LDN, T1013|IR-LDN, T1014|IR-NYC, T1015|IR-NYC, T1016|CR-LDN, T1017|CR-LDN, T1018|EQ-HKG, T1019|EQ-HKG (10 rows). Key search T1021 (a key that is only in Reference): no rows. Clearing each filter or the search shows all 20 rows again. The search texts use the keys' own case and match the start of the key, so the result does not depend on case sensitivity or on whether the search matches anywhere in the key. Not asserted: combining several filters."
+    }
+  ]
+}

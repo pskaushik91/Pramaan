@@ -1,0 +1,116 @@
+{
+  "id": "ST-02",
+  "kind": "engine",
+  "runs": [
+    {
+      "run": "ST-02",
+      "scope": "full",
+      "prepared": {
+        "comparison": {
+          "sourceRows": 2,
+          "skippedEmptyRows": [],
+          "rows": [
+            {
+              "row": 2, "keyParts": ["S0201"], "displayedKey": "S0201", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 1000000, "display": "1000000" },
+                "Counterparty": { "type": "text", "text": "Barclays" }
+              }
+            },
+            {
+              "row": 3, "keyParts": ["S0203"], "displayedKey": "S0203", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 500000, "display": "500000" },
+                "Counterparty": { "type": "text", "text": "UBS" }
+              }
+            }
+          ]
+        },
+        "reference": {
+          "sourceRows": 4,
+          "skippedEmptyRows": [],
+          "rows": [
+            {
+              "row": 2, "keyParts": ["S0201"], "displayedKey": "S0201", "status": "Found",
+              "values": {
+                "Notional Amt": { "type": "number", "number": 1000000, "display": "1000000" },
+                "Counterparty": { "type": "text", "text": "Barclays" }
+              }
+            },
+            {
+              "row": 3, "keyParts": ["S0202"], "displayedKey": "S0202", "status": "Only in Reference",
+              "values": {
+                "Notional Amt": { "type": "number", "number": 2000000, "display": "2000000" },
+                "Counterparty": { "type": "text", "text": "HSBC" }
+              }
+            },
+            {
+              "row": 4, "keyParts": ["S0203"], "displayedKey": "S0203", "status": "Found",
+              "values": {
+                "Notional Amt": { "type": "number", "number": 500000, "display": "500000" },
+                "Counterparty": { "type": "text", "text": "UBS" }
+              }
+            },
+            {
+              "row": 5, "keyParts": ["S0204"], "displayedKey": "S0204", "status": "Only in Reference",
+              "values": {
+                "Notional Amt": { "type": "number", "number": 750000, "display": "750000" },
+                "Counterparty": { "type": "text", "text": "Nomura" }
+              }
+            }
+          ]
+        }
+      },
+      "dataIssues": [],
+      "duplicates": [],
+      "grid": [
+        {
+          "key": "S0201", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 1000000, "display": "1000000" }, "comparison": { "type": "number", "number": 1000000, "display": "1000000" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "Barclays" }, "comparison": { "type": "text", "text": "Barclays" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [2], "reference": [2] }
+        },
+        {
+          "key": "S0203", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 500000, "display": "500000" }, "comparison": { "type": "number", "number": 500000, "display": "500000" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "UBS" }, "comparison": { "type": "text", "text": "UBS" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [3], "reference": [4] }
+        }
+      ],
+      "exceptions": [
+        {
+          "key": "S0202",
+          "sourceRows": [3],
+          "values": [
+            { "column": "Notional", "reference": { "type": "number", "number": 2000000, "display": "2000000" } },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "HSBC" } }
+          ]
+        },
+        {
+          "key": "S0204",
+          "sourceRows": [5],
+          "values": [
+            { "column": "Notional", "reference": { "type": "number", "number": 750000, "display": "750000" } },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "Nomura" } }
+          ]
+        }
+      ],
+      "summary": {
+        "comparison": { "sourceRows": 2, "comparedRows": 2, "duplicateKeys": 0, "duplicateRows": 0 },
+        "reference": { "sourceRows": 4, "comparedRows": 4, "duplicateKeys": 0, "duplicateRows": 0 },
+        "found": 2,
+        "onlyInComparison": 0,
+        "onlyInReference": 2,
+        "duplicateExcludedKeys": 0,
+        "duplicateNotUsedRows": 0,
+        "mismatchesByColumn": { "Notional": 0, "Counterparty": 0 },
+        "allMatchFalse": 0,
+        "dataIssuesByType": {}
+      }
+    }
+  ]
+}

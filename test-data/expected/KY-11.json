@@ -1,0 +1,123 @@
+{
+  "id": "KY-11",
+  "kind": "engine",
+  "runs": [
+    {
+      "run": "KY-11",
+      "scope": "full",
+      "prepared": {
+        "comparison": {
+          "sourceRows": 3,
+          "skippedEmptyRows": [],
+          "rows": [
+            {
+              "row": 2, "keyParts": ["1234567890123450", "12300000000"], "displayedKey": "1234567890123450|1.23E+10", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 1000000, "display": "1000000" },
+                "Counterparty": { "type": "text", "text": "Barclays" }
+              }
+            },
+            {
+              "row": 3, "keyParts": ["1234567890123460", "45600000000"], "displayedKey": "1234567890123460|45600000000", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 2000000, "display": "2000000" },
+                "Counterparty": { "type": "text", "text": "HSBC" }
+              }
+            },
+            {
+              "row": 4, "keyParts": ["1234567890123470", "78900000000"], "displayedKey": "1234567890123470|78900000000", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 500000, "display": "500000" },
+                "Counterparty": { "type": "text", "text": "UBS" }
+              }
+            }
+          ]
+        },
+        "reference": {
+          "sourceRows": 3,
+          "skippedEmptyRows": [],
+          "rows": [
+            {
+              "row": 2, "keyParts": ["1234567890123450", "12300000000"], "displayedKey": "1234567890123450|12300000000", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 1000000, "display": "1000000" },
+                "Counterparty": { "type": "text", "text": "Barclays" }
+              }
+            },
+            {
+              "row": 3, "keyParts": ["1234567890123460", "45600000000"], "displayedKey": "1234567890123460|45600000000", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 2000000, "display": "2000000" },
+                "Counterparty": { "type": "text", "text": "HSBC" }
+              }
+            },
+            {
+              "row": 4, "keyParts": ["1234567890123470", "78900000000"], "displayedKey": "1234567890123470|78900000000", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 500000, "display": "500000" },
+                "Counterparty": { "type": "text", "text": "UBS" }
+              }
+            }
+          ]
+        }
+      },
+      "dataIssues": [
+        { "side": "Comparison", "rows": [2, 3], "column": "Trade ID", "value": { "type": "number", "number": 1234567890123450, "display": "1234567890123450" }, "type": "Long numeric ID" },
+        { "side": "Comparison", "rows": [2], "column": "Leg ID", "value": { "type": "number", "number": 12300000000, "display": "1.23E+10" }, "type": "Long numeric ID" }
+      ],
+      "duplicates": [],
+      "grid": [
+        {
+          "key": "1234567890123450|1.23E+10", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 1000000, "display": "1000000" }, "comparison": { "type": "number", "number": 1000000, "display": "1000000" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "Barclays" }, "comparison": { "type": "text", "text": "Barclays" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [2], "reference": [2] }
+        },
+        {
+          "key": "1234567890123460|45600000000", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 2000000, "display": "2000000" }, "comparison": { "type": "number", "number": 2000000, "display": "2000000" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "HSBC" }, "comparison": { "type": "text", "text": "HSBC" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [3], "reference": [3] }
+        },
+        {
+          "key": "1234567890123470|78900000000", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 500000, "display": "500000" }, "comparison": { "type": "number", "number": 500000, "display": "500000" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "UBS" }, "comparison": { "type": "text", "text": "UBS" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [4], "reference": [4] }
+        }
+      ],
+      "exceptions": [],
+      "summary": {
+        "comparison": { "sourceRows": 3, "comparedRows": 3, "duplicateKeys": 0, "duplicateRows": 0 },
+        "reference": { "sourceRows": 3, "comparedRows": 3, "duplicateKeys": 0, "duplicateRows": 0 },
+        "found": 3,
+        "onlyInComparison": 0,
+        "onlyInReference": 0,
+        "duplicateExcludedKeys": 0,
+        "duplicateNotUsedRows": 0,
+        "mismatchesByColumn": { "Notional": 0, "Counterparty": 0 },
+        "allMatchFalse": 0,
+        "dataIssuesByType": { "Long numeric ID": 2 }
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "type": "liveKeyCheck",
+      "run": "KY-11",
+      "lines": [
+        "⚠ Trade ID holds numbers longer than 15 digits. Excel may already have changed their last digits."
+      ]
+    },
+    {
+      "type": "behaviour",
+      "description": "With the Setup of run KY-11 selected, the live key check also shows a ⚠ warning naming the Leg ID column, because Comparison Leg ID row 2 holds a number in scientific notation (12300000000, shown 1.23E+10); SPEC gives no wording for this warning, so the test checks only that a ⚠ line names Leg ID. The key itself is unique on both sides (3 rows each). The Reference IDs are text, so they add no warning. The listed liveKeyCheck lines must appear; they are not an exhaustive list."
+    }
+  ]
+}

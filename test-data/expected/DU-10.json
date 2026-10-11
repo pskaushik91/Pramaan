@@ -1,0 +1,33 @@
+{
+  "id": "DU-10",
+  "kind": "ui",
+  "runs": [
+    {
+      "run": "DU-10",
+      "scope": "summary",
+      "summary": {
+        "comparison": { "sourceRows": 7, "comparedRows": 4, "duplicateKeys": 3, "duplicateRows": 6 },
+        "reference": { "sourceRows": 8, "comparedRows": 4, "duplicateKeys": 2, "duplicateRows": 4 },
+        "found": 4,
+        "onlyInComparison": 0,
+        "onlyInReference": 0,
+        "duplicateExcludedKeys": 2,
+        "duplicateNotUsedRows": 3,
+        "mismatchesByColumn": { "Notional": 0, "Counterparty": 0 },
+        "allMatchFalse": 0,
+        "dataIssuesByType": {}
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "type": "duplicatePopup",
+      "run": "DU-10",
+      "text": "There are 5 duplicate keys (Comparison: 3, Reference: 2). Do you want to proceed?"
+    },
+    {
+      "type": "behaviour",
+      "description": "Load the Setup of run DU-10 (sheet DU-10, Comparison duplicate handling First occurrence, Reference Exclude) and click Run. Validation passes and the pop-up shows exactly the text above with two buttons, [Proceed] and [Cancel], and nothing else. Cancel: the pop-up closes, the setup screen is shown with the Setup unchanged, and no results are produced (no results screen, nothing exported). Click Run again and choose Proceed: the comparison runs with each side's handling. Comparison First occurrence uses rows 3 (T9002), 5 (T9003) and 7 (T9004), so those keys are Found with Duplicate Note Comparison: first of 2 rows used and every Match TRUE, and rows 4, 6 and 8 are Duplicate (not used); Reference Exclude excludes T9005 (Reference rows 6, 7) and T9006 (rows 8, 9), which appear only in the Duplicates section with handling Excluded. With control T9001 the results match the summary of run DU-10: 4 keys Found, 2 keys Duplicate (excluded), 3 rows Duplicate (not used)."
+    }
+  ]
+}

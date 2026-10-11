@@ -1,0 +1,28 @@
+{
+  "id": "IN-08",
+  "kind": "ui",
+  "runs": [
+    {
+      "run": "IN-08",
+      "scope": "sameResultsAs",
+      "sameResultsAs": "Main"
+    }
+  ],
+  "references": ["IN-02"],
+  "assertions": [
+    {
+      "type": "folderListing",
+      "listed": ["Comparison.xlsx", "Reference.xlsx"],
+      "notListed": [],
+      "unreadable": ["Protected.xlsx"]
+    },
+    {
+      "type": "message",
+      "text": "Can't read this file"
+    },
+    {
+      "type": "behaviour",
+      "description": "In live folder mode and in read-only folder mode, Protected.xlsx (password-protected) appears in the folder list marked Can't read this file and cannot be chosen in the Comparison file or Reference file dropdown. Comparison.xlsx and Reference.xlsx are listed and selectable. Run IN-08 (the Main Setup) gives the same results as run Main."
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "id": "AG-15",
+  "kind": "engine",
+  "runs": [
+    {
+      "run": "AG-15",
+      "scope": "full",
+      "prepared": {
+        "comparison": {
+          "sourceRows": 4,
+          "skippedEmptyRows": [],
+          "rows": [
+            { "row": 2, "keyParts": ["T1501"], "displayedKey": "T1501", "status": "Found", "values": { "Notional": { "type": "number", "number": 1000000, "display": "1000000" } } },
+            { "row": 3, "keyParts": ["T1502"], "displayedKey": "T1502", "status": "Found", "values": { "Notional": { "type": "number", "number": 250000, "display": "250000" } } },
+            { "row": 4, "keyParts": ["T1502"], "displayedKey": "T1502", "status": "Found", "values": { "Notional": { "type": "number", "number": 250000, "display": "250000" } } },
+            { "row": 5, "keyParts": ["T1502"], "displayedKey": "T1502", "status": "Found", "values": { "Notional": { "type": "number", "number": 250000, "display": "250000" } } }
+          ],
+          "groups": [
+            { "displayedKey": "T1501", "rows": [2], "values": { "Notional": { "type": "number", "number": 1000000, "display": "1000000" } } },
+            { "displayedKey": "T1502", "rows": [3, 4, 5], "values": { "Notional": { "type": "number", "number": 750000, "display": "750000" } } }
+          ]
+        },
+        "reference": {
+          "sourceRows": 2,
+          "skippedEmptyRows": [],
+          "rows": [
+            { "row": 2, "keyParts": ["T1501"], "displayedKey": "T1501", "status": "Found", "values": { "Notional": { "type": "number", "number": 1000000, "display": "1000000" } } },
+            { "row": 3, "keyParts": ["T1502"], "displayedKey": "T1502", "status": "Found", "values": { "Notional": { "type": "number", "number": 750000, "display": "750000" } } }
+          ]
+        }
+      },
+      "dataIssues": [
+        { "side": "Comparison", "rows": [3, 4, 5], "column": "Notional", "value": { "type": "number", "number": 250000, "display": "250000" }, "type": "Merged cell in compare column" }
+      ],
+      "duplicates": [],
+      "grid": [
+        {
+          "key": "T1501", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 1000000, "display": "1000000" }, "comparison": { "type": "number", "number": 1000000, "display": "1000000" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [2], "reference": [2] }
+        },
+        {
+          "key": "T1502", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 750000, "display": "750000" }, "comparison": { "type": "number", "number": 750000, "display": "750000" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [3, 4, 5], "reference": [3] }
+        }
+      ],
+      "exceptions": [],
+      "summary": {
+        "comparison": { "sourceRows": 4, "comparedRows": 2, "duplicateKeys": 0, "duplicateRows": 0 },
+        "reference": { "sourceRows": 2, "comparedRows": 2, "duplicateKeys": 0, "duplicateRows": 0 },
+        "found": 2,
+        "onlyInComparison": 0,
+        "onlyInReference": 0,
+        "duplicateExcludedKeys": 0,
+        "duplicateNotUsedRows": 0,
+        "mismatchesByColumn": { "Notional": 0 },
+        "allMatchFalse": 0,
+        "dataIssuesByType": { "Merged cell in compare column": 1 }
+      }
+    }
+  ]
+}

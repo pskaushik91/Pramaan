@@ -1,0 +1,113 @@
+{
+  "id": "KY-02",
+  "kind": "engine",
+  "runs": [
+    {
+      "run": "KY-02",
+      "scope": "full",
+      "prepared": {
+        "comparison": {
+          "sourceRows": 4,
+          "skippedEmptyRows": [],
+          "rows": [
+            {
+              "row": 2, "keyParts": ["000A7"], "displayedKey": "A7", "status": "Duplicate (excluded)",
+              "values": {
+                "Notional": { "type": "number", "number": 1000000, "display": "1000000" },
+                "Counterparty": { "type": "text", "text": "Barclays" }
+              }
+            },
+            {
+              "row": 3, "keyParts": ["000A7"], "displayedKey": "0A7", "status": "Duplicate (excluded)",
+              "values": {
+                "Notional": { "type": "number", "number": 1500000, "display": "1500000" },
+                "Counterparty": { "type": "text", "text": "HSBC" }
+              }
+            },
+            {
+              "row": 4, "keyParts": ["B1234"], "displayedKey": "B1234", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 2000000, "display": "2000000" },
+                "Counterparty": { "type": "text", "text": "UBS" }
+              }
+            },
+            {
+              "row": 5, "keyParts": ["C5678"], "displayedKey": "C5678", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 750000, "display": "750000" },
+                "Counterparty": { "type": "text", "text": "Nomura" }
+              }
+            }
+          ]
+        },
+        "reference": {
+          "sourceRows": 3,
+          "skippedEmptyRows": [],
+          "rows": [
+            {
+              "row": 2, "keyParts": ["000A7"], "displayedKey": "000A7", "status": "Duplicate (excluded)",
+              "values": {
+                "Notional": { "type": "number", "number": 1000000, "display": "1000000" },
+                "Counterparty": { "type": "text", "text": "Barclays" }
+              }
+            },
+            {
+              "row": 3, "keyParts": ["B1234"], "displayedKey": "B1234", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 2000000, "display": "2000000" },
+                "Counterparty": { "type": "text", "text": "UBS" }
+              }
+            },
+            {
+              "row": 4, "keyParts": ["C5678"], "displayedKey": "C5678", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 750000, "display": "750000" },
+                "Counterparty": { "type": "text", "text": "Nomura" }
+              }
+            }
+          ]
+        }
+      },
+      "dataIssues": [],
+      "duplicates": [
+        {
+          "displayedKey": "A7",
+          "repeatsOn": ["Comparison"],
+          "rows": { "comparison": [2, 3], "reference": [2] },
+          "handling": { "comparison": "Excluded" }
+        }
+      ],
+      "grid": [
+        {
+          "key": "B1234", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 2000000, "display": "2000000" }, "comparison": { "type": "number", "number": 2000000, "display": "2000000" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "UBS" }, "comparison": { "type": "text", "text": "UBS" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [4], "reference": [3] }
+        },
+        {
+          "key": "C5678", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 750000, "display": "750000" }, "comparison": { "type": "number", "number": 750000, "display": "750000" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "Nomura" }, "comparison": { "type": "text", "text": "Nomura" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [5], "reference": [4] }
+        }
+      ],
+      "exceptions": [],
+      "summary": {
+        "comparison": { "sourceRows": 4, "comparedRows": 2, "duplicateKeys": 1, "duplicateRows": 2 },
+        "reference": { "sourceRows": 3, "comparedRows": 2, "duplicateKeys": 0, "duplicateRows": 0 },
+        "found": 2,
+        "onlyInComparison": 0,
+        "onlyInReference": 0,
+        "duplicateExcludedKeys": 1,
+        "duplicateNotUsedRows": 0,
+        "mismatchesByColumn": { "Notional": 0, "Counterparty": 0 },
+        "allMatchFalse": 0,
+        "dataIssuesByType": {}
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "id": "UI-25",
+  "kind": "ui",
+  "runs": [
+    {
+      "run": "UI-25 Soci\u00e9t\u00e9",
+      "scope": "summary",
+      "summary": {
+        "comparison": { "sourceRows": 3, "comparedRows": 3, "duplicateKeys": 0, "duplicateRows": 0 },
+        "reference": { "sourceRows": 3, "comparedRows": 3, "duplicateKeys": 0, "duplicateRows": 0 },
+        "found": 3,
+        "onlyInComparison": 0,
+        "onlyInReference": 0,
+        "duplicateExcludedKeys": 0,
+        "duplicateNotUsedRows": 0,
+        "mismatchesByColumn": { "Counterparty": 0, "Notional": 0 },
+        "allMatchFalse": 0,
+        "dataIssuesByType": {}
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "type": "folderListing",
+      "listed": ["Soci\u00e9t\u00e9.xlsx"],
+      "notListed": [],
+      "unreadable": [],
+      "savedSetups": ["UI-25 Soci\u00e9t\u00e9.pramaan.json"]
+    },
+    {
+      "type": "workbookSheets",
+      "file": "Soci\u00e9t\u00e9.xlsx",
+      "sheets": ["Op\u00e9rations", "R\u00e9f\u00e9rence"]
+    },
+    {
+      "type": "behaviour",
+      "description": "Choose test-data/ (both folder modes). On disk the file name Soci\u00e9t\u00e9.xlsx and its sheet names Op\u00e9rations and R\u00e9f\u00e9rence are NFC (U+00E9); the Setup UI-25 Soci\u00e9t\u00e9.pramaan.json names the file and both sheets in NFD (e followed by U+0301), as a Setup saved on macOS can. Load it: the Comparison file is Soci\u00e9t\u00e9.xlsx with sheet Op\u00e9rations and the Reference file is Soci\u00e9t\u00e9.xlsx with sheet R\u00e9f\u00e9rence (both matched after NFC normalisation and selected in the dropdowns), the Key Pair Trade ID and the Compare Pairs Counterparty and Notional are restored, and no message about anything not restored is shown. Run gives the summary above: 3 keys Found (U2501, U2502, U2503), every Match TRUE."
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "id": "BL-05",
+  "kind": "engine",
+  "runs": [
+    {
+      "run": "BL-05",
+      "scope": "full",
+      "prepared": {
+        "comparison": {
+          "sourceRows": 2,
+          "skippedEmptyRows": [],
+          "rows": [
+            { "row": 2, "keyParts": ["B0501"], "displayedKey": "B0501", "status": "Found", "values": { "Notional": { "type": "error", "error": "#N/A" } } },
+            { "row": 3, "keyParts": ["B0502"], "displayedKey": "B0502", "status": "Found", "values": { "Notional": { "type": "number", "number": 750000, "display": "750000" } } }
+          ]
+        },
+        "reference": {
+          "sourceRows": 2,
+          "skippedEmptyRows": [],
+          "rows": [
+            { "row": 2, "keyParts": ["B0501"], "displayedKey": "B0501", "status": "Found", "values": { "Notional": { "type": "error", "error": "#N/A" } } },
+            { "row": 3, "keyParts": ["B0502"], "displayedKey": "B0502", "status": "Found", "values": { "Notional": { "type": "number", "number": 750000, "display": "750000" } } }
+          ]
+        }
+      },
+      "dataIssues": [
+        { "side": "Comparison", "rows": [2], "column": "Notional", "value": { "type": "error", "error": "#N/A" }, "type": "Excel error value" },
+        { "side": "Reference", "rows": [2], "column": "Notional", "value": { "type": "error", "error": "#N/A" }, "type": "Excel error value" }
+      ],
+      "duplicates": [],
+      "grid": [
+        {
+          "key": "B0501", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "error", "error": "#N/A" }, "comparison": { "type": "error", "error": "#N/A" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [2], "reference": [2] }
+        },
+        {
+          "key": "B0502", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 750000, "display": "750000" }, "comparison": { "type": "number", "number": 750000, "display": "750000" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [3], "reference": [3] }
+        }
+      ],
+      "exceptions": [],
+      "summary": {
+        "comparison": { "sourceRows": 2, "comparedRows": 2, "duplicateKeys": 0, "duplicateRows": 0 },
+        "reference": { "sourceRows": 2, "comparedRows": 2, "duplicateKeys": 0, "duplicateRows": 0 },
+        "found": 2,
+        "onlyInComparison": 0,
+        "onlyInReference": 0,
+        "duplicateExcludedKeys": 0,
+        "duplicateNotUsedRows": 0,
+        "mismatchesByColumn": { "Notional": 0 },
+        "allMatchFalse": 0,
+        "dataIssuesByType": { "Excel error value": 2 }
+      }
+    }
+  ]
+}

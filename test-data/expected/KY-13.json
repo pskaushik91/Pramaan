@@ -1,0 +1,128 @@
+{
+  "id": "KY-13",
+  "kind": "engine",
+  "runs": [
+    {
+      "run": "KY-13",
+      "scope": "full",
+      "prepared": {
+        "comparison": {
+          "sourceRows": 4,
+          "skippedEmptyRows": [],
+          "rows": [
+            {
+              "row": 2, "keyParts": ["00024"], "displayedKey": "24", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 1000000, "display": "1000000" },
+                "Counterparty": { "type": "text", "text": "Barclays" }
+              }
+            },
+            {
+              "row": 3, "keyParts": ["12345"], "displayedKey": "12345", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 2000000, "display": "2000000" },
+                "Counterparty": { "type": "text", "text": "HSBC" }
+              }
+            },
+            {
+              "row": 4, "keyParts": ["00007"], "displayedKey": "7", "status": "Duplicate (excluded)",
+              "values": {
+                "Notional": { "type": "number", "number": 500000, "display": "500000" },
+                "Counterparty": { "type": "text", "text": "UBS" }
+              }
+            },
+            {
+              "row": 5, "keyParts": ["00007"], "displayedKey": "007", "status": "Duplicate (excluded)",
+              "values": {
+                "Notional": { "type": "number", "number": 750000, "display": "750000" },
+                "Counterparty": { "type": "text", "text": "Nomura" }
+              }
+            }
+          ]
+        },
+        "reference": {
+          "sourceRows": 3,
+          "skippedEmptyRows": [],
+          "rows": [
+            {
+              "row": 2, "keyParts": ["00024"], "displayedKey": "00024", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 1000000, "display": "1000000" },
+                "Counterparty": { "type": "text", "text": "Barclays" }
+              }
+            },
+            {
+              "row": 3, "keyParts": ["12345"], "displayedKey": "12345", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 2000000, "display": "2000000" },
+                "Counterparty": { "type": "text", "text": "HSBC" }
+              }
+            },
+            {
+              "row": 4, "keyParts": ["00815"], "displayedKey": "0815", "status": "Only in Reference",
+              "values": {
+                "Notional": { "type": "number", "number": 300000, "display": "300000" },
+                "Counterparty": { "type": "text", "text": "Citibank" }
+              }
+            }
+          ]
+        }
+      },
+      "dataIssues": [],
+      "duplicates": [
+        {
+          "displayedKey": "7",
+          "repeatsOn": ["Comparison"],
+          "rows": { "comparison": [4, 5], "reference": [] },
+          "handling": { "comparison": "Excluded" }
+        }
+      ],
+      "grid": [
+        {
+          "key": "24", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 1000000, "display": "1000000" }, "comparison": { "type": "number", "number": 1000000, "display": "1000000" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "Barclays" }, "comparison": { "type": "text", "text": "Barclays" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [2], "reference": [2] }
+        },
+        {
+          "key": "12345", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 2000000, "display": "2000000" }, "comparison": { "type": "number", "number": 2000000, "display": "2000000" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "HSBC" }, "comparison": { "type": "text", "text": "HSBC" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [3], "reference": [3] }
+        }
+      ],
+      "exceptions": [
+        {
+          "key": "0815",
+          "sourceRows": [4],
+          "values": [
+            { "column": "Notional", "reference": { "type": "number", "number": 300000, "display": "300000" } },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "Citibank" } }
+          ]
+        }
+      ],
+      "summary": {
+        "comparison": { "sourceRows": 4, "comparedRows": 2, "duplicateKeys": 1, "duplicateRows": 2 },
+        "reference": { "sourceRows": 3, "comparedRows": 3, "duplicateKeys": 0, "duplicateRows": 0 },
+        "found": 2,
+        "onlyInComparison": 0,
+        "onlyInReference": 1,
+        "duplicateExcludedKeys": 1,
+        "duplicateNotUsedRows": 0,
+        "mismatchesByColumn": { "Notional": 0, "Counterparty": 0 },
+        "allMatchFalse": 0,
+        "dataIssuesByType": {}
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "type": "behaviour",
+      "description": "Run KY-13: wherever a key is shown it is the displayed key, never the padded composite key. Results grid Key column: 24 (not 00024) and 12345. Duplicates section and the Duplicate Review list: 7 (not 00007), repeating on Comparison with 2 rows (Reference 0 rows); the Duplicate Review stacks Comparison rows 4 and 5, whose own Trade ID values show as 7 and 007. Exceptions section: 0815 (not 00815). From Phase 5 the export shows the same keys in the Results and Exceptions sheets (24, 12345; 0815); the Duplicates sheet lists one line per row with that row's own displayed key in its Key column (Comparison row 4: 7, Comparison row 5: 007), per SPEC §6.2 \"use the displayed key of the row being shown\"; and the Annotated Comparison Key column shows each row's own displayed key (24, 12345, 7, 007)."
+    }
+  ]
+}

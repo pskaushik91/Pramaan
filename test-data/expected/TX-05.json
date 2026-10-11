@@ -1,0 +1,68 @@
+{
+  "id": "TX-05",
+  "kind": "engine",
+  "runs": [
+    {
+      "run": "TX-05",
+      "scope": "full",
+      "prepared": {
+        "comparison": {
+          "sourceRows": 3,
+          "skippedEmptyRows": [],
+          "rows": [
+            { "row": 2, "keyParts": ["X0501"], "displayedKey": "X0501", "status": "Found", "values": { "Confirmed": { "type": "boolean", "boolean": true } } },
+            { "row": 3, "keyParts": ["X0502"], "displayedKey": "X0502", "status": "Found", "values": { "Confirmed": { "type": "text", "text": "false" } } },
+            { "row": 4, "keyParts": ["X0503"], "displayedKey": "X0503", "status": "Found", "values": { "Confirmed": { "type": "boolean", "boolean": true } } }
+          ]
+        },
+        "reference": {
+          "sourceRows": 3,
+          "skippedEmptyRows": [],
+          "rows": [
+            { "row": 2, "keyParts": ["X0501"], "displayedKey": "X0501", "status": "Found", "values": { "Confirmed": { "type": "text", "text": "true" } } },
+            { "row": 3, "keyParts": ["X0502"], "displayedKey": "X0502", "status": "Found", "values": { "Confirmed": { "type": "boolean", "boolean": false } } },
+            { "row": 4, "keyParts": ["X0503"], "displayedKey": "X0503", "status": "Found", "values": { "Confirmed": { "type": "boolean", "boolean": true } } }
+          ]
+        }
+      },
+      "dataIssues": [],
+      "duplicates": [],
+      "grid": [
+        {
+          "key": "X0501", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Confirmed", "reference": { "type": "text", "text": "true" }, "comparison": { "type": "boolean", "boolean": true }, "match": true }
+          ],
+          "sourceRows": { "comparison": [2], "reference": [2] }
+        },
+        {
+          "key": "X0502", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Confirmed", "reference": { "type": "boolean", "boolean": false }, "comparison": { "type": "text", "text": "false" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [3], "reference": [3] }
+        },
+        {
+          "key": "X0503", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Confirmed", "reference": { "type": "boolean", "boolean": true }, "comparison": { "type": "boolean", "boolean": true }, "match": true }
+          ],
+          "sourceRows": { "comparison": [4], "reference": [4] }
+        }
+      ],
+      "exceptions": [],
+      "summary": {
+        "comparison": { "sourceRows": 3, "comparedRows": 3, "duplicateKeys": 0, "duplicateRows": 0 },
+        "reference": { "sourceRows": 3, "comparedRows": 3, "duplicateKeys": 0, "duplicateRows": 0 },
+        "found": 3,
+        "onlyInComparison": 0,
+        "onlyInReference": 0,
+        "duplicateExcludedKeys": 0,
+        "duplicateNotUsedRows": 0,
+        "mismatchesByColumn": { "Confirmed": 0 },
+        "allMatchFalse": 0,
+        "dataIssuesByType": {}
+      }
+    }
+  ]
+}

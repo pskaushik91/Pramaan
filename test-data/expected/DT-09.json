@@ -1,0 +1,68 @@
+{
+  "id": "DT-09",
+  "kind": "engine",
+  "runs": [
+    {
+      "run": "DT-09",
+      "scope": "full",
+      "prepared": {
+        "comparison": {
+          "sourceRows": 3,
+          "skippedEmptyRows": [],
+          "rows": [
+            { "row": 2, "keyParts": ["D0901"], "displayedKey": "D0901", "status": "Found", "values": { "Trade Date": { "type": "date", "date": "2027-03-15", "display": "15/03/2027" } } },
+            { "row": 3, "keyParts": ["D0902"], "displayedKey": "D0902", "status": "Found", "values": { "Trade Date": { "type": "text", "text": "15/03/2027" } } },
+            { "row": 4, "keyParts": ["D0903"], "displayedKey": "D0903", "status": "Found", "values": { "Trade Date": { "type": "date", "date": "2027-06-30", "display": "30/06/2027" } } }
+          ]
+        },
+        "reference": {
+          "sourceRows": 3,
+          "skippedEmptyRows": [],
+          "rows": [
+            { "row": 2, "keyParts": ["D0901"], "displayedKey": "D0901", "status": "Found", "values": { "Trade Date": { "type": "text", "text": "TBC" } } },
+            { "row": 3, "keyParts": ["D0902"], "displayedKey": "D0902", "status": "Found", "values": { "Trade Date": { "type": "text", "text": "TBC" } } },
+            { "row": 4, "keyParts": ["D0903"], "displayedKey": "D0903", "status": "Found", "values": { "Trade Date": { "type": "date", "date": "2027-06-30", "display": "30/06/2027" } } }
+          ]
+        }
+      },
+      "dataIssues": [],
+      "duplicates": [],
+      "grid": [
+        {
+          "key": "D0901", "keyStatus": "Found", "duplicateNote": "", "allMatch": false,
+          "columns": [
+            { "column": "Trade Date", "reference": { "type": "text", "text": "TBC" }, "comparison": { "type": "date", "date": "2027-03-15", "display": "15/03/2027" }, "match": false }
+          ],
+          "sourceRows": { "comparison": [2], "reference": [2] }
+        },
+        {
+          "key": "D0902", "keyStatus": "Found", "duplicateNote": "", "allMatch": false,
+          "columns": [
+            { "column": "Trade Date", "reference": { "type": "text", "text": "TBC" }, "comparison": { "type": "text", "text": "15/03/2027" }, "match": false }
+          ],
+          "sourceRows": { "comparison": [3], "reference": [3] }
+        },
+        {
+          "key": "D0903", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Trade Date", "reference": { "type": "date", "date": "2027-06-30", "display": "30/06/2027" }, "comparison": { "type": "date", "date": "2027-06-30", "display": "30/06/2027" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [4], "reference": [4] }
+        }
+      ],
+      "exceptions": [],
+      "summary": {
+        "comparison": { "sourceRows": 3, "comparedRows": 3, "duplicateKeys": 0, "duplicateRows": 0 },
+        "reference": { "sourceRows": 3, "comparedRows": 3, "duplicateKeys": 0, "duplicateRows": 0 },
+        "found": 3,
+        "onlyInComparison": 0,
+        "onlyInReference": 0,
+        "duplicateExcludedKeys": 0,
+        "duplicateNotUsedRows": 0,
+        "mismatchesByColumn": { "Trade Date": 2 },
+        "allMatchFalse": 2,
+        "dataIssuesByType": {}
+      }
+    }
+  ]
+}

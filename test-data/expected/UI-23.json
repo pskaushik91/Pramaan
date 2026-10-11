@@ -1,0 +1,15 @@
+{
+  "id": "UI-23",
+  "kind": "ui",
+  "runs": [],
+  "assertions": [
+    {
+      "type": "message",
+      "text": "A file has changed since you chose the folder. Choose the folder again."
+    },
+    {
+      "type": "behaviour",
+      "description": "WebKit (read-only folder mode) only. Choose test-data/ and load Main.pramaan.json. Simulate the failure: make reading the File object of Comparison.xlsx reject with a NotReadableError DOMException (as Safari does when the file changed on disk after it was chosen), for example by an init script that wraps Blob.prototype.arrayBuffer (and FileReader) for that file once the test sets a flag. Click Run: the app shows exactly the message above, does not run (no duplicate pop-up, no results), and keeps the Setup. After Choose folder again with the same files and without the simulated failure, Run gives the same results as run Main."
+    }
+  ]
+}

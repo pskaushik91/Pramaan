@@ -1,0 +1,75 @@
+{
+  "id": "AG-06",
+  "kind": "engine",
+  "runs": [
+    {
+      "run": "AG-06",
+      "scope": "full",
+      "prepared": {
+        "comparison": {
+          "sourceRows": 5,
+          "skippedEmptyRows": [],
+          "rows": [
+            { "row": 2, "keyParts": ["T0601"], "displayedKey": "T0601", "status": "Found", "values": { "Notional": { "type": "number", "number": 1000000, "display": "1000000" } } },
+            { "row": 3, "keyParts": ["T0602"], "displayedKey": "T0602", "status": "Found", "values": { "Notional": { "type": "number", "number": 600000, "display": "600000" } } },
+            { "row": 4, "keyParts": ["T0602"], "displayedKey": "T0602", "status": "Found", "values": { "Notional": { "type": "number", "number": 400000, "display": "400000" } } },
+            { "row": 5, "keyParts": ["T0603"], "displayedKey": "T0603", "status": "Duplicate (excluded)", "values": { "Notional": { "type": "number", "number": 300000, "display": "300000" } } },
+            { "row": 6, "keyParts": ["T0603"], "displayedKey": "T0603", "status": "Duplicate (excluded)", "values": { "Notional": { "type": "number", "number": 200000, "display": "200000" } } }
+          ],
+          "groups": [
+            { "displayedKey": "T0601", "rows": [2], "values": { "Notional": { "type": "number", "number": 1000000, "display": "1000000" } } },
+            { "displayedKey": "T0602", "rows": [3, 4], "values": { "Notional": { "type": "number", "number": 1000000, "display": "1000000" } } }
+          ]
+        },
+        "reference": {
+          "sourceRows": 4,
+          "skippedEmptyRows": [],
+          "rows": [
+            { "row": 2, "keyParts": ["T0601"], "displayedKey": "T0601", "status": "Found", "values": { "Notional": { "type": "number", "number": 1000000, "display": "1000000" } } },
+            { "row": 3, "keyParts": ["T0602"], "displayedKey": "T0602", "status": "Found", "values": { "Notional": { "type": "number", "number": 1000000, "display": "1000000" } } },
+            { "row": 4, "keyParts": ["T0603"], "displayedKey": "T0603", "status": "Duplicate (excluded)", "values": { "Notional": { "type": "number", "number": 500000, "display": "500000" } } },
+            { "row": 5, "keyParts": ["T0603"], "displayedKey": "T0603", "status": "Duplicate (excluded)", "values": { "Notional": { "type": "number", "number": 500000, "display": "500000" } } }
+          ]
+        }
+      },
+      "dataIssues": [],
+      "duplicates": [
+        {
+          "displayedKey": "T0603",
+          "repeatsOn": ["Reference"],
+          "rows": { "comparison": [5, 6], "reference": [4, 5] },
+          "handling": { "reference": "Excluded" }
+        }
+      ],
+      "grid": [
+        {
+          "key": "T0601", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 1000000, "display": "1000000" }, "comparison": { "type": "number", "number": 1000000, "display": "1000000" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [2], "reference": [2] }
+        },
+        {
+          "key": "T0602", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 1000000, "display": "1000000" }, "comparison": { "type": "number", "number": 1000000, "display": "1000000" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [3, 4], "reference": [3] }
+        }
+      ],
+      "exceptions": [],
+      "summary": {
+        "comparison": { "sourceRows": 5, "comparedRows": 2, "duplicateKeys": 0, "duplicateRows": 0 },
+        "reference": { "sourceRows": 4, "comparedRows": 2, "duplicateKeys": 1, "duplicateRows": 2 },
+        "found": 2,
+        "onlyInComparison": 0,
+        "onlyInReference": 0,
+        "duplicateExcludedKeys": 1,
+        "duplicateNotUsedRows": 0,
+        "mismatchesByColumn": { "Notional": 0 },
+        "allMatchFalse": 0,
+        "dataIssuesByType": {}
+      }
+    }
+  ]
+}

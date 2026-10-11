@@ -1,0 +1,50 @@
+{
+  "format": "pramaan-setup",
+  "formatVersion": 1,
+  "comparison": {
+    "file": "Comparison.xlsx",
+    "sheet": "Main",
+    "aggregation": "None",
+    "duplicateHandling": "Last occurrence"
+  },
+  "reference": {
+    "file": "Reference.xlsx",
+    "sheet": "Main",
+    "aggregation": "Aggregate by key",
+    "duplicateHandling": "First occurrence"
+  },
+  "keyPairs": [
+    {
+      "comparison": "Book",
+      "reference": "Book"
+    },
+    {
+      "comparison": "Trade ID",
+      "reference": "Trade ID"
+    }
+  ],
+  "comparePairs": [
+    {
+      "comparison": "Rate",
+      "reference": "Rate",
+      "function": "Avg"
+    },
+    {
+      "comparison": "Notional",
+      "reference": "Notional Amt",
+      "function": "Sum"
+    },
+    {
+      "comparison": "Counterparty",
+      "reference": "Counterparty",
+      "function": "Count"
+    },
+    {
+      "comparison": "Trade Date",
+      "reference": "Trade Date",
+      "function": "Count"
+    }
+  ],
+  "threshold": 0.01,
+  "ignoreSign": true
+}

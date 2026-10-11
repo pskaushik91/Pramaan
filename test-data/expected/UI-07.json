@@ -1,0 +1,29 @@
+{
+  "id": "UI-07",
+  "kind": "ui",
+  "runs": [
+    {
+      "run": "UI-07",
+      "scope": "summary",
+      "summary": {
+        "comparison": { "sourceRows": 20, "comparedRows": 20, "duplicateKeys": 0, "duplicateRows": 0 },
+        "reference": { "sourceRows": 20, "comparedRows": 20, "duplicateKeys": 0, "duplicateRows": 0 },
+        "found": 18,
+        "onlyInComparison": 2,
+        "onlyInReference": 2,
+        "duplicateExcludedKeys": 0,
+        "duplicateNotUsedRows": 0,
+        "mismatchesByColumn": { "Rate": 2, "Counterparty": 1, "Trade Date": 1, "Currency": 0 },
+        "allMatchFalse": 4,
+        "dataIssuesByType": {}
+      }
+    }
+  ],
+  "references": ["IN-02"],
+  "assertions": [
+    {
+      "type": "behaviour",
+      "description": "Load Main.pramaan.json. Reorder the Key Pairs so Book is row 1 and Trade ID row 2, once by drag and drop and once with the keyboard-accessible move buttons. In the Compare Pairs table remove the Notional row, add a row Currency = Currency (auto-filled), and move Rate to row 1, giving Rate, Counterparty, Trade Date, Currency. The Setup now equals the Setup of run UI-07 (saving it gives the same JSON). Run: the key parts follow the new Key Pairs order, so the displayed keys read FX-LDN|T1001, FX-LDN|T1002, IR-LDN|T1003 and so on (never T1001|FX-LDN); Only in Comparison keys are FX-LDN|T1011 and IR-NYC|T1015, Only in Reference keys IR-LDN|T1015 and FX-LDN|T1021. The result columns follow the new Compare Pairs order (Rate, Counterparty, Trade Date, Currency) and there is no Notional column. The counts equal the summary of run UI-07: All Match FALSE for FX-LDN|T1012 and IR-NYC|T1014 (Rate), EQ-HKG|T1010 (Counterparty) and CR-LDN|T1008 (Trade Date); IR-NYC|T1005 is now TRUE, because its only difference (Notional) is no longer compared."
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "id": "UI-04",
+  "kind": "ui",
+  "runs": [
+    {
+      "run": "UI-04",
+      "scope": "sameResultsAs",
+      "sameResultsAs": "Main-csv"
+    }
+  ],
+  "references": ["IN-03", "IN-04", "IN-05"],
+  "assertions": [
+    {
+      "type": "behaviour",
+      "description": "Select Comparison file Comparison.csv. A preview of the file's first rows appears, split into 7 columns, with every value shown as the raw text in the file: it shows the header record (Trade ID, Book, Notional, Trade Date, Counterparty, Rate, Currency) and the records of T1001, T1002, T1003 and T1004, e.g. T1001 | FX-LDN | 1,250,000.00 | 01/03/2027 | Barclays | 4.25% | USD (no reformatting: 1,250,000.00 not 1250000, 01/03/2027 not a reformatted date, 4.25% not 0.0425). The preview does not show T1006 or any later record. Whether T1005 (file record 6) is shown is not asserted. Select Semicolon.csv: the preview shows all 4 records (the header and T2001 to T2003) in 4 columns, with 1,250,000.00 in a single cell. Select Windows-1252.csv: the preview shows Soci\u00e9t\u00e9 G\u00e9n\u00e9rale, Cr\u00e9dit Agricole and Z\u00fcrich correctly decoded. Run UI-04 (the Setup of run Main-csv) gives the same results as run Main-csv."
+    }
+  ]
+}

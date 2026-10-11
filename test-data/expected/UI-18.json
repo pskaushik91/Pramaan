@@ -1,0 +1,42 @@
+{
+  "id": "UI-18",
+  "kind": "ui",
+  "runs": [
+    {
+      "run": "UI-18",
+      "scope": "sameResultsAs",
+      "sameResultsAs": "Main"
+    }
+  ],
+  "references": ["IN-02"],
+  "assertions": [
+    {
+      "type": "validation",
+      "run": "UI-18-header",
+      "failures": [
+        {
+          "problem": "header-not-found",
+          "table": "Compare Pairs",
+          "row": 1,
+          "header": "Notional Amt",
+          "mustMention": ["Compare Pairs", "row 1", "Notional Amt", "Reference", "Main"]
+        }
+      ]
+    },
+    {
+      "type": "validation",
+      "run": "UI-18-sheet",
+      "failures": [
+        {
+          "problem": "sheet-missing",
+          "table": "Reference sheet",
+          "mustMention": ["Reference", "Main"]
+        }
+      ]
+    },
+    {
+      "type": "behaviour",
+      "description": "Live folder mode (Chromium), on a temporary copy of test-data/. Header renamed: choose the folder and load Main.pramaan.json (the Setup of run UI-18); replace Reference.xlsx in the folder with the bytes of Comparison.xlsx, whose sheet Main has Notional where Reference.xlsx has Notional Amt; click Run. Run re-reads the files, validation fails with exactly the failure of run UI-18-header (Compare Pairs row 1, Notional Amt not in row 1 of the Reference sheet Main), no duplicate pop-up appears and no results are produced. Sheet deleted: restore Reference.xlsx, load Main.pramaan.json, replace Reference.xlsx with the bytes of Dates 1904.xlsx (which has no sheet Main), click Run: validation fails with exactly the failure of run UI-18-sheet (the Reference sheet Main is missing; no pair header is reported for that side), and nothing runs. Read-only folder mode (WebKit): the change is seen only after Choose folder again, which keeps the Setup wherever it still exists (UI-22): after the header change Compare Pair 1's Reference header is emptied and Run is blocked by a failure for Compare Pairs row 1 (pair-missing-header); after the sheet change the Reference sheet selection is emptied and Run is blocked with a message naming the Reference sheet; in both cases nothing runs."
+    }
+  ]
+}

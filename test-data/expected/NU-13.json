@@ -1,0 +1,71 @@
+{
+  "id": "NU-13",
+  "kind": "engine",
+  "runs": [
+    {
+      "run": "NU-13",
+      "scope": "full",
+      "prepared": {
+        "comparison": {
+          "sourceRows": 3,
+          "skippedEmptyRows": [],
+          "rows": [
+            { "row": 2, "keyParts": ["N1301"], "displayedKey": "N1301", "status": "Found", "values": { "Notional": { "type": "text", "text": "1,5" } } },
+            { "row": 3, "keyParts": ["N1302"], "displayedKey": "N1302", "status": "Found", "values": { "Notional": { "type": "number", "number": 1234.56, "display": "1234.56" } } },
+            { "row": 4, "keyParts": ["N1303"], "displayedKey": "N1303", "status": "Found", "values": { "Notional": { "type": "number", "number": 250000, "display": "250000" } } }
+          ]
+        },
+        "reference": {
+          "sourceRows": 3,
+          "skippedEmptyRows": [],
+          "rows": [
+            { "row": 2, "keyParts": ["N1301"], "displayedKey": "N1301", "status": "Found", "values": { "Notional": { "type": "number", "number": 1.5, "display": "1.5" } } },
+            { "row": 3, "keyParts": ["N1302"], "displayedKey": "N1302", "status": "Found", "values": { "Notional": { "type": "text", "text": "1.234,56" } } },
+            { "row": 4, "keyParts": ["N1303"], "displayedKey": "N1303", "status": "Found", "values": { "Notional": { "type": "number", "number": 250000, "display": "250000" } } }
+          ]
+        }
+      },
+      "dataIssues": [
+        { "side": "Comparison", "rows": [2], "column": "Notional", "value": { "type": "text", "text": "1,5" }, "type": "Possible decimal comma" },
+        { "side": "Reference", "rows": [3], "column": "Notional", "value": { "type": "text", "text": "1.234,56" }, "type": "Possible decimal comma" }
+      ],
+      "duplicates": [],
+      "grid": [
+        {
+          "key": "N1301", "keyStatus": "Found", "duplicateNote": "", "allMatch": false,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 1.5, "display": "1.5" }, "comparison": { "type": "text", "text": "1,5" }, "match": false }
+          ],
+          "sourceRows": { "comparison": [2], "reference": [2] }
+        },
+        {
+          "key": "N1302", "keyStatus": "Found", "duplicateNote": "", "allMatch": false,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "text", "text": "1.234,56" }, "comparison": { "type": "number", "number": 1234.56, "display": "1234.56" }, "match": false }
+          ],
+          "sourceRows": { "comparison": [3], "reference": [3] }
+        },
+        {
+          "key": "N1303", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 250000, "display": "250000" }, "comparison": { "type": "number", "number": 250000, "display": "250000" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [4], "reference": [4] }
+        }
+      ],
+      "exceptions": [],
+      "summary": {
+        "comparison": { "sourceRows": 3, "comparedRows": 3, "duplicateKeys": 0, "duplicateRows": 0 },
+        "reference": { "sourceRows": 3, "comparedRows": 3, "duplicateKeys": 0, "duplicateRows": 0 },
+        "found": 3,
+        "onlyInComparison": 0,
+        "onlyInReference": 0,
+        "duplicateExcludedKeys": 0,
+        "duplicateNotUsedRows": 0,
+        "mismatchesByColumn": { "Notional": 2 },
+        "allMatchFalse": 2,
+        "dataIssuesByType": { "Possible decimal comma": 2 }
+      }
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+Trade ID;Book;Notional;Counterparty
+T2001;FX-LDN;1,250,000.00;Barclays
+T2002;IR-LDN;750000.00;HSBC
+T2003;FX-LDN;980000.50;BNP Paribas

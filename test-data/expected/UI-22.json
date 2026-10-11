@@ -1,0 +1,18 @@
+{
+  "id": "UI-22",
+  "kind": "ui",
+  "runs": [
+    {
+      "run": "UI-22",
+      "scope": "sameResultsAs",
+      "sameResultsAs": "Main"
+    }
+  ],
+  "references": ["IN-02"],
+  "assertions": [
+    {
+      "type": "behaviour",
+      "description": "WebKit (read-only folder mode) only, with file lists built from test-data/. (1) Choose the folder with every top-level file except Large Reference.xlsx, and load Main.pramaan.json. (2) Click Choose folder again and give the input the same files plus Large Reference.xlsx: Large Reference.xlsx is now listed with its sheet Trades, and the Setup is unchanged (equal to Main.pramaan.json; no message about anything not restored). (3) Click Choose folder again with Reference.xlsx replaced by the bytes of Comparison.xlsx (its sheet Main has Notional, not Notional Amt): the Setup is kept wherever its files, sheets and headers still exist: both files and sheets, both Key Pairs, Compare Pairs 2 to 4, settings and Compare Pair 1's Comparison header Notional are kept; Compare Pair 1's Reference header is emptied. (4) Click Choose folder again without Reference.xlsx: the Reference file and sheet selections and every Reference header are emptied; the Comparison side and the settings are kept. Run UI-22 (the Main Setup, before any change) gives the same results as run Main."
+    }
+  ]
+}

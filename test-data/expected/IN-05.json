@@ -1,0 +1,116 @@
+{
+  "id": "IN-05",
+  "kind": "engine",
+  "runs": [
+    {
+      "run": "IN-05",
+      "scope": "full",
+      "prepared": {
+        "comparison": {
+          "sourceRows": 3,
+          "skippedEmptyRows": [],
+          "rows": [
+            {
+              "row": 2, "keyParts": ["T3001"], "displayedKey": "T3001", "status": "Found",
+              "values": {
+                "Counterparty": { "type": "text", "text": "Société Générale" },
+                "City": { "type": "text", "text": "Paris" },
+                "Notional": { "type": "text", "text": "500000" }
+              }
+            },
+            {
+              "row": 3, "keyParts": ["T3002"], "displayedKey": "T3002", "status": "Found",
+              "values": {
+                "Counterparty": { "type": "text", "text": "Crédit Agricole" },
+                "City": { "type": "text", "text": "Paris" },
+                "Notional": { "type": "text", "text": "250000" }
+              }
+            },
+            {
+              "row": 4, "keyParts": ["T3003"], "displayedKey": "T3003", "status": "Found",
+              "values": {
+                "Counterparty": { "type": "text", "text": "Banque d\u2019Escompte" },
+                "City": { "type": "text", "text": "Zürich" },
+                "Notional": { "type": "text", "text": "1000000" }
+              }
+            }
+          ]
+        },
+        "reference": {
+          "sourceRows": 3,
+          "skippedEmptyRows": [],
+          "rows": [
+            {
+              "row": 2, "keyParts": ["T3001"], "displayedKey": "T3001", "status": "Found",
+              "values": {
+                "Counterparty": { "type": "text", "text": "Société Générale" },
+                "City": { "type": "text", "text": "Paris" },
+                "Notional": { "type": "number", "number": 500000, "display": "500000" }
+              }
+            },
+            {
+              "row": 3, "keyParts": ["T3002"], "displayedKey": "T3002", "status": "Found",
+              "values": {
+                "Counterparty": { "type": "text", "text": "Crédit Agricole" },
+                "City": { "type": "text", "text": "Paris" },
+                "Notional": { "type": "number", "number": 250000, "display": "250000" }
+              }
+            },
+            {
+              "row": 4, "keyParts": ["T3003"], "displayedKey": "T3003", "status": "Found",
+              "values": {
+                "Counterparty": { "type": "text", "text": "Banque d\u2019Escompte" },
+                "City": { "type": "text", "text": "Zürich" },
+                "Notional": { "type": "number", "number": 1000000, "display": "1000000" }
+              }
+            }
+          ]
+        }
+      },
+      "dataIssues": [],
+      "duplicates": [],
+      "grid": [
+        {
+          "key": "T3001", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Counterparty", "reference": { "type": "text", "text": "Société Générale" }, "comparison": { "type": "text", "text": "Société Générale" }, "match": true },
+            { "column": "City", "reference": { "type": "text", "text": "Paris" }, "comparison": { "type": "text", "text": "Paris" }, "match": true },
+            { "column": "Notional", "reference": { "type": "number", "number": 500000, "display": "500000" }, "comparison": { "type": "text", "text": "500000" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [2], "reference": [2] }
+        },
+        {
+          "key": "T3002", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Counterparty", "reference": { "type": "text", "text": "Crédit Agricole" }, "comparison": { "type": "text", "text": "Crédit Agricole" }, "match": true },
+            { "column": "City", "reference": { "type": "text", "text": "Paris" }, "comparison": { "type": "text", "text": "Paris" }, "match": true },
+            { "column": "Notional", "reference": { "type": "number", "number": 250000, "display": "250000" }, "comparison": { "type": "text", "text": "250000" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [3], "reference": [3] }
+        },
+        {
+          "key": "T3003", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Counterparty", "reference": { "type": "text", "text": "Banque d\u2019Escompte" }, "comparison": { "type": "text", "text": "Banque d\u2019Escompte" }, "match": true },
+            { "column": "City", "reference": { "type": "text", "text": "Zürich" }, "comparison": { "type": "text", "text": "Zürich" }, "match": true },
+            { "column": "Notional", "reference": { "type": "number", "number": 1000000, "display": "1000000" }, "comparison": { "type": "text", "text": "1000000" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [4], "reference": [4] }
+        }
+      ],
+      "exceptions": [],
+      "summary": {
+        "comparison": { "sourceRows": 3, "comparedRows": 3, "duplicateKeys": 0, "duplicateRows": 0 },
+        "reference": { "sourceRows": 3, "comparedRows": 3, "duplicateKeys": 0, "duplicateRows": 0 },
+        "found": 3,
+        "onlyInComparison": 0,
+        "onlyInReference": 0,
+        "duplicateExcludedKeys": 0,
+        "duplicateNotUsedRows": 0,
+        "mismatchesByColumn": { "Counterparty": 0, "City": 0, "Notional": 0 },
+        "allMatchFalse": 0,
+        "dataIssuesByType": {}
+      }
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "format": "pramaan-setup",
+  "formatVersion": 1,
+  "comparison": {
+    "file": "Comparison.xlsx",
+    "sheet": "AG-09",
+    "aggregation": "Aggregate by key",
+    "duplicateHandling": "Exclude"
+  },
+  "reference": {
+    "file": "Reference.xlsx",
+    "sheet": "AG-09",
+    "aggregation": "None",
+    "duplicateHandling": "Exclude"
+  },
+  "keyPairs": [
+    {
+      "comparison": "Trade ID",
+      "reference": "Trade ID"
+    }
+  ],
+  "comparePairs": [
+    {
+      "comparison": "Notional",
+      "reference": "Notional",
+      "function": "Sum"
+    },
+    {
+      "comparison": "Fee",
+      "reference": "Fee",
+      "function": "Min"
+    },
+    {
+      "comparison": "Commission",
+      "reference": "Commission",
+      "function": "Max"
+    },
+    {
+      "comparison": "Accrued",
+      "reference": "Accrued",
+      "function": "Avg"
+    },
+    {
+      "comparison": "Settlement Ref",
+      "reference": "Settlement Count",
+      "function": "Count"
+    }
+  ],
+  "threshold": 0,
+  "ignoreSign": false
+}
