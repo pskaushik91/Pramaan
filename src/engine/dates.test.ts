@@ -108,12 +108,16 @@ describe('parseDateText (SPEC §8.3)', () => {
     ['2027-03-15T14:30:00.000Z', d(2027, 3, 15)],
     ['2027-03-15 14:30', d(2027, 3, 15)],
     ['15-Mar-2027 09:05', d(2027, 3, 15)],
+    ['15/03/2027 25:00', d(2027, 3, 15)], // the time is never checked (owner ruling, Phase 1 Q3)
+    ['15/03/2027 13:00 PM', d(2027, 3, 15)],
+    ['2027-03-15T99:99:99', d(2027, 3, 15)],
   ])('reads %j and ignores the time', (text, date) => {
     expect(parseDateText(text)).toEqual(date);
   });
 
-  it('cleans spaces around the text first', () => {
-    expect(parseDateText('  15/03/2027 ')).toEqual(d(2027, 3, 15));
+  it('cleans spaces and line breaks around the text first', () => {
+    expect(parseDateText('15/03/2027\r\n')).toEqual(d(2027, 3, 15));
+    expect(parseDateText('  15/03/2027\u00A0')).toEqual(d(2027, 3, 15));
   });
 
   it.each([
@@ -129,8 +133,6 @@ describe('parseDateText (SPEC §8.3)', () => {
     '15.03.2027',
     'TBC',
     '46461',
-    '15/03/2027 25:00',
-    '15/03/2027 13:00 PM',
     '15/03/2027x',
     '',
   ])('does not read %j as a date', (text) => {

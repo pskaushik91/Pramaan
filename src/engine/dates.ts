@@ -98,41 +98,33 @@ export function isoDate({ year, month, day }: CalendarDate): string {
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 
-/** An optional time after the date: `14:30`, `14:30:00`, `2:30 PM`, `T14:30:00.000Z`. It is ignored. */
-const TIME = String.raw`(?:(?: +|T)(\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?: ?([AaPp][Mm]))?(?:Z|[+-]\d{2}:?\d{2})?)?`;
+/**
+ * An optional time after the date: `14:30`, `14:30:00`, `2:30 PM`, `T14:30:00.000Z`. Only the date part is used,
+ * so the time is never checked: `15/03/2027 25:00` is the date 15/03/2027 (owner ruling, Phase 1 Q3).
+ */
+const TIME = String.raw`(?:(?: +|T)\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?: ?[AaPp][Mm])?(?:Z|[+-]\d{2}:?\d{2})?)?`;
 const DAY_MONTH_YEAR = new RegExp(String.raw`^(\d{1,2})/(\d{1,2})/(\d{4})${TIME}$`);
 const ISO = new RegExp(String.raw`^(\d{4})-(\d{2})-(\d{2})${TIME}$`);
 const DAY_MONTH_NAME_YEAR = new RegExp(String.raw`^(\d{1,2})-([A-Za-z]{3})-(\d{4})${TIME}$`);
 
-function validTime(hours?: string, minutes?: string, seconds?: string, meridiem?: string): boolean {
-  if (hours === undefined) return true;
-  const h = Number(hours);
-  if (meridiem !== undefined ? h < 1 || h > 12 : h > 23) return false;
-  return Number(minutes) <= 59 && (seconds === undefined || Number(seconds) <= 59);
-}
-
 /**
  * Reads text as a date under SPEC §8.3, or returns null. The formats are `d/m/yyyy` (always day first), ISO
  * `yyyy-mm-dd` and `d-mmm-yyyy` with an English month abbreviation in any case, each optionally followed by a time,
- * which is ignored. Text naming a date that doesn't exist, such as `31/02/2027`, is not date-like.
+ * which is ignored whatever it holds. Text naming a date that doesn't exist, such as `31/02/2027`, is not date-like.
  */
 export function parseDateText(text: string): CalendarDate | null {
   const cleaned = cleanText(text);
   let date: CalendarDate | null = null;
-  let time: (string | undefined)[] = [];
   let match = DAY_MONTH_YEAR.exec(cleaned);
   if (match) {
     date = { day: Number(match[1]), month: Number(match[2]), year: Number(match[3]) };
-    time = match.slice(4);
   } else if ((match = ISO.exec(cleaned))) {
     date = { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
-    time = match.slice(4);
   } else if ((match = DAY_MONTH_NAME_YEAR.exec(cleaned))) {
     const month = MONTHS.indexOf(match[2]!.toLowerCase()) + 1;
     if (month === 0) return null;
     date = { day: Number(match[1]), month, year: Number(match[3]) };
-    time = match.slice(4);
   }
-  if (!date || !isValidDate(date) || !validTime(time[0], time[1], time[2], time[3])) return null;
+  if (!date || !isValidDate(date)) return null;
   return date;
 }

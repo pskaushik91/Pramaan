@@ -4,7 +4,7 @@
 |---|---|
 | Date | 2026-10-11 |
 | Branch | `phase-1` (from `main` at `73bc677`) |
-| Status | **Built and tested. Awaiting product owner review.** Phase 2 starts only after the owner has reviewed this report (SPEC §12). |
+| Status | **Built and tested.** The owner ruled on Q1–Q3 and delegated P1–P19 on 2026-10-11 (section 4); the code follows those rulings. Phase 2 starts after the owner's review (SPEC §12). |
 
 This report is for the product owner. It covers what Phase 1 built, how it was tested, where it departs from the spec, and the points the spec leaves open that Phase 1 had to decide. Each decision says what changes if the owner rules otherwise. No expected result in `test-data/expected/` was changed.
 
@@ -60,14 +60,14 @@ The two implementations, live folder mode and read-only folder mode, belong to P
 
 | File | Tests | What they cover |
 |---|---|---|
-| `src/engine/text.test.ts` | 24 | Cleaning (NBSP, tabs, zero-width characters, trimming, internal spaces kept), blank text, the header matching rule, ambiguous and blank headers, NFC names. |
-| `src/engine/dates.test.ts` | 44 | Day numbers (round trip over 1899–2101), 1900 serials including Excel's 29 February 1900, 1904 serials, time parts, every §8.3 text format with and without a time, and 16 texts that must not read as dates (non-existent dates, two-digit years, other separators). |
+| `src/engine/text.test.ts` | 28 | Cleaning (NBSP, tabs, zero-width characters, trimming spaces and line breaks, internal spaces kept), blank text, the header matching rule, ambiguous and blank headers, NFC names. |
+| `src/engine/dates.test.ts` | 45 | Day numbers (round trip over 1899–2101), 1900 serials including Excel's 29 February 1900, 1904 serials, time parts, every §8.3 text format with and without a time, and 14 texts that must not read as dates (non-existent dates, two-digit years, other separators). |
 | `src/engine/numbers.test.ts` | 5 | Number key text (whole numbers, shortest form, no scientific notation), digit counts, scientific display. |
 | `src/engine/errors.test.ts` | 4 | The ten error codes, error cells, error text, and texts that are not errors. |
 | `src/engine/csv.test.ts` | 19 | UTF-8, exactly one BOM removed, the Windows-1252 fallback (including byte 0x92), delimiter detection (quotes, IN-04's commas inside values, every line ending), raw text (`00123`, `03/04/2027`, `1.5E+06`, `TRUE`, `5%`, `=1+1`), CRLF/LF/CR-only endings, quoted fields, blank fields, text SheetJS would sniff as HTML. |
 | `src/engine/workbook.test.ts` | 22 | Every cell type from generated `.xlsx` files, all ten error codes (`.xlsx`) and the seven BIFF8 codes (`.xls`), merges, hidden rows, the 1904 flag, row 1 when the used range starts lower, `.xls` against `.xlsx`, sheet listing, password-protected, corrupt and non-workbook bytes, missing sheets, NFC sheet names, file types. |
 | `src/engine/sheet.test.ts` | 10 | Header row checks and their messages, A1 references, unmerge and fill (vertical, horizontal, block; the sheet itself unchanged). |
-| `src/engine/keys.test.ts` | 26 | Each key normalisation step, the §6.1 padding example table, `\|` counted once, `\|` and `\` escaping (Phase 0 Q4), case-insensitive keys, displayed keys. |
+| `src/engine/keys.test.ts` | 27 | Each key normalisation step, the §6.1 padding example table, `\|` counted once, `\|` and `\` escaping (Phase 0 Q4), case-insensitive keys, displayed keys. |
 | `src/engine/prepare.test.ts` | 35 | Empty rows, merged-cell issues, padding across both sides, blank and partly blank keys, long numeric IDs, error and formula issues, duplicate keys (exact copies, Reference only, both sides, blank keys, padding, aggregated sides, ordering), header lookup, re-read failures. |
 | `src/folder/classify.test.ts` | 20 | Listed, saved-setup and ignored file names (IN-08 to IN-10, IN-25). |
 | `tests/engine/phase-1-scenarios.test.ts` | 55 | **The Phase 1 acceptance scenarios**, see 2.2. |
@@ -98,8 +98,8 @@ These ran on the final code. Summary lines are copied from the output.
 
 | Command | Result |
 |---|---|
-| `npm test` (TZ=Asia/Kolkata) | `Test Files  25 passed (25)` / `Tests  565 passed (565)` |
-| `npm test` (TZ=UTC) | `Test Files  25 passed (25)` / `Tests  565 passed (565)` |
+| `npm test` (TZ=Asia/Kolkata) | `Test Files  25 passed (25)` / `Tests  571 passed (571)` |
+| `npm test` (TZ=UTC) | `Test Files  25 passed (25)` / `Tests  571 passed (571)` |
 | `npm run typecheck` | exit 0, no output (the engine compiles without the DOM lib) |
 | `npm run lint` | exit 0, no output (the engine lint restrictions apply to every new engine file) |
 | `npm run build` | `✓ built`, exit 0 |
@@ -108,7 +108,7 @@ These ran on the final code. Summary lines are copied from the output.
 | `npm run check:test-data` | `test-data: no problems` |
 | `npm run gen:test-data`, then `git status --porcelain test-data` | no changes |
 
-Every Phase 0 test still passes (the 197 Phase 0 tests are part of the 565). Preparing the large workbooks takes about 20–40 ms, including reading both files.
+Every Phase 0 test still passes (the 197 Phase 0 tests are part of the 571). Preparing the large workbooks takes about 20–40 ms, including reading both files.
 
 ---
 
@@ -124,9 +124,11 @@ No requirement in SPEC.md was changed. These points are about scope:
 
 ---
 
-## 4. Decisions for the owner to confirm
+## 4. Decisions on points the spec leaves open
 
 These settle points SPEC.md leaves open. None of them changes an expected result; the test data avoids depending on them (C17).
+
+**Owner rulings, 2026-10-11.** The owner ruled on Q1–Q3 (section 5) and asked the developer to decide P1–P19. All of P1–P8 and P11–P19 stand as written. P9 is replaced by the ruling on Q1. P10 is confirmed by the ruling on Q2. The "If the owner decides otherwise" column is kept as a record of what each choice affects.
 
 ### 4.1 Reading files
 
@@ -145,8 +147,8 @@ These settle points SPEC.md leaves open. None of them changes an expected result
 | # | Decision | If the owner decides otherwise |
 |---|---|---|
 | P8 | **Which characters count.** Non-breaking spaces are U+00A0, U+202F (narrow) and U+2007 (figure space). Zero-width characters are U+200B, U+200C, U+200D, U+2060 and U+FEFF. | Change the two character sets in `text.ts`. |
-| P9 | **Trimming removes spaces only** (after non-breaking spaces and tabs become spaces), as §8.1 says. A line break at the start or end of a cell (Alt+Enter in Excel) is kept, so `T123` followed by a line break is a different key. See Q1. | Trim all whitespace, line breaks included. |
-| P10 | **Placeholders in key columns are ordinary text.** §6.1 keeps "all other text as it is", so a key cell holding `N/A`, `NULL` or `nil` is the key text `N/A`, not a blank part. A row holding only placeholders is not an empty row. See Q2. | Treat placeholders as blank key parts: rows with them get `Blank key` or `Partly blank key` issues. |
+| P9 | **Trimming removes spaces and line breaks** (CR, LF, U+2028, U+2029) from both ends, after non-breaking spaces and tabs become spaces. A line break inside a value is kept. *Owner ruling Q1.* The header matching rule trims the same way. | — |
+| P10 | **Placeholders in key columns are ordinary text.** A key cell holding `N/A`, `NULL` or `nil` is the key text `N/A`, not a blank part. A row holding only placeholders is not an empty row. *Owner ruling Q2.* | — |
 | P11 | **Error text** is text that equals one of the ten codes after surrounding spaces are trimmed. Case matters: `#n/a` is ordinary text. | Match case-insensitively. |
 | P12 | **Key padding counts characters as Unicode code points**, so an emoji counts once (C17 kept such data out of the test data). | Count UTF-16 code units. |
 | P13 | **`\|` escaping:** in the composite key, `\` becomes `\\` and `\|` becomes `\\|` before the parts are joined. The composite key is internal; it is never shown. | None for users. |
@@ -164,13 +166,15 @@ These settle points SPEC.md leaves open. None of them changes an expected result
 
 ---
 
-## 5. Open questions
+## 5. Open questions, and the owner's rulings
 
-| # | Question | Where it matters |
-|---|---|---|
-| Q1 | **Line breaks at the ends of cells.** Should trimming (§6.1, §8.1) also remove line breaks and other whitespace at the ends of a value, not only spaces? Real Excel data sometimes has a stray Alt+Enter at the end of an ID. Today they are kept (P9). | Keys and text comparison. |
-| Q2 | **Placeholders in key columns.** Should `N/A`, `NULL` and `nil` in a key column count as blank key parts? §2 defines a placeholder as "a text value treated as blank", but §6.1 and §6.8 don't mention placeholders. Today they are ordinary text (P10). | Keys, `Blank key` issues. |
-| Q3 | **Text dates with times.** The time after a text date may be `14:30`, `14:30:00` (with optional fractions), `2:30 PM`, or ISO `T14:30:00` with optional `Z` or offset. A text date followed by an impossible time (`15/03/2027 25:00`) is not date-like. Is that the intended range? | Keys, and Phase 2's date comparison. |
+No questions are open. The owner ruled on all three on 2026-10-11:
+
+| # | Question | Ruling | What changed |
+|---|---|---|---|
+| Q1 | Should trimming (§6.1, §8.1) also remove line breaks at the ends of a value, such as a stray Alt+Enter after an ID? | **Yes.** | `cleanText` and the header matching rule trim CR, LF, U+2028 and U+2029 at both ends as well as spaces (P9). Tests in `text.test.ts`, `keys.test.ts` and `dates.test.ts`. |
+| Q2 | Should `N/A`, `NULL` and `nil` in a key column count as blank key parts? | **No: in a key column they are ordinary text.** | Nothing; this was already the behaviour (P10). A test in `keys.test.ts` pins it. |
+| Q3 | A text date followed by an impossible time, such as `15/03/2027 25:00`, was not date-like. | **Treat it as a date.** | The time after a text date is never checked, only matched in form (`h:mm`, with optional seconds, fractions, AM/PM, `T`, `Z` or offset). Only the date part is used, as §8.3 says. Tests in `dates.test.ts`. |
 
 Phase 0's open question Q4 (`\|` escaping) is answered: the escape is unit-tested directly in `keys.test.ts`.
 
@@ -197,7 +201,7 @@ Phase 0's open question Q4 (`\|` escaping) is answered: the escape is unit-teste
 ## 7. Phase 1 acceptance checklist
 
 - [x] **Scenarios IN-01 to IN-20, IN-22 to IN-25, KY-01 to KY-13 and DU-01 to DU-03 pass at engine level.** `tests/engine/phase-1-scenarios.test.ts`: 55 tests, all passing (section 2.2 lists what is compared).
-- [x] **Every test passes under `TZ=Asia/Kolkata` and under `TZ=UTC`.** `npm test` runs the whole suite under each: 565 of 565 pass both times.
+- [x] **Every test passes under `TZ=Asia/Kolkata` and under `TZ=UTC`.** `npm test` runs the whole suite under each: 571 of 571 pass both times.
 - [x] **The engine runs in Node with no browser APIs.** Vitest runs it in a plain Node environment. `tests/engine/node-only.test.ts` checks that the engine imports only itself and SheetJS. `tsconfig.engine.json` compiles it without the DOM lib, and the engine ESLint rules pass.
 - [x] **Preparing 1,000 rows per side takes under 1 second in Node.** `tests/engine/performance.test.ts`: 1,204 and 1,198 rows read and prepared in about 20–40 ms.
 - [x] Unit tests for every reading and normalisation rule: each CSV dialect and encoding, merged-cell filling, each key normalisation step, padding, `|` escaping and the displayed key (section 2.1).

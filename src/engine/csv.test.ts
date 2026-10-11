@@ -14,7 +14,7 @@ describe('decodeCsv: encodings (SPEC §3, §11)', () => {
 
   it('removes exactly one BOM from UTF-8 (IN-06)', () => {
     expect(decodeCsv(bytes(0xef, 0xbb, 0xbf, ...utf8('Trade ID'))).text).toBe('Trade ID');
-    expect(decodeCsv(bytes(0xef, 0xbb, 0xbf, 0xef, 0xbb, 0xbf, ...utf8('A'))).text).toBe('﻿A');
+    expect(decodeCsv(bytes(0xef, 0xbb, 0xbf, 0xef, 0xbb, 0xbf, ...utf8('A'))).text).toBe('\uFEFFA');
   });
 
   it('falls back to Windows-1252 when the bytes are not valid UTF-8 (IN-05)', () => {

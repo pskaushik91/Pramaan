@@ -37,7 +37,7 @@ const issues = (data: PreparedData, type: DataIssue['type']) =>
 describe('empty rows (SPEC §3)', () => {
   it('skips rows where every cell is blank, keeping later rows numbered as in the sheet (IN-14)', () => {
     const data = run(
-      [['T1', 'FX', 1, 'a'], [null, null, null, null], ['T2', 'FX', 2, 'b'], ['  ', ' ', null, '\t'], ['T3', 'FX', 3, 'c']],
+      [['T1', 'FX', 1, 'a'], [null, null, null, null], ['T2', 'FX', 2, 'b'], ['  ', '\u00A0', null, '\t'], ['T3', 'FX', 3, 'c']],
       [['T1', 'FX', 1, 'a']],
     );
     expect(data.comparison.rows.map((row) => row.row)).toEqual([2, 4, 6]);
