@@ -3011,7 +3011,7 @@ The Duplicates sheet of run `EX-09` (the DU-12 Setup) has the columns `Side`, `S
 
 **Notes**
 
-Rulings (for owner confirmation): (1) `Differing Columns` lists the differing column headers of the key in layout order, joined with `, ` (as the Same line of §6.7), on every row of the key, and is blank when nothing differs; (2) the Duplicates sheet shows every layout column in full (it does not collapse the same columns); (3) the `Key` column is the displayed key of that row (§6.2 "the row being shown"); (4) the single Reference row of `T9203` is included, because it is a row of a duplicate key ("every row of every duplicate key, from both sides"); (5) rows are ordered by key (C19) and, within a key, Comparison rows then Reference rows in source order (as the Duplicate Review stack); tests compare rows order-insensitively.
+Rulings (for owner confirmation): (1) `Differing Columns` lists the differing column headers of the key in layout order, joined with `, ` (as the Same line of §6.7), on every row of the key, and is blank when nothing differs; (2) the Duplicates sheet shows every layout column in full (it does not collapse the same columns); (3) the `Key` column is the displayed key of that row (§6.2 "the row being shown"); (4) the single Reference row of `T9203` is included, because it is a row of a duplicate key ("every row of every duplicate key, from both sides"), and its `Handling Applied` is `Excluded`: an excluded key is excluded on every row, including the side where it does not repeat (C6 records handling only per repeating side); (5) rows are ordered by key (C19) and, within a key, Comparison rows then Reference rows in source order (as the Duplicate Review stack); tests compare rows order-insensitively.
 
 ### EX-10 — Network
 
