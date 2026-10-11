@@ -39,7 +39,7 @@ The folder panel shows a short note saying so.
 
 ## Install
 
-You need [Node.js](https://nodejs.org/) 22.13 or later, or 24 (with npm). Then, in this folder:
+You need [Node.js](https://nodejs.org/) 22.13+ or 24+ (with npm). Then, in this folder:
 
 ```bash
 npm install
