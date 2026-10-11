@@ -194,8 +194,26 @@ export class TestFolder {
     await expect(panel).toHaveAttribute('data-scans', String(scans + 1));
   }
 
-  /** Choose folder. */
+  /**
+   * Choose folder. In read-only folder mode, Playwright's WebKit occasionally stalls for 40 seconds or more while
+   * giving a folder to the file chooser (about 1 in 100 uploads with parallel workers). When the first choice of a
+   * test stalls, the page is loaded again and the folder chosen once more; nothing has happened in the app yet.
+   */
   async choose(): Promise<void> {
+    if (this.mode === 'live' || this.dir === null) return this.chooseWith('Choose folder');
+    const panel = this.page.getByTestId('folder-panel');
+    if ((await panel.getAttribute('data-scans')) !== '0') return this.chooseWith('Choose folder');
+    const chooser = this.page.waitForEvent('filechooser');
+    await this.page.getByRole('button', { name: 'Choose folder', exact: true }).click();
+    const upload = (await chooser).setFiles(this.dir).then(() => 'done' as const);
+    const stalled = new Promise<'stalled'>((resolve) => setTimeout(() => resolve('stalled'), 10_000));
+    if ((await Promise.race([upload, stalled])) === 'done') {
+      await expect(panel).toHaveAttribute('data-scans', '1');
+      return;
+    }
+    upload.catch(() => undefined);
+    console.warn('The folder upload stalled in the file chooser; loading the page again and choosing the folder once more.');
+    await this.page.reload();
     await this.chooseWith('Choose folder');
   }
 

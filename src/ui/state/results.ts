@@ -1,0 +1,381 @@
+/**
+ * The results screens' view logic (SPEC §9.1–9.3), as pure functions over the engine's results model: the Summary
+ * panel's lines, the results grid's display text, highlights and filters, the drill-down, and the rows of the
+ * Duplicates, Exceptions and Data issues sections. The engine has already done every comparison; nothing here applies
+ * a comparison rule. Kept free of React and the DOM so Node tests can run it.
+ */
+import {
+  displayText,
+  type AggregationFunction,
+  type DataIssueType,
+  type GridRow,
+  type Results,
+  type Side,
+  type Value,
+} from '../../engine';
+import { formatCount } from './messages';
+
+/** A finished run as the results screens get it: the results and when Run was clicked (ms since the epoch). */
+export interface RunView {
+  results: Results;
+  ranAt: number;
+}
+
+const sides = ['Comparison', 'Reference'] as const;
+const pickOf = (side: Side) => (side === 'Comparison' ? 'comparison' : 'reference');
+
+// ---- Summary panel (SPEC §9.1) --------------------------------------------------------------------------------
+
+export interface SummaryLine {
+  label: string;
+  value: string;
+}
+
+export interface SideCounts {
+  side: Side;
+  lines: SummaryLine[];
+}
+
+export interface PairLine {
+  comparison: string;
+  reference: string;
+  /** The aggregation function; null when no side is aggregated (the column shows no function). */
+  function: AggregationFunction | null;
+}
+
+export interface SummaryModel {
+  rowCounts: SideCounts[];
+  keyCounts: SummaryLine[];
+  mismatches: SummaryLine[];
+  allMatchFalse: string;
+  /** Data issue counts by type, in SPEC §8.6 order; empty when the run has none. */
+  dataIssues: SummaryLine[];
+  hiddenRowsNote: string;
+  settings: {
+    files: SummaryLine[];
+    keyPairs: PairLine[];
+    comparePairs: PairLine[];
+    sides: SummaryLine[];
+    shared: SummaryLine[];
+    ranAt: string;
+  };
+}
+
+/** Data issue types in the order of the SPEC §8.6 table. */
+export const DATA_ISSUE_TYPES: readonly DataIssueType[] = [
+  'Non-numeric value in aggregated column',
+  'Excel error value',
+  'Formula without cached value',
+  'Blank key',
+  'Partly blank key',
+  'Long numeric ID',
+  'Merged cell in compare column',
+  'Possible decimal comma',
+];
+
+const two = (n: number) => String(n).padStart(2, '0');
+
+/** The date and time of a run as `dd/mm/yyyy hh:mm`, in the browser's local time. */
+export function formatRunTime(ms: number): string {
+  const at = new Date(ms);
+  return `${two(at.getDate())}/${two(at.getMonth() + 1)}/${at.getFullYear()} ${two(at.getHours())}:${two(at.getMinutes())}`;
+}
+
+/** A number as the Summary shows it (Threshold): its shortest form, without a thousands separator. */
+const numberText = (n: number) => String(n);
+
+export function summaryModel(run: RunView): SummaryModel {
+  const { results, ranAt } = run;
+  const { summary, setup } = results;
+  const aggregating = setup.comparison.aggregation === 'Aggregate by key' || setup.reference.aggregation === 'Aggregate by key';
+
+  const rowCounts = sides.map((side): SideCounts => {
+    const counts = summary[pickOf(side)];
+    const aggregated = setup[pickOf(side)].aggregation === 'Aggregate by key';
+    return {
+      side,
+      lines: [
+        { label: 'Source rows', value: formatCount(counts.sourceRows) },
+        { label: aggregated ? 'Groups compared' : 'Rows compared', value: formatCount(counts.comparedRows) },
+        { label: 'Duplicate keys', value: formatCount(counts.duplicateKeys) },
+        { label: 'Duplicate rows', value: formatCount(counts.duplicateRows) },
+        { label: 'Hidden or filtered rows', value: formatCount(counts.hiddenRows) },
+      ],
+    };
+  });
+
+  const hidden = summary.comparison.hiddenRows + summary.reference.hiddenRows;
+  const hiddenRowsNote =
+    hidden === 0
+      ? 'All rows were included, whether hidden or filtered. Neither sheet has hidden or filtered rows.'
+      : `All rows were included, whether hidden or filtered (Comparison: ${formatCount(summary.comparison.hiddenRows)}, Reference: ${formatCount(summary.reference.hiddenRows)} hidden or filtered).`;
+
+  const pairLine = (pair: { comparison: string | null; reference: string | null }, fn: AggregationFunction | null): PairLine => ({
+    comparison: pair.comparison ?? '',
+    reference: pair.reference ?? '',
+    function: aggregating ? fn : null,
+  });
+
+  return {
+    rowCounts,
+    keyCounts: [
+      { label: 'Found', value: formatCount(summary.found) },
+      { label: 'Only in Comparison', value: formatCount(summary.onlyInComparison) },
+      { label: 'Only in Reference', value: formatCount(summary.onlyInReference) },
+      { label: 'Keys Duplicate (excluded)', value: formatCount(summary.duplicateExcludedKeys) },
+      { label: 'Rows Duplicate (not used)', value: formatCount(summary.duplicateNotUsedRows) },
+    ],
+    mismatches: results.compareColumns.map((column) => ({ label: column, value: formatCount(summary.mismatchesByColumn[column] ?? 0) })),
+    allMatchFalse: formatCount(summary.allMatchFalse),
+    dataIssues: DATA_ISSUE_TYPES.filter((type) => summary.dataIssuesByType[type]).map((type) => ({
+      label: type,
+      value: formatCount(summary.dataIssuesByType[type]!),
+    })),
+    hiddenRowsNote,
+    settings: {
+      files: [
+        { label: 'Comparison file', value: setup.comparison.file },
+        { label: 'Comparison sheet', value: setup.comparison.sheet },
+        { label: 'Reference file', value: setup.reference.file },
+        { label: 'Reference sheet', value: setup.reference.sheet },
+      ],
+      keyPairs: setup.keyPairs.map((pair) => pairLine(pair, null)),
+      comparePairs: setup.comparePairs.map((pair) => pairLine(pair, pair.function)),
+      sides: [
+        { label: 'Aggregation: Comparison', value: setup.comparison.aggregation },
+        { label: 'Aggregation: Reference', value: setup.reference.aggregation },
+        { label: 'Duplicate handling: Comparison', value: setup.comparison.duplicateHandling },
+        { label: 'Duplicate handling: Reference', value: setup.reference.duplicateHandling },
+      ],
+      shared: [
+        { label: 'Threshold', value: numberText(setup.threshold) },
+        { label: 'Ignore sign', value: setup.ignoreSign ? 'On' : 'Off' },
+      ],
+      ranAt: formatRunTime(ranAt),
+    },
+  };
+}
+
+// ---- Results grid (SPEC §9.2) -------------------------------------------------------------------------------
+
+export type Highlight = 'false' | 'only-in-comparison' | null;
+
+/** The text of a grid cell: an original value as displayed, or empty for a blank or a missing value. */
+export const valueText = (value: Value | null): string => (value ? displayText(value) : '');
+
+export const matchText = (match: boolean | null): string => (match === null ? '' : match ? 'TRUE' : 'FALSE');
+
+export const allMatchText = (row: GridRow): string =>
+  row.allMatch === 'Only in Comparison' ? 'Only in Comparison' : row.allMatch ? 'TRUE' : 'FALSE';
+
+/** FALSE cells are light red; cells showing `Only in Comparison` are light amber (SPEC §9.2). */
+export function highlightOf(text: string): Highlight {
+  if (text === 'FALSE') return 'false';
+  if (text === 'Only in Comparison') return 'only-in-comparison';
+  return null;
+}
+
+/** The grid's column headers, left to right (SPEC §9.2). */
+export function gridColumnHeaders(compareColumns: readonly string[]): string[] {
+  return [
+    'Key',
+    'Key Status',
+    'Duplicate Note',
+    'All Match',
+    ...compareColumns.flatMap((column) => [`${column}_Reference`, `${column}_Comparison`, `${column}_Match`]),
+  ];
+}
+
+/** One grid row as display text, keyed by column header. */
+export function gridRowTexts(row: GridRow): Record<string, string> {
+  const texts: Record<string, string> = {
+    Key: row.key,
+    'Key Status': row.keyStatus,
+    'Duplicate Note': row.duplicateNote,
+    'All Match': allMatchText(row),
+  };
+  for (const column of row.columns) {
+    texts[`${column.column}_Reference`] = valueText(column.reference);
+    texts[`${column.column}_Comparison`] = valueText(column.comparison);
+    texts[`${column.column}_Match`] = matchText(column.match);
+  }
+  return texts;
+}
+
+/**
+ * Which rows the grid shows (SPEC §9.2 Filters): every row, All Match = FALSE, `Only in Comparison`, or the
+ * mismatches in one compare column (by its position in the Compare Pairs). The Key search applies on top.
+ */
+export type GridView = 'all' | 'all-match-false' | 'only-in-comparison' | `mismatches:${number}`;
+
+export interface GridFilter {
+  view: GridView;
+  search: string;
+}
+
+export const NO_GRID_FILTER: GridFilter = { view: 'all', search: '' };
+
+export function gridViewOptions(compareColumns: readonly string[]): { value: GridView; label: string }[] {
+  return [
+    { value: 'all', label: 'All rows' },
+    { value: 'all-match-false', label: 'All Match = FALSE' },
+    { value: 'only-in-comparison', label: 'Only in Comparison' },
+    ...compareColumns.map((column, i) => ({ value: `mismatches:${i}` as GridView, label: `Mismatches in ${column}` })),
+  ];
+}
+
+export function gridFilterActive(filter: GridFilter): boolean {
+  return filter.view !== 'all' || filter.search.trim() !== '';
+}
+
+/** True when a grid row passes the filter. The Key search finds the text anywhere in the displayed key, ignoring case. */
+export function gridRowPasses(row: GridRow, filter: GridFilter): boolean {
+  const search = filter.search.trim().toLowerCase();
+  if (search !== '' && !row.key.toLowerCase().includes(search)) return false;
+  if (filter.view === 'all') return true;
+  if (filter.view === 'all-match-false') return row.allMatch === false;
+  if (filter.view === 'only-in-comparison') return row.keyStatus === 'Only in Comparison';
+  const index = Number(filter.view.slice('mismatches:'.length));
+  return row.columns[index]?.match === false;
+}
+
+// ---- Drill-down (SPEC §9.2, §7) -----------------------------------------------------------------------------
+
+export interface DrillDownSide {
+  side: Side;
+  aggregated: boolean;
+  /** This side's headers of the Compare Pairs, in table order. */
+  columns: string[];
+  /** The aggregation function of each compare column; null on a side that is not aggregated. */
+  functions: (AggregationFunction | null)[];
+  /** The source rows that make up the side's values, in source row order, with their original compare values. */
+  rows: { row: number; key: string; values: Value[] }[];
+  /** The values compared for the key: the aggregated results on an aggregated side, else the row's values. */
+  result: Value[] | null;
+}
+
+export interface DrillDown {
+  key: string;
+  keyStatus: GridRow['keyStatus'];
+  sides: DrillDownSide[];
+}
+
+/** The drill-down opens when either side is aggregated (SPEC §9.2). */
+export function drillDownAvailable(results: Results): boolean {
+  return results.comparison.aggregated || results.reference.aggregated;
+}
+
+/** The source rows behind each side's values for one grid row. */
+export function drillDown(results: Results, row: GridRow): DrillDown {
+  return {
+    key: row.key,
+    keyStatus: row.keyStatus,
+    sides: sides.map((side): DrillDownSide => {
+      const resultsSide = results[pickOf(side)];
+      const byRow = new Map(resultsSide.rows.map((sourceRow) => [sourceRow.row, sourceRow]));
+      const rows = row.sourceRows[pickOf(side)].map((number) => {
+        const sourceRow = byRow.get(number)!;
+        return { row: number, key: sourceRow.displayedKey, values: sourceRow.values };
+      });
+      const result =
+        side === 'Comparison'
+          ? row.columns.map((column) => column.comparison)
+          : row.keyStatus === 'Only in Comparison'
+            ? null
+            : row.columns.map((column) => column.reference!);
+      return {
+        side,
+        aggregated: resultsSide.aggregated,
+        columns: resultsSide.compareColumns.map((c) => resultsSide.headers[c]!),
+        functions: results.setup.comparePairs.map((pair) => (resultsSide.aggregated ? pair.function : null)),
+        rows,
+        result,
+      };
+    }),
+  };
+}
+
+// ---- Duplicates, Exceptions and Data issues sections (SPEC §9.3) --------------------------------------------
+
+export interface DuplicateLine {
+  compositeKey: string;
+  key: string;
+  repeatsOn: string;
+  comparisonRows: number;
+  referenceRows: number;
+  handling: string;
+}
+
+const joinSides = (names: readonly Side[]) => names.join(' and ');
+
+/**
+ * The Duplicates section: each duplicate key with the sides on which it repeats, its row count on each side and the
+ * handling applied. When the handling differs between the sides it repeats on, each side's handling is named.
+ */
+export function duplicateLines(results: Results): DuplicateLine[] {
+  return results.duplicates.map((key) => {
+    const applied = key.repeatsOn.map((side) => ({ side, handling: key.handling[pickOf(side)]! }));
+    const same = applied.every((entry) => entry.handling === applied[0]!.handling);
+    return {
+      compositeKey: key.compositeKey,
+      key: key.displayedKey,
+      repeatsOn: joinSides(key.repeatsOn),
+      comparisonRows: key.rows.comparison.length,
+      referenceRows: key.rows.reference.length,
+      handling: same ? applied[0]!.handling : applied.map((entry) => `${entry.side}: ${entry.handling}`).join('; '),
+    };
+  });
+}
+
+export const rowsText = (rows: readonly number[]): string => rows.join(', ');
+
+export interface ExceptionLine {
+  compositeKey: string;
+  key: string;
+  sourceRows: string;
+  /** The Reference compare values as displayed, keyed by the Compare Pair's Comparison header (convention C14). */
+  values: Record<string, string>;
+}
+
+export function exceptionLines(results: Results): ExceptionLine[] {
+  return results.exceptions.map((row) => ({
+    compositeKey: row.compositeKey,
+    key: row.key,
+    sourceRows: rowsText(row.sourceRows),
+    values: Object.fromEntries(row.values.map((value) => [value.column, valueText(value.reference)])),
+  }));
+}
+
+export interface DataIssueLine {
+  id: string;
+  side: Side;
+  sourceRows: string;
+  column: string;
+  value: string;
+  type: DataIssueType;
+}
+
+export interface DataIssueFilter {
+  type: DataIssueType | null;
+  side: Side | null;
+}
+
+export function dataIssueLines(results: Results): DataIssueLine[] {
+  return results.dataIssues.map((issue, i) => ({
+    id: String(i),
+    side: issue.side,
+    sourceRows: rowsText(issue.rows),
+    column: issue.column,
+    value: displayText(issue.value),
+    type: issue.type,
+  }));
+}
+
+export function dataIssuePasses(line: DataIssueLine, filter: DataIssueFilter): boolean {
+  return (filter.type === null || line.type === filter.type) && (filter.side === null || line.side === filter.side);
+}
+
+/** Every issue type, each with its count in the run, for the Data issues type filter. */
+export function dataIssueTypeOptions(results: Results): { value: DataIssueType; label: string }[] {
+  return DATA_ISSUE_TYPES.map((type) => ({ value: type, label: `${type} (${formatCount(results.summary.dataIssuesByType[type] ?? 0)})` }));
+}

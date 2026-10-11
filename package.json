@@ -23,6 +23,8 @@
     "@mantine/core": "^9.7.1",
     "@mantine/hooks": "^9.7.1",
     "@tabler/icons-react": "^3.49.0",
+    "ag-grid-community": "^36.2.0",
+    "ag-grid-react": "^36.2.0",
     "exceljs": "^4.4.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
