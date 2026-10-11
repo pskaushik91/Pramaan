@@ -1,0 +1,27 @@
+{
+  "id": "EX-01",
+  "kind": "export",
+  "runs": [
+    {
+      "run": "EX-01",
+      "scope": "sameResultsAs",
+      "sameResultsAs": "Main"
+    }
+  ],
+  "references": ["IN-02"],
+  "assertions": [
+    {
+      "type": "exportFileName",
+      "run": "EX-01",
+      "pattern": "^Comparison_vs_Reference_\\d{8}_\\d{4}\\.xlsx$"
+    },
+    {
+      "type": "sourceFilesUnchanged",
+      "files": ["Comparison.xlsx", "Reference.xlsx"]
+    },
+    {
+      "type": "behaviour",
+      "description": "Live folder mode (Chromium), on a temporary copy of test-data/ (the OPFS folder) with write access granted. The test fixes the browser time zone to Asia/Kolkata and the clock to 2027-04-01 09:30 local time. Choose the folder, load the Setup of run EX-01 (the Main Setup), Run, then click Export to Excel. Exactly one new file appears in the folder, named Comparison_vs_Reference_20270401_0930.xlsx (it matches the exportFileName pattern: the Comparison and Reference file names without their extension, C15, then the local date as YYYYMMDD and the local time as HHMM); no browser download is offered; the file opens with ExcelJS as a valid workbook (its contents are checked by EX-04 to EX-08). The source files are unchanged and no other file in the folder is changed."
+    }
+  ]
+}

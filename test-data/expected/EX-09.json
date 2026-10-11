@@ -1,0 +1,22 @@
+{
+  "id": "EX-09",
+  "kind": "export",
+  "runs": [
+    {
+      "run": "EX-09",
+      "scope": "sameResultsAs",
+      "sameResultsAs": "DU-12"
+    }
+  ],
+  "references": ["DU-12", "DU-06"],
+  "assertions": [
+    {
+      "type": "behaviour",
+      "description": "Run EX-09 (the DU-12 Setup: sheet DU-12; Key Pair Trade ID; Compare Pairs Notional / Notional Amt, Quantity, Counterparty; Exclude on both sides; Proceed at the pop-up), export, open the Duplicates sheet with ExcelJS. Header row, in this order: Side, Source Row, Key, Key Status, Handling Applied, Differing Columns, Trade ID, Notional / Notional Amt, Quantity, Counterparty, Book, Trader, Region, Status (the SPEC 6.7 layout: Key Pair column, Compare Pair columns, the Comparison sheet's remaining columns Book and Trader, the Reference sheet's remaining columns Region and Status). Exactly 7 data rows, one per row of each duplicate key from both sides (T9202, which does not repeat, is absent): (1) Comparison, 2, T9201, Duplicate (excluded), Excluded, Notional / Notional Amt, Trader, Status, T9201, 1000000 (number, format #,##0.00), 100 (number), Barclays, FX-LDN, A. Shah, empty, empty. (2) Comparison, 3, T9201, Duplicate (excluded), Excluded, Notional / Notional Amt, Trader, Status, T9201, 1250000 (number, #,##0.00), 100, BARCLAYS, FX-LDN, R. Iyer, empty, empty. (3) Reference, 2, T9201, Duplicate (excluded), Excluded, Notional / Notional Amt, Trader, Status, T9201, the text 1,000,000.00, the text 100.00, barclays, empty, empty, EMEA, Live. (4) Reference, 3, T9201, Duplicate (excluded), Excluded, Notional / Notional Amt, Trader, Status, T9201, 1000000 (number, General), 100, Barclays, empty, empty, EMEA, Amended. (5) Comparison, 5, T9203, Duplicate (excluded), Excluded, empty Differing Columns, T9203, 500000 (number, #,##0.00), 50, UBS, FX-LDN, R. Iyer, empty, empty. (6) Comparison, 6: the same values as row (5). (7) Reference, 5, T9203, Duplicate (excluded), Excluded, empty Differing Columns, T9203, 500000 (number, General), 50, UBS, empty, empty, EMEA, Live. Differing Columns is the text Notional / Notional Amt, Trader, Status (the differing headers in layout order joined with comma and space, the complement of DU-12's Same line) on every T9201 row, and empty on every T9203 row (nothing differs). Source Row is a number cell; values are original values with their original types, as in EX-05. Rows are listed by key (T9201, then T9203), Comparison rows before Reference rows; tests compare rows order-insensitively."
+    },
+    {
+      "type": "behaviour",
+      "description": "Key Status and Handling Applied under First occurrence, run DU-06 (both sides First occurrence; layout columns Trade ID, Notional, Counterparty, with no remaining columns). The T8604 rows (T8604 repeats on both sides) are exactly: Comparison, 7, T8604, Found, First row used, Notional, T8604, 750000, Nomura; Comparison, 8, T8604, Duplicate (not used), First row used, Notional, T8604, 800000, Nomura; Reference, 6, T8604, Found, First row used, Notional, T8604, 750000, Nomura; Reference, 7, T8604, Duplicate (not used), First row used, Notional, T8604, 800000, Nomura. The sheet also holds the rows of T8602 (Comparison rows 3, 4, 5 and Reference row 3) and T8603 (Comparison row 6 and Reference rows 4, 5): 11 data rows in all; their Key Status is that of the row in expected/DU-06.json (Comparison 3 Found, 4 and 5 Duplicate (not used); Reference 4 Found, 5 Duplicate (not used); Comparison 6 and Reference 3 Found). Not asserted: Handling Applied on the row of the side where the key does not repeat (Reference row 3 of T8602, Comparison row 6 of T8603), which SPEC leaves open."
+    }
+  ]
+}

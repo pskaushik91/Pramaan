@@ -1,0 +1,32 @@
+{
+  "id": "RS-08",
+  "kind": "results-screen",
+  "runs": [
+    {
+      "run": "RS-08",
+      "scope": "sameResultsAs",
+      "sameResultsAs": "Main"
+    }
+  ],
+  "references": [
+    "IN-02", "IN-03", "IN-04", "IN-05", "IN-06", "IN-07", "IN-11", "IN-12", "IN-13", "IN-14", "IN-15", "IN-16",
+    "IN-17", "IN-18", "IN-22", "IN-24",
+    "KY-01", "KY-02", "KY-03", "KY-04", "KY-05", "KY-06", "KY-07", "KY-08", "KY-09", "KY-10", "KY-11", "KY-12", "KY-13",
+    "DU-01", "DU-02", "DU-03", "DU-04", "DU-05", "DU-06", "DU-07", "DU-08", "DU-11",
+    "AG-01", "AG-02", "AG-03", "AG-04", "AG-05", "AG-06", "AG-07", "AG-08", "AG-09", "AG-10", "AG-11",
+    "AG-13", "AG-14", "AG-15",
+    "NU-01", "NU-02", "NU-03", "NU-04", "NU-05", "NU-06", "NU-07", "NU-08", "NU-09", "NU-10", "NU-11", "NU-12",
+    "NU-13", "NU-14",
+    "TX-01", "TX-02", "TX-03", "TX-04", "TX-05", "TX-06",
+    "DT-01", "DT-02", "DT-03", "DT-04", "DT-05", "DT-06", "DT-07", "DT-08", "DT-09", "DT-10",
+    "BL-01", "BL-02", "BL-03", "BL-04", "BL-05", "BL-06", "BL-07",
+    "ST-01", "ST-02",
+    "EX-08"
+  ],
+  "assertions": [
+    {
+      "type": "behaviour",
+      "description": "For every run of every referenced scenario (every engine scenario that produces a results grid, i.e. all of IN-22's list except the validation-blocked IN-19, IN-20, IN-21 and AG-12, plus IN-22 itself, DU-11 and EX-08), in Chromium and WebKit: load the run's Setup from test-data/setups, run it (clicking Proceed at the duplicate pop-up when one appears), and read the rendered results grid. It equals the grid of the run's full expectation (or, for a sameResultsAs run such as Main-xls, Main-csv, Main-tz, IN-24-lf and IN-24-cr, the grid of the run it names): the same number of rows, in the same order (C4); for each row the Key (displayed key), Key Status, Duplicate Note and All Match (TRUE, FALSE or Only in Comparison); and for each Compare Pair, in table order, the Reference value, the Comparison value and the Match, where a value is compared as its display text (text: its text; number and date: its display; boolean: TRUE or FALSE; error: its code; blank or null: an empty cell) and Match is TRUE, FALSE or empty (null). Every value matches; any difference fails the scenario and names the run, key and column. Not included: runs whose expected file holds only a summary or a validation result (they have no expected grid)."
+    }
+  ]
+}

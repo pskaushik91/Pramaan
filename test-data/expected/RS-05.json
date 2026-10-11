@@ -1,0 +1,22 @@
+{
+  "id": "RS-05",
+  "kind": "results-screen",
+  "runs": [
+    {
+      "run": "RS-05",
+      "scope": "sameResultsAs",
+      "sameResultsAs": "DU-06"
+    }
+  ],
+  "references": ["DU-06", "DU-07", "DU-08"],
+  "assertions": [
+    {
+      "type": "behaviour",
+      "description": "Run RS-05 (the DU-06 Setup: First occurrence on both sides). The Duplicate Note column shows, per grid row (expected/DU-06.json): T8601 blank; T8602 Comparison: first of 3 rows used; T8603 Reference: first of 2 rows used; T8604 Comparison: first of 2 rows used; Reference: first of 2 rows used. The values shown are those of the row used: T8602 Notional_Comparison 2000000 (Comparison row 3, not rows 4 or 5) against Notional_Reference 3000000, Notional_Match FALSE; T8603 Notional_Reference 500000 (Reference row 4, not row 5), TRUE; T8604 750000 on both sides (Comparison row 7, Reference row 6), TRUE."
+    },
+    {
+      "type": "behaviour",
+      "description": "Run DU-07 (Last occurrence on both sides), expected/DU-07.json: T8701 blank; T8702 Comparison: last of 3 rows used, Notional_Comparison 3000000 (Comparison row 5) against 3000000, TRUE; T8703 Reference: last of 2 rows used, Notional_Reference 450000 (Reference row 5) against Notional_Comparison 500000, FALSE; T8704 Comparison: last of 2 rows used; Reference: last of 2 rows used, 800000 on both sides, TRUE. Run DU-08 (Comparison First occurrence, Reference Exclude), expected/DU-08.json: T8801 blank; T8803 Comparison: first of 2 rows used; T8802 (excluded on both sides) is not in the grid."
+    }
+  ]
+}

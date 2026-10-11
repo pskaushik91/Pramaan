@@ -1,0 +1,27 @@
+{
+  "id": "EX-11",
+  "kind": "export",
+  "runs": [
+    {
+      "run": "EX-11",
+      "scope": "sameResultsAs",
+      "sameResultsAs": "Main"
+    }
+  ],
+  "references": ["IN-02", "EX-01"],
+  "assertions": [
+    {
+      "type": "exportFileName",
+      "run": "EX-11",
+      "pattern": "^Comparison_vs_Reference_\\d{8}_\\d{4}\\.xlsx$"
+    },
+    {
+      "type": "sourceFilesUnchanged",
+      "files": ["Comparison.xlsx", "Reference.xlsx"]
+    },
+    {
+      "type": "behaviour",
+      "description": "WebKit (read-only folder mode). The test fixes the browser time zone to Asia/Kolkata and the clock to 2027-04-01 09:30 local time. Choose test-data/ through the webkitdirectory input, load the Setup of run EX-11 (the Main Setup), Run, then click Export to Excel. The workbook is saved as a browser download named Comparison_vs_Reference_20270401_0930.xlsx, the same name live folder mode writes at that clock time (EX-01). Opened with ExcelJS, it has the same sheets in the same order, and every sheet has the same cells (values, cell types, number formats and fills), header formatting (bold, frozen, filter) and Summary contents (including the same run date and time) as the workbook Chromium writes to the folder in live folder mode for the same Setup at the same clock time. The workbooks are compared cell by cell, not byte by byte. Nothing is written into the chosen folder (read-only folder mode cannot write)."
+    }
+  ]
+}

@@ -628,11 +628,7 @@ describe('checkTestData', () => {
  * Scenario IDs whose files, setup and expected results have not been authored yet.
  * Each authoring task removes its IDs from this list.
  */
-const NOT_YET_COVERED: string[] = [
-  'RS-01', 'RS-02', 'RS-03', 'RS-04', 'RS-05', 'RS-06', 'RS-07', 'RS-08',
-  'EX-01', 'EX-02', 'EX-03', 'EX-04', 'EX-05', 'EX-06', 'EX-07', 'EX-08', 'EX-09', 'EX-10',
-  'EX-11',
-];
+const NOT_YET_COVERED: string[] = [];
 
 const problemId = (problem: string): string => problem.split(':')[0];
 

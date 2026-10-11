@@ -1,0 +1,162 @@
+{
+  "id": "EX-08",
+  "kind": "export",
+  "runs": [
+    {
+      "run": "EX-08",
+      "scope": "full",
+      "prepared": {
+        "comparison": {
+          "sourceRows": 4,
+          "skippedEmptyRows": [4],
+          "rows": [
+            {
+              "row": 2, "keyParts": ["E0801", "FX-LDN"], "displayedKey": "E0801|FX-LDN", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 1000000, "display": "1000000" },
+                "Counterparty": { "type": "text", "text": "Barclays" }
+              }
+            },
+            {
+              "row": 3, "keyParts": ["E0802", "FX-LDN"], "displayedKey": "E0802|FX-LDN", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 2000000, "display": "2000000" },
+                "Counterparty": { "type": "text", "text": "HSBC" }
+              }
+            },
+            {
+              "row": 5, "keyParts": ["E0803", "IR-LDN"], "displayedKey": "E0803|IR-LDN", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 500000, "display": "500000" },
+                "Counterparty": { "type": "error", "error": "#N/A" }
+              }
+            },
+            {
+              "row": 6, "keyParts": ["E0804", "CR-LDN"], "displayedKey": "E0804|CR-LDN", "status": "Only in Comparison",
+              "values": {
+                "Notional": { "type": "number", "number": 750000, "display": "750000" },
+                "Counterparty": { "type": "text", "text": "Nomura" }
+              }
+            }
+          ]
+        },
+        "reference": {
+          "sourceRows": 4,
+          "skippedEmptyRows": [],
+          "rows": [
+            {
+              "row": 2, "keyParts": ["E0801", "FX-LDN"], "displayedKey": "E0801|FX-LDN", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 1000000, "display": "1000000" },
+                "Counterparty": { "type": "text", "text": "Barclays" }
+              }
+            },
+            {
+              "row": 3, "keyParts": ["E0802", "FX-LDN"], "displayedKey": "E0802|FX-LDN", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 2500000, "display": "2500000" },
+                "Counterparty": { "type": "text", "text": "HSBC" }
+              }
+            },
+            {
+              "row": 4, "keyParts": ["E0803", "IR-LDN"], "displayedKey": "E0803|IR-LDN", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 500000, "display": "500000" },
+                "Counterparty": { "type": "text", "text": "UBS" }
+              }
+            },
+            {
+              "row": 5, "keyParts": ["E0805", ""], "displayedKey": "E0805|", "status": "Only in Reference",
+              "values": {
+                "Notional": { "type": "error", "error": "#DIV/0!" },
+                "Counterparty": { "type": "text", "text": "BNP Paribas" }
+              }
+            }
+          ]
+        }
+      },
+      "dataIssues": [
+        { "side": "Comparison", "rows": [5], "column": "Counterparty", "value": { "type": "error", "error": "#N/A" }, "type": "Excel error value" },
+        { "side": "Reference", "rows": [5], "column": "Book", "value": { "type": "blank" }, "type": "Partly blank key" },
+        { "side": "Reference", "rows": [5], "column": "Notional", "value": { "type": "error", "error": "#DIV/0!" }, "type": "Excel error value" }
+      ],
+      "duplicates": [],
+      "grid": [
+        {
+          "key": "E0801|FX-LDN", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 1000000, "display": "1000000" }, "comparison": { "type": "number", "number": 1000000, "display": "1000000" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "Barclays" }, "comparison": { "type": "text", "text": "Barclays" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [2], "reference": [2] }
+        },
+        {
+          "key": "E0802|FX-LDN", "keyStatus": "Found", "duplicateNote": "", "allMatch": false,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 2500000, "display": "2500000" }, "comparison": { "type": "number", "number": 2000000, "display": "2000000" }, "match": false },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "HSBC" }, "comparison": { "type": "text", "text": "HSBC" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [3], "reference": [3] }
+        },
+        {
+          "key": "E0803|IR-LDN", "keyStatus": "Found", "duplicateNote": "", "allMatch": false,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 500000, "display": "500000" }, "comparison": { "type": "number", "number": 500000, "display": "500000" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "UBS" }, "comparison": { "type": "error", "error": "#N/A" }, "match": false }
+          ],
+          "sourceRows": { "comparison": [5], "reference": [4] }
+        },
+        {
+          "key": "E0804|CR-LDN", "keyStatus": "Only in Comparison", "duplicateNote": "", "allMatch": "Only in Comparison",
+          "columns": [
+            { "column": "Notional", "reference": null, "comparison": { "type": "number", "number": 750000, "display": "750000" }, "match": null },
+            { "column": "Counterparty", "reference": null, "comparison": { "type": "text", "text": "Nomura" }, "match": null }
+          ],
+          "sourceRows": { "comparison": [6], "reference": [] }
+        }
+      ],
+      "exceptions": [
+        {
+          "key": "E0805|",
+          "sourceRows": [5],
+          "values": [
+            { "column": "Notional", "reference": { "type": "error", "error": "#DIV/0!" } },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "BNP Paribas" } }
+          ]
+        }
+      ],
+      "summary": {
+        "comparison": { "sourceRows": 4, "comparedRows": 4, "duplicateKeys": 0, "duplicateRows": 0 },
+        "reference": { "sourceRows": 4, "comparedRows": 4, "duplicateKeys": 0, "duplicateRows": 0 },
+        "found": 3,
+        "onlyInComparison": 1,
+        "onlyInReference": 1,
+        "duplicateExcludedKeys": 0,
+        "duplicateNotUsedRows": 0,
+        "mismatchesByColumn": { "Notional": 1, "Counterparty": 1 },
+        "allMatchFalse": 2,
+        "dataIssuesByType": { "Excel error value": 2, "Partly blank key": 1 }
+      }
+    }
+  ],
+  "references": ["DU-04", "DU-06", "IN-14", "IN-16"],
+  "assertions": [
+    {
+      "type": "exportSheets",
+      "run": "EX-08",
+      "sheets": ["Summary", "Results", "Annotated Comparison", "Duplicates", "Exceptions", "Data Issues"]
+    },
+    {
+      "type": "behaviour",
+      "description": "Run EX-08 (Comparison.xlsx and Reference.xlsx, sheet EX-08; Key Pairs Trade ID, Book; Compare Pairs Notional, Counterparty; SPEC 13 defaults), then Export to Excel and open the workbook with ExcelJS. The Annotated Comparison sheet's header row (row 1) is exactly, in this order: Key, Key Status, Duplicate Note, Trade ID, Book, Notional, Notional_Reference (2), Notional_Match, Notional_Reference, Counterparty, Counterparty_Reference, Counterparty_Match, Currency. The three added columns are at the front; Notional_Reference (2) and Notional_Match are inserted straight after Notional, and the inserted Reference header gets ' (2)' because the sheet already has a column named Notional_Reference, which keeps its own name and values; Counterparty_Reference and Counterparty_Match are inserted straight after Counterparty (no clash); Currency, which is not compared, keeps its place at the end with nothing inserted after it. Sheet row n holds Comparison source row n, and there is no row after row 6. Row 2: E0801|FX-LDN, Found, blank, E0801, FX-LDN, 1000000, 1000000, TRUE, 1000000, Barclays, Barclays, TRUE, USD. Row 3: E0802|FX-LDN, Found, blank, E0802, FX-LDN, 2000000, 2500000, FALSE, 2400000, HSBC, HSBC, TRUE, GBP (Notional_Reference (2) holds the Reference value 2500000; the existing Notional_Reference keeps the source value 2400000). Row 4 (the empty source row, skipped) is included and every cell of it is blank, the added columns included. Row 5: E0803|IR-LDN, Found, blank, E0803, IR-LDN, 500000, 500000, TRUE, 500000, the text #N/A (the Comparison error cell written as the text of its code), UBS, FALSE, EUR. Row 6: E0804|CR-LDN, Only in Comparison, blank, E0804, CR-LDN, 750000, blank, blank, 750000, Nomura, blank, blank, USD. Numbers are number cells (General format); TRUE and FALSE are boolean cells; the Key is the row's displayed key. Exactly two cells are filled light red #FFC7CE: row 3 Notional_Match and row 5 Counterparty_Match."
+    },
+    {
+      "type": "behaviour",
+      "description": "Key Status per row and the Duplicate Note, run DU-06 (First occurrence on both sides; Comparison sheet DU-06 columns Trade ID, Notional, Counterparty). The Annotated Comparison header row is Key, Key Status, Duplicate Note, Trade ID, Notional, Notional_Reference, Notional_Match, Counterparty, Counterparty_Reference, Counterparty_Match. Row 2: T8601, Found, blank Duplicate Note, Notional_Reference 1000000, Notional_Match TRUE. Row 3: T8602, Found, Duplicate Note Comparison: first of 3 rows used, Notional 2000000, Notional_Reference 3000000, Notional_Match FALSE (light red), Counterparty_Reference HSBC, Counterparty_Match TRUE. Rows 4 and 5: Key T8602, Key Status Duplicate (not used). Row 6: T8603, Found, Duplicate Note Reference: first of 2 rows used, Notional_Reference 500000, Notional_Match TRUE. Row 7: T8604, Found, Duplicate Note Comparison: first of 2 rows used; Reference: first of 2 rows used, Notional_Reference 750000, Notional_Match TRUE. Row 8: Key T8604, Key Status Duplicate (not used). Not asserted on the Duplicate (not used) rows: their Duplicate Note, _Reference and _Match cells (SPEC leaves them open). Run DU-04 (Exclude): Key Status row 2 Found (T8401), row 3 Duplicate (excluded) (T8402), row 4 Only in Comparison (T8403), row 5 Duplicate (excluded) (T8402), rows 6 and 7 Duplicate (excluded) (T8405); their _Reference and _Match cells are not asserted except row 2 (Notional_Reference 1000000, TRUE; Counterparty_Reference Barclays, TRUE) and row 4 (Only in Comparison: its Notional_Reference, Notional_Match, Counterparty_Reference and Counterparty_Match cells are blank)."
+    },
+    {
+      "type": "behaviour",
+      "description": "After unmerging, and skipped rows. Run IN-16: the Annotated Comparison sheet holds no merged range; its Counterparty cells in rows 2, 3 and 4 all hold Barclays (the filled value of the former merged range C2:C4) and row 5 holds HSBC; Counterparty_Match is TRUE on rows 2 to 5. Run IN-14: rows 2, 4 and 6 (T8201, T8202, T8203) are Found with every Match TRUE; rows 3 (empty) and 5 (only spaces) are included in place, and their Key, Key Status, Duplicate Note, Notional_Reference, Notional_Match, Counterparty_Reference and Counterparty_Match cells are blank; row 3's source cells are blank too (row 5's source cells, which hold only spaces, are not asserted)."
+    }
+  ]
+}
