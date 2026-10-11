@@ -7,7 +7,7 @@ const repoRoot = resolve(fileURLToPath(new URL('../../', import.meta.url)));
 const python = join(repoRoot, '.venv', 'bin', 'python');
 const script = join(repoRoot, 'scripts', 'test-data', 'encrypt.py');
 
-export const VENV_SETUP_COMMAND = 'python3 -m venv .venv && .venv/bin/pip install msoffcrypto-tool';
+export const VENV_SETUP_COMMAND = 'python3 -m venv .venv && .venv/bin/pip install -r scripts/test-data/requirements.txt';
 
 export class EncryptionToolError extends Error {}
 

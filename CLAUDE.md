@@ -88,13 +88,13 @@ These match `package.json`; keep the two in sync. Scripts use `cross-env` for th
 
 - `npm run dev` starts the Vite dev server. `localhost` is a secure context, which the File System Access API requires.
 - `npm run build` type-checks, then builds. `npm run preview` serves the built app from a static server on localhost.
-- `npm test` runs Vitest twice, under `TZ=Asia/Kolkata` and under `TZ=UTC`. It covers `src/**/*.test.ts`, `tests/test-data/**/*.test.ts` and `tests/lint/**/*.test.ts` (the engine lint-restriction self-test).
+- `npm test` runs Vitest twice, under `TZ=Asia/Kolkata` and under `TZ=UTC`. It covers `src/**/*.test.ts`, `tests/test-data/**/*.test.ts`, `tests/lint/**/*.test.ts` (the engine lint-restriction self-test) and `tests/tooling/**/*.test.ts` (check:deps).
 - `npm run test:e2e` runs Playwright in Chromium and WebKit (starts the dev server on port 5173; first run needs `npx playwright install chromium webkit`).
 - `npm run typecheck` type-checks the three tsconfigs (`tsconfig.app.json`, `tsconfig.engine.json` without the DOM lib, `tsconfig.node.json`). `npm run lint` runs ESLint, including the engine restrictions.
-- `npm run check:deps` fails if any `xlsx` entry in `package-lock.json` is not from `cdn.sheetjs.com`.
+- `npm run check:deps` fails unless `package-lock.json` has at least one `xlsx` package and every one (found by path, or by `name` for an npm alias) comes from `cdn.sheetjs.com`. `npm test` runs the same check (`tests/tooling/check-deps.test.ts`).
 - `npm run gen:test-data` regenerates `test-data/` except `expected/` and `README.md` (`tsx scripts/test-data/generate.ts`). Afterwards `git status` must show no changes.
 - `npm run check:test-data` checks coverage and consistency of `test-data/` (every §13 ID has files, Setups and expected results; see `test-data/README.md`). The same check runs inside `npm test`.
-- Python tooling lives in `.venv` (`python3 -m venv .venv && .venv/bin/pip install msoffcrypto-tool`), used to encrypt and decrypt the password-protected test workbook. `npm run gen:test-data` and `npm test` (determinism tests) need it.
+- Python tooling lives in `.venv` (`python3 -m venv .venv && .venv/bin/pip install -r scripts/test-data/requirements.txt`, which pins `msoffcrypto-tool==6.0.0`), used to encrypt and decrypt the password-protected test workbook. `npm run gen:test-data` and `npm test` (determinism tests) need it.
 
 To run a single test:
 

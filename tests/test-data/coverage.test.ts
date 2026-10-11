@@ -106,6 +106,14 @@ function baseExpected(): Json {
             columns: [{ column: 'Notional', reference: num(100), comparison: num(100), match: true }],
             sourceRows: { comparison: [2], reference: [2] },
           },
+          {
+            key: '25',
+            keyStatus: 'Only in Comparison',
+            duplicateNote: '',
+            allMatch: 'Only in Comparison',
+            columns: [{ column: 'Notional', reference: null, comparison: num(50), match: null }],
+            sourceRows: { comparison: [4], reference: [] },
+          },
         ],
         exceptions: [],
         summary: {
@@ -359,6 +367,7 @@ describe('checkTestData', () => {
       ];
       run.prepared.reference.rows[0].values = { 'Soci\u00e9t\u00e9': num(100) };
       run.dataIssues = [];
+      run.summary.dataIssuesByType = {};
       writeFileSync(join(root, 'expected', 'KY-01.json'), JSON.stringify(expected));
       expect(checkTestData({ root, scenarios: [scenario], specText: tinySpec, checkOrphans: false }), file).toEqual([]);
       // The empty record is row 3.
@@ -456,21 +465,26 @@ describe('checkTestData', () => {
       e.runs[0].duplicates = [{ displayedKey: '24', repeatsOn, rows: { comparison: [2], reference: [2] }, handling }];
     };
 
+    // These test the handling structure only; the fixture's summary does not count the added duplicate.
+    const structural = (p: string[]) => p.filter((x) => !x.includes('summary'));
+
     it('accepts duplicate handling with exactly one entry per repeating side', () => {
-      expect(problemsFor({ expected: dup({ comparison: 'Excluded' }, ['Comparison']) })).toEqual([]);
+      expect(structural(problemsFor({ expected: dup({ comparison: 'Excluded' }, ['Comparison']) }))).toEqual([]);
       expect(
-        problemsFor({ expected: dup({ comparison: 'First row used', reference: 'Last row used' }, ['Comparison', 'Reference']) }),
+        structural(
+          problemsFor({ expected: dup({ comparison: 'First row used', reference: 'Last row used' }, ['Comparison', 'Reference']) }),
+        ),
       ).toEqual([]);
     });
 
     it('reports a repeating side without a handling entry', () => {
-      const p = problemsFor({ expected: dup({ comparison: 'Excluded' }, ['Comparison', 'Reference']) });
+      const p = structural(problemsFor({ expected: dup({ comparison: 'Excluded' }, ['Comparison', 'Reference']) }));
       expect(p).toHaveLength(1);
       expect(p[0]).toMatch(/handling/);
     });
 
     it('reports a handling entry for a side that does not repeat', () => {
-      const p = problemsFor({ expected: dup({ comparison: 'Excluded', reference: 'Excluded' }, ['Comparison']) });
+      const p = structural(problemsFor({ expected: dup({ comparison: 'Excluded', reference: 'Excluded' }, ['Comparison']) }));
       expect(p).toHaveLength(1);
       expect(p[0]).toMatch(/handling/);
     });
@@ -503,8 +517,10 @@ describe('checkTestData', () => {
     it('reports exception columns that differ from the Compare Pairs, and accepts matching ones', () => {
       const exception = (column: string) => (e: Json) =>
         (e.runs[0].exceptions = [{ key: '26', sourceRows: [2], values: [{ column, reference: num(1) }] }]);
-      expect(problemsFor({ expected: exception('Notional') })).toEqual([]);
-      const p = problemsFor({ expected: exception('Nominal') });
+      // Only the column structure is under test here; the summary does not count this extra exception.
+      const structural = (p: string[]) => p.filter((x) => !x.includes('summary'));
+      expect(structural(problemsFor({ expected: exception('Notional') }))).toEqual([]);
+      const p = structural(problemsFor({ expected: exception('Nominal') }));
       expect(p).toHaveLength(1);
       expect(p[0]).toContain('exception');
     });
@@ -514,12 +530,79 @@ describe('checkTestData', () => {
         s.runs[0].setup.comparePairs.push({ comparison: 'Trade ID', reference: 'Trade ID', function: null });
       const cols = (names: string[]) => (e: Json) => {
         e.runs[0].summary.mismatchesByColumn = { Notional: 0, 'Trade ID': 0 };
-        e.runs[0].grid[0].columns = names.map((column) => ({ column, reference: num(1), comparison: num(1), match: true }));
+        for (const g of e.runs[0].grid) {
+          const found = g.keyStatus === 'Found';
+          g.columns = names.map((column) => ({ column, reference: found ? num(1) : null, comparison: num(1), match: found ? true : null }));
+        }
       };
       expect(problemsFor({ scenario: two, expected: cols(['Notional', 'Trade ID']) })).toEqual([]);
       const p = problemsFor({ scenario: two, expected: cols(['Trade ID', 'Notional']) });
+      expect(p).toHaveLength(2); // one per grid row
+      expect(p.every((x) => x.includes('grid'))).toBe(true);
+    });
+  });
+
+  describe('summary counts agree with the rest of the full expectation', () => {
+    const summaryProblems = (tweak: (e: Json) => void) => problemsFor({ expected: tweak }).filter((x) => x.includes('summary'));
+    const tampered: Array<[string, (sum: Json) => void]> = [
+      ['found', (sum) => (sum.found = 2)],
+      ['onlyInComparison', (sum) => (sum.onlyInComparison = 0)],
+      ['onlyInReference', (sum) => (sum.onlyInReference = 1)],
+      ['duplicateExcludedKeys', (sum) => (sum.duplicateExcludedKeys = 1)],
+      ['duplicateNotUsedRows', (sum) => (sum.duplicateNotUsedRows = 1)],
+      ['mismatchesByColumn', (sum) => (sum.mismatchesByColumn = { Notional: 1 })],
+      ['allMatchFalse', (sum) => (sum.allMatchFalse = 1)],
+      ['dataIssuesByType', (sum) => (sum.dataIssuesByType = {})],
+      ['dataIssuesByType', (sum) => (sum.dataIssuesByType = { 'Partly blank key': 2 })],
+      ['dataIssuesByType', (sum) => (sum.dataIssuesByType = { 'Partly blank key': 1, 'Blank key': 1 })],
+      ['comparison.sourceRows', (sum) => (sum.comparison.sourceRows = 3)],
+      ['reference.sourceRows', (sum) => (sum.reference.sourceRows = 2)],
+      ['comparison.comparedRows', (sum) => (sum.comparison.comparedRows = 1)],
+      ['reference.comparedRows', (sum) => (sum.reference.comparedRows = 2)],
+      ['comparison.duplicateKeys', (sum) => (sum.comparison.duplicateKeys = 1)],
+      ['reference.duplicateRows', (sum) => (sum.reference.duplicateRows = 2)],
+    ];
+
+    it.each(tampered)('reports a summary %s that the expectation does not support', (field, tweak) => {
+      const p = summaryProblems((e) => tweak(e.runs[0].summary));
       expect(p).toHaveLength(1);
-      expect(p[0]).toContain('grid');
+      expect(p[0]).toMatch(/^KY-01: run "KY-01": summary/);
+      expect(p[0]).toContain(field);
+    });
+
+    it('reports prepared sourceRows that differ from the prepared rows', () => {
+      const p = summaryProblems((e) => (e.runs[0].prepared.comparison.sourceRows = 3));
+      expect(p.some((x) => x.includes('comparison.sourceRows'))).toBe(true);
+    });
+
+    it('counts duplicates, excluded keys and not-used rows from the expectation', () => {
+      const p = summaryProblems((e) => {
+        const run = e.runs[0];
+        run.duplicates = [
+          { displayedKey: '24', repeatsOn: ['Comparison', 'Reference'], rows: { comparison: [2, 4], reference: [2] }, handling: { comparison: 'Excluded', reference: 'Excluded' } },
+        ];
+        run.prepared.comparison.rows[1].status = 'Duplicate (not used)';
+        Object.assign(run.summary, { duplicateExcludedKeys: 1, duplicateNotUsedRows: 1 });
+        Object.assign(run.summary.comparison, { duplicateKeys: 1, duplicateRows: 2 });
+        Object.assign(run.summary.reference, { duplicateKeys: 1, duplicateRows: 1 });
+      });
+      expect(p).toEqual([]);
+    });
+
+    it('counts Only in Reference keys once each, from the Reference rows and the exceptions', () => {
+      const p = summaryProblems((e) => {
+        const run = e.runs[0];
+        const ref = run.prepared.reference;
+        ref.sourceRows = 3;
+        ref.rows.push(
+          { row: 3, keyParts: ['26'], displayedKey: '26', status: 'Only in Reference', values: {} },
+          { row: 4, keyParts: ['26'], displayedKey: '26', status: 'Only in Reference', values: {} },
+        );
+        run.exceptions = [{ key: '26', sourceRows: [3, 4], values: [{ column: 'Notional', reference: num(1) }] }];
+        Object.assign(run.summary, { onlyInReference: 1 });
+        Object.assign(run.summary.reference, { sourceRows: 3, comparedRows: 2 });
+      });
+      expect(p).toEqual([]);
     });
   });
 
@@ -631,6 +714,7 @@ describe('checkTestData', () => {
     run.prepared.comparison.skippedEmptyRows = [];
     run.prepared.comparison.rows[1].row = 3;
     run.dataIssues = [];
+    run.summary.dataIssuesByType = {};
     writeFileSync(join(root, 'expected', 'KY-01.json'), JSON.stringify(expected));
     expect(checkTestData({ root, scenarios: [scenario], specText: tinySpec, checkOrphans: false })).toEqual([]);
   });

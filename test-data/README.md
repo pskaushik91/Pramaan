@@ -16,6 +16,7 @@ Test files, Setups and expected results for the Pramaan test scenarios in SPEC ย
 ## How to regenerate and check
 
 - `npm run gen:test-data` regenerates every file here except `expected/` and `README.md`. The output is byte-identical on every run and under any `TZ` (the encrypted workbook is re-encrypted only when its decrypted content changes).
+- The generator needs Python's `msoffcrypto-tool` for `Protected.xlsx`. Set it up once with `python3 -m venv .venv && .venv/bin/pip install -r scripts/test-data/requirements.txt` (pinned version).
 - `npm run check:test-data` checks coverage and consistency (below) and exits 1 if anything is wrong. The same check runs in `npm test` (`tests/test-data/coverage.test.ts`).
 - After regenerating, run `git status`: the deliberate clutter files must show as tracked, not ignored.
 - The repository's `.gitattributes` marks `test-data/**` as `-text`, so git never converts line endings in this folder (for example with `core.autocrlf` on Windows). The CSV files depend on their exact bytes: CRLF, LF and CR-only line endings (IN-24), a BOM (IN-06) and Windows-1252 (IN-05).
@@ -35,6 +36,7 @@ The generator and the scenario definitions live in `scripts/test-data/`. `script
 7. Every `workbookSheets` assertion lists exactly the sheet names of the generated file, in workbook order, and every `headers` assertion lists exactly the row-1 header texts of the generated sheet (see "Expected-file format").
 8. Lists that must name every scenario of a kind are complete, so they cannot go stale: IN-01 has a `workbookSheets` assertion for `Comparison.xlsx`; IN-22's `references` are every `engine` scenario except IN-22; RS-08's `references` are every scenario, other than RS-08 and EX-07, with a run whose expectation is `full` or whose `sameResultsAs` chain, followed to its end, ends at a `full` expectation; EX-07's `references` are every scenario, other than RS-08 and EX-07, with a run whose expectation is `full`, `sameResultsAs` (any target) or `summary`.
 9. No orphan files: every file in this folder is one the generator or the author produces (the generator never deletes, so a renamed or removed scenario, run or file must be deleted by hand).
+10. In every `full` expectation, the summary agrees with the expectation's own entries (grid, prepared rows, exceptions, duplicates, data issues): it only counts them (C12) and applies no SPEC rule.
 
 ## Setup format
 
@@ -65,6 +67,7 @@ The generator and the scenario definitions live in `scripts/test-data/`. `script
 - Each run is one of four scopes: `full` (prepared rows, data issues, duplicates, the results grid, exceptions and the summary), `summary` (summary counts only), `blocked` (the validation failures that stop the run) or `sameResultsAs` (another run's results, compared as defined by convention C18: the same results and display text, while value types may differ).
 - Values are typed (`blank`, `text`, `number` with its `display`, `date`, `boolean`, `error`) and always the original value as stored (C9).
 - `engine` scenarios need at least one run. `ui`, `results-screen` and `export` scenarios need at least one assertion or reference: they reuse engine results and add structured assertions (messages, folder listings, workbook sheets, validation failures, live key check lines, behaviours) checked by the e2e tests of the phase that builds them. Any scenario may also carry assertions.
+- A validation failure (in a `blocked` run or a `validation` assertion) gives its `problem`, and where they apply the `table` (or sheet), the pair `row` and the `header`. Harnesses check those fields as well as the message. `mustMention` lists strings that must appear in the message, compared case-insensitively: the minimum content, not the wording. For a failure on a pair row they include the table and the row (for example `Compare Pairs` and `row 2`), since SPEC ยง4.8 says each message names the table or sheet, the row and the problem. `message` is given only where SPEC quotes the text verbatim.
 - A `liveKeyCheck` assertion lists status lines that must appear in the live key check; it is not a complete list, so other lines may also be shown.
 - A `folderListing` assertion's lists are minimums, not a complete listing: `listed` files are shown and selectable; `unreadable` files are shown, marked "Can't read this file" and not selectable; `notListed` files are absent. A file in none of the lists is not asserted.
 - A `workbookSheets` assertion (`file`, `sheets`) gives the file's sheet names, complete and in workbook order.
