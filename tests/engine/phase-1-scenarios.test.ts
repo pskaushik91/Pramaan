@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { headerTexts, listSheets, readSheet } from '../../src/engine';
+import { UNREADABLE_MESSAGE, headerTexts, listSheets, readSheet } from '../../src/engine';
 import { classifyEntry } from '../../src/folder';
 import type { ExpectedFile, RunExpectation } from '../../scripts/test-data/expected-schema';
 import {
@@ -127,8 +127,7 @@ describe.each(PHASE_1_IDS)('%s', (id) => {
         for (const name of assertion.savedSetups ?? []) expect(scan.savedSetups, name).toContain(name);
       });
     } else if (assertion.type === 'message' && assertion.text === "Can't read this file") {
-      it('marks unreadable files "Can\'t read this file"', async () => {
-        const { UNREADABLE_MESSAGE } = await import('../../src/engine');
+      it('marks unreadable files "Can\'t read this file"', () => {
         expect(UNREADABLE_MESSAGE).toBe(assertion.text);
       });
     }
