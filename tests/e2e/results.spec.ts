@@ -8,6 +8,7 @@ import { expect, test } from './support/fixtures';
 import {
   backToSetup,
   gridKeys,
+  lastRun,
   openResultsTab,
   pick,
   readResultsGrid,
@@ -465,12 +466,38 @@ test('AG-16 drill-down from an aggregated row', async ({ page, folder }) => {
   await expect(result('Reference')).toHaveCount(0);
 });
 
-test('no drill-down when neither side is aggregated', async ({ page, folder }) => {
-  await folder.fill();
+test('the drill-down opens from any cell of a row, every time, when no side is aggregated (decision F16)', async ({ page, folder }) => {
+  await folder.fill({ only: ['Comparison.xlsx', 'Reference.xlsx'] });
   await folder.choose();
   await runSetupToResults(page, setupPath('Main'));
-  await page.getByTestId('results-grid').getByRole('gridcell', { name: 'T1001|FX-LDN', exact: true }).click();
-  await expect(page.getByTestId('drill-down')).toHaveCount(0);
+  const grid = page.getByTestId('results-grid');
+  const drill = page.getByTestId('drill-down');
+  const row = (key: string) => grid.locator(`.ag-row[row-id="${key}"]`);
+  const cell = (key: string, column: string) => row(key).locator(`.ag-cell[col-id="${column}"]`);
+  const close = async () => {
+    await page.keyboard.press('Escape');
+    await expect(drill).toHaveCount(0);
+  };
+  const t1005 = (await lastRun(page)).results.grid.find((line) => line.key === 'T1005|IR-NYC')!.compositeKey;
+  const t1001 = (await lastRun(page)).results.grid.find((line) => line.key === 'T1001|FX-LDN')!.compositeKey;
+  // The same row from each kind of cell, twice over: the pinned Key, the FALSE All Match, a value and a Match cell.
+  for (let round = 0; round < 2; round++) {
+    for (const column of ['Key', 'All Match', 'Notional_Reference', 'Notional_Match', 'Rate_Comparison']) {
+      await cell(t1005, column).click();
+      await expect(drill, `click on ${column}`).toHaveAttribute('data-key', 'T1005|IR-NYC');
+      await close();
+    }
+  }
+  // Another row, then the keyboard.
+  await cell(t1001, 'Counterparty_Comparison').click();
+  await expect(drill).toHaveAttribute('data-key', 'T1001|FX-LDN');
+  const side = (name: string) => drill.locator(`[data-testid=drill-down-side][data-side=${name}] [data-testid=drill-down-row-number]`);
+  await expect(side('Comparison')).toHaveText(['2']);
+  await expect(side('Reference')).toHaveText(['2']);
+  await close();
+  await cell(t1005, 'Key').focus();
+  await page.keyboard.press('Enter');
+  await expect(drill).toHaveAttribute('data-key', 'T1005|IR-NYC');
 });
 
 test('the results screens make no requests to other origins', async ({ page, folder }) => {

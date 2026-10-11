@@ -8,7 +8,7 @@ import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import type ExcelJS from 'exceljs';
 import { describe, expect, it } from 'vitest';
-import { buildExportWorkbook, FILL_FALSE, FILL_ONLY_IN_COMPARISON } from '../../src/export/workbook';
+import { BAND_FILLS, buildExportWorkbook, FILL_FALSE, FILL_ONLY_IN_COMPARISON } from '../../src/export/workbook';
 import { gridColumnHeaders, gridRowTexts, highlightOf } from '../../src/ui/state/results';
 import type { ExpectedFile, RunExpectation } from '../../scripts/test-data/expected-schema';
 import { expectedDisplay, findRunExpectation, loadExpected, runFull, TEST_DATA } from '../engine/harness';
@@ -271,6 +271,28 @@ describe('EX-06 formatting', () => {
     expect((await fills('EX-08', 'Annotated Comparison', 'row')).filter((cell) => cell.endsWith(FILL_FALSE))).toEqual(
       [`3 Notional_Match ${FILL_FALSE}`, `5 Counterparty_Match ${FILL_FALSE}`].sort(),
     );
+  });
+
+  it('colour-codes the header cells of each compared column and frames its columns (decision F18)', async () => {
+    const expectBands = async (name: string, groups: string[][], others: string[]) => {
+      const ws = await sheet('EX-06', name);
+      const { headers, rows } = sheetTable(ws);
+      groups.forEach((group, i) => {
+        for (const header of group) expect(fillOf(ws.getRow(1).getCell(headers.indexOf(header) + 1)), `${name} ${header}`).toBe(BAND_FILLS[i % BAND_FILLS.length]);
+        const first = headers.indexOf(group[0]!) + 1;
+        const last = headers.indexOf(group.at(-1)!) + 1;
+        for (let r = 1; r <= rows.length + 1; r++) {
+          expect(ws.getRow(r).getCell(first).border?.left?.style, `${name} row ${r} ${group[0]}`).toBe('medium');
+          expect(ws.getRow(r).getCell(last).border?.right?.style, `${name} row ${r} ${group.at(-1)}`).toBe('medium');
+        }
+      });
+      for (const header of others) expect(fillOf(ws.getRow(1).getCell(headers.indexOf(header) + 1)), `${name} ${header}`).toBeNull();
+    };
+    const columns = ['Notional', 'Trade Date', 'Counterparty', 'Rate'];
+    await expectBands('Results', columns.map((c) => [`${c}_Reference`, `${c}_Comparison`, `${c}_Match`]), ['Key', 'Key Status', 'Duplicate Note', 'All Match']);
+    await expectBands('Annotated Comparison', columns.map((c) => [c, `${c}_Reference`, `${c}_Match`]), ['Key', 'Key Status', 'Duplicate Note', 'Trade ID', 'Book', 'Currency']);
+    // The four compared columns get four different colours.
+    expect(new Set(BAND_FILLS).size).toBe(4);
   });
 
   it.each(['EX-06', 'AG-01'])('makes row 1 of every sheet of run %s a bold, frozen header row with a filter', async (run) => {

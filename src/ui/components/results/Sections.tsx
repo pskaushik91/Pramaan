@@ -1,5 +1,5 @@
 /** The Duplicates, Exceptions and Data issues sections of the results screen (SPEC §9.3). */
-import { Anchor, Button, Group, Select, Text } from '@mantine/core';
+import { Anchor, Button, Group, Select, Stack, Text } from '@mantine/core';
 import type { ColDef, GridApi } from 'ag-grid-community';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { DataIssueType, Results, Side } from '../../../engine';
@@ -10,6 +10,7 @@ import {
   dataIssueTypeOptions,
   duplicateLines,
   exceptionLines,
+  exceptionsDescription,
   type DataIssueFilter,
   type DataIssueLine,
   type DuplicateLine,
@@ -63,6 +64,7 @@ export function DuplicatesSection({ results }: { results: Results }) {
 /** Exceptions: the keys with the status `Only in Reference`, with their Reference source rows and compare values. */
 export function ExceptionsSection({ results }: { results: Results }) {
   const lines = useMemo(() => exceptionLines(results), [results]);
+  const description = exceptionsDescription(results);
   const columnDefs = useMemo(
     (): ColDef<ExceptionLine>[] => [
       { colId: 'Key', headerName: 'Key', valueGetter: (params) => params.data?.key ?? '', pinned: 'left', cellClass: 'pramaan-value' },
@@ -80,9 +82,16 @@ export function ExceptionsSection({ results }: { results: Results }) {
   );
   return (
     <div>
-      <Text size="sm" c="dimmed" mb="sm">
-        Keys with the status Only in Reference, with the Reference source row and the Reference compare values.
-      </Text>
+      <Stack gap={4} mb="sm" data-testid="exceptions-description">
+        <Text size="sm" fw={600}>
+          {description.summary}
+        </Text>
+        {description.details.map((line) => (
+          <Text key={line} size="sm" c="dimmed">
+            {line}
+          </Text>
+        ))}
+      </Stack>
       <DataGrid<ExceptionLine>
         testId="exceptions-table"
         rows={lines}
