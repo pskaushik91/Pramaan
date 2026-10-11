@@ -1,0 +1,164 @@
+/**
+ * The setup screen's state logic against the test-data folder (Phase 3): the live key check lines (SPEC §6.4), the
+ * duplicate pop-up text (§6.5), Swap (§2), the aggregation function column (§4.5), saving and loading setups (§4.9)
+ * and the Duplicate Review layout (§6.7), checked in Node. The e2e tests check the same scenarios in the browser.
+ */
+import { describe, expect, it } from 'vitest';
+import { duplicateReview, startRun, displayText } from '../../src/engine';
+import { setupFileSchema, type SetupFile } from '../../src/setup/setup-file';
+import { duplicatePopupText, keyCheckLines } from '../../src/ui/state/messages';
+import { keyCheck } from '../../src/engine';
+import {
+  movePair,
+  removePair,
+  addPair,
+  restoreSetup,
+  setAggregation,
+  setDuplicateHandling,
+  setPairFunction,
+  setPairHeader,
+  swap,
+  toEngineSetup,
+  toSetupFile,
+  type SetupState,
+} from '../../src/ui/state/setup';
+import { expectedFiles } from '../engine/expect-run';
+import { loadSetup, readTestFile } from '../engine/harness';
+import { checkSides, testDataFolder, testHeadersOf } from './folder-model';
+
+const folder = testDataFolder();
+const load = (run: string): SetupState => {
+  const restored = restoreSetup(loadSetup(run), folder, testHeadersOf);
+  expect(restored.notRestored, `run ${run} restores fully`).toEqual([]);
+  return restored.state;
+};
+const saved = (state: SetupState): SetupFile => {
+  const result = toSetupFile(state);
+  if (!result.ok) throw new Error(result.message);
+  return setupFileSchema.parse(result.file);
+};
+const lines = (state: SetupState) => {
+  const check = keyCheck(checkSides(state), toEngineSetup(state).keyPairs);
+  return check ? keyCheckLines(check).map((line) => line.text) : [];
+};
+
+const assertions = expectedFiles.flatMap((file) => (file.assertions ?? []).map((assertion) => ({ id: file.id, assertion })));
+
+describe('live key check lines for every liveKeyCheck assertion (SPEC §6.4)', () => {
+  const cases = assertions.flatMap(({ id, assertion }) => (assertion.type === 'liveKeyCheck' ? [{ id, run: assertion.run, want: assertion.lines }] : []));
+  it.each(cases)('$id run $run', ({ run, want }) => {
+    const got = lines(load(run));
+    for (const line of want) expect(got).toContain(line);
+  });
+});
+
+describe('duplicate pop-up for every duplicatePopup assertion (SPEC §6.5)', () => {
+  const cases = assertions.flatMap(({ id, assertion }) => (assertion.type === 'duplicatePopup' ? [{ id, run: assertion.run, text: assertion.text }] : []));
+  it.each(cases)('$id run $run', ({ run, text }) => {
+    const setup = loadSetup(run);
+    const started = startRun(toEngineSetup(load(run)), {
+      comparison: { name: setup.comparison.file, bytes: readTestFile(setup.comparison.file) },
+      reference: { name: setup.reference.file, bytes: readTestFile(setup.reference.file) },
+    });
+    expect(started.ok).toBe(true);
+    if (!started.ok) return;
+    expect(started.duplicateCounts.total > 0 ? duplicatePopupText(started.duplicateCounts) : null).toBe(text);
+  });
+});
+
+describe('setup transitions give the Setups the scenarios name', () => {
+  it('UI-10: Swap gives UI-10-swapped, and Swap again gives UI-10', () => {
+    const state = load('UI-10');
+    expect(saved(swap(state))).toEqual(loadSetup('UI-10-swapped'));
+    expect(saved(swap(swap(state)))).toEqual(loadSetup('UI-10'));
+    expect(lines(swap(state))).toContain('Reference: 4 rows → 3 groups after aggregation');
+  });
+
+  it('DU-09 and UI-12: [Aggregate this side] and the aggregation function column', () => {
+    let state = load('UI-12');
+    expect(state.comparePairs.map((pair) => pair.function)).toEqual([null, null]);
+    state = setAggregation(state, 'comparison', 'Aggregate by key');
+    expect(saved(state)).toEqual(loadSetup('DU-09-aggregated'));
+    state = setAggregation(state, 'reference', 'Aggregate by key');
+    state = setAggregation(state, 'comparison', 'None');
+    expect(saved(state)).toEqual(loadSetup('UI-12-reference-aggregated'));
+    state = setAggregation(state, 'reference', 'None');
+    expect(saved(state)).toEqual(loadSetup('UI-12'));
+    expect(saved(setAggregation(load('DU-09'), 'comparison', 'Aggregate by key'))).toEqual(loadSetup('DU-09-aggregated'));
+  });
+
+  it('UI-07: reordering and editing pairs gives the UI-07 Setup', () => {
+    let state = load('Main');
+    state = movePair(state, 'keyPairs', 1, 0);
+    state = removePair(state, 'comparePairs', 0);
+    state = addPair(state, 'comparePairs');
+    state = setPairHeader(state, 'comparePairs', state.comparePairs.length - 1, 'comparison', 'Currency', testHeadersOf('Reference.xlsx', 'Main'));
+    state = movePair(state, 'comparePairs', state.comparePairs.findIndex((pair) => pair.comparison === 'Rate'), 0);
+    // UI-07's steps give Rate, Trade Date, Counterparty, Currency; its Setup also has Counterparty above Trade Date.
+    state = movePair(state, 'comparePairs', state.comparePairs.findIndex((pair) => pair.comparison === 'Counterparty'), 1);
+    expect(saved(state)).toEqual(loadSetup('UI-07'));
+  });
+
+  it('UI-14 and UI-24: the Setup built on screen saves as UI-14 and UI-24', () => {
+    let state = load('Main');
+    state = movePair(state, 'keyPairs', 1, 0);
+    state = setDuplicateHandling(state, 'comparison', 'Last occurrence');
+    state = setDuplicateHandling(state, 'reference', 'First occurrence');
+    state = setAggregation(state, 'reference', 'Aggregate by key');
+    const order = ['Rate', 'Notional', 'Counterparty', 'Trade Date'];
+    for (const [to, header] of order.entries()) state = movePair(state, 'comparePairs', state.comparePairs.findIndex((pair) => pair.comparison === header), to);
+    state = setPairFunction(state, 0, 'Avg');
+    state = setPairFunction(state, 2, 'Count');
+    state = setPairFunction(state, 3, 'Count');
+    state = { ...state, threshold: '0.01', ignoreSign: true };
+    expect(saved(state)).toEqual(loadSetup('UI-14'));
+    expect(saved(state)).toEqual(loadSetup('UI-24'));
+    expect(saved(restoreSetup(saved(state), folder, testHeadersOf).state)).toEqual(loadSetup('UI-14'));
+  });
+
+  it('UI-15: Load restores everything but the renamed header, and lists only it', () => {
+    const restored = restoreSetup(loadSetup('UI-15 Renamed header'), folder, testHeadersOf);
+    expect(restored.notRestored).toHaveLength(1);
+    expect(restored.notRestored[0]).toContain('Notional Amount');
+    const fixed = { ...restored.state, comparePairs: restored.state.comparePairs.map((pair, i) => (i === 0 ? { ...pair, reference: 'Notional Amt' } : pair)) };
+    expect(saved(fixed)).toEqual(loadSetup('Main'));
+  });
+
+  it('UI-25: a Setup naming the file and sheets in NFD restores them in the folder\'s NFC spelling', () => {
+    const restored = restoreSetup(loadSetup('UI-25 Société'), folder, testHeadersOf);
+    expect(restored.notRestored).toEqual([]);
+    expect(restored.state.comparison).toMatchObject({ file: 'Société.xlsx', sheet: 'Opérations' });
+    expect(restored.state.reference).toMatchObject({ file: 'Société.xlsx', sheet: 'Référence' });
+  });
+
+  it('UI-08: Load restores the unfilled header, the repeated header and the negative Threshold as saved', () => {
+    expect(saved(load('UI-08'))).toEqual(loadSetup('UI-08'));
+    expect(saved(load('UI-08-aggregation'))).toEqual(loadSetup('UI-08-aggregation'));
+  });
+});
+
+describe('Duplicate Review (SPEC §6.7, DU-12)', () => {
+  const state = load('DU-12');
+  const review = duplicateReview({ ...toEngineSetup(state), ...checkSides(state), settings: { threshold: 0, ignoreSign: false } })!;
+  const sameLine = (key: number) => review.columns.filter((_, c) => review.keys[key]!.same[c]).map((column) => column.label);
+
+  it('lists the duplicate keys with their row counts', () => {
+    expect(review.keys.map((key) => `${key.displayedKey} — Comparison: ${key.counts.comparison}, Reference: ${key.counts.reference}`)).toEqual([
+      'T9201 — Comparison: 2, Reference: 2',
+      'T9203 — Comparison: 2, Reference: 1',
+    ]);
+  });
+
+  it('lays out the columns and stacks the rows of T9201', () => {
+    expect(review.columns.map((column) => column.label)).toEqual(['Trade ID', 'Notional / Notional Amt', 'Quantity', 'Counterparty', 'Book', 'Trader', 'Region', 'Status']);
+    expect(review.keys[0]!.rows.map((row) => `${row.side} row ${row.row}`)).toEqual(['Comparison row 2', 'Comparison row 3', 'Reference row 2', 'Reference row 3']);
+    expect(sameLine(0)).toEqual(['Trade ID', 'Quantity', 'Counterparty', 'Book', 'Region']);
+    const notional = review.keys[0]!.rows.map((row) => displayText(row.values[1]!));
+    expect(notional).toEqual(['1,000,000.00', '1,250,000.00', '1,000,000.00', '1000000']);
+  });
+
+  it('puts every column of T9203 in the Same line', () => {
+    expect(sameLine(1)).toEqual(review.columns.map((column) => column.label));
+    expect(review.keys[1]!.rows.map((row) => `${row.side} row ${row.row}`)).toEqual(['Comparison row 5', 'Comparison row 6', 'Reference row 5']);
+  });
+});

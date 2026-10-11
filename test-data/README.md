@@ -40,7 +40,7 @@ The generator and the scenario definitions live in `scripts/test-data/`. `script
 
 ## Setup format
 
-`<name>.pramaan.json`, format version 1 (defined by `setupFileSchema` in `scripts/test-data/setup-schema.ts`; Phase 3 adopts the same schema):
+`<name>.pramaan.json`, format version 1 (defined by `setupFileSchema` in `src/setup/setup-file.ts`, which `scripts/test-data/setup-schema.ts` re-exports; the app reads and writes the same schema):
 
 ```json
 {

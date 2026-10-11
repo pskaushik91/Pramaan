@@ -81,3 +81,5 @@ export {
   buildResults,
 } from './results';
 export { type StartRunResult, finishRun, runComparison, startRun } from './run';
+export { type CheckSide, type KeyCheck, type KeyCheckSide, keyCheck, usablePairs } from './keycheck';
+export { type DuplicateReview, type ReviewColumn, type ReviewInput, type ReviewKey, type ReviewRow, duplicateReview } from './review';

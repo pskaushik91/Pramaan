@@ -17,6 +17,7 @@
     "checkJs": false,
     "types": ["node"]
   },
+  "exclude": ["tests/e2e/**/*"],
   "include": [
     "scripts/**/*",
     "tests/**/*",

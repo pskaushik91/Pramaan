@@ -8,7 +8,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { UNREADABLE_MESSAGE, headerTexts, listSheets, readSheet } from '../../src/engine';
-import { classifyEntry } from '../../src/folder';
+import { classifyEntry } from '../../src/folder/classify';
 import type { ExpectedFile, RunExpectation } from '../../scripts/test-data/expected-schema';
 import {
   TEST_DATA,
