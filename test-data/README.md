@@ -34,6 +34,7 @@ The generator and the scenario definitions live in `scripts/test-data/`. `script
 6. Every run of an `engine` Scenario is named by a run expectation in its expected file.
 7. Every `workbookSheets` assertion lists exactly the sheet names of the generated file, in workbook order, and every `headers` assertion lists exactly the row-1 header texts of the generated sheet (see "Expected-file format").
 8. Lists that must name every scenario of a kind are complete, so they cannot go stale: IN-01 has a `workbookSheets` assertion for `Comparison.xlsx`; IN-22's `references` are every `engine` scenario except IN-22; RS-08's and EX-07's `references` are every scenario, other than RS-08 and EX-07, whose expected file has a `full` or `sameResultsAs` run.
+9. No orphan files: every file in this folder is one the generator or the author produces (the generator never deletes, so a renamed or removed scenario, run or file must be deleted by hand).
 
 ## Setup format
 
