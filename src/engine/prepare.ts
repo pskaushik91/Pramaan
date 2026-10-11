@@ -2,9 +2,11 @@
  * Preparing each side (SPEC §4.7 step 3): unmerge and fill merged cells, skip empty rows, build composite keys and
  * detect duplicate keys, recording the data issues these steps find (SPEC §5, §6.1–6.3, §6.8, §8.6).
  */
+import { isNonNumericForAggregation, needsNumbers } from './aggregate';
 import { excelErrorOf } from './errors';
 import { compositeKey, displayedKey, keyText, padKeyText, padLength } from './keys';
 import { integerDigitCount, isScientificDisplay } from './numbers';
+import { readNumber } from './numeric';
 import { checkHeaderRow, headerTexts, unmergeAndFill } from './sheet';
 import { findHeaderColumns } from './text';
 import { BLANK, type DataIssue, type Setup, type Side, type ValidationFailure, type Value } from './types';
@@ -75,36 +77,38 @@ export type LoadResult =
   | { ok: true; comparison: Sheet; reference: Sheet }
   | { ok: false; failures: ValidationFailure[] };
 
+/** One side's sheet as read at Run: the sheet, or the failure that stops the run for that side. */
+export type SideLoad = { ok: true; sheet: Sheet } | { ok: false; failure: ValidationFailure };
+
 /**
- * Reads the selected sheet of each side and runs the checks that need only the files: both files can be read,
- * both sheets exist, and row 1 of each sheet passes the header row checks (SPEC §3, §4.2, §4.8). Every failure is
+ * Reads the selected sheet of one side and runs the checks that need only the file: the file can be read, the sheet
+ * exists, and row 1 passes the header row checks (SPEC §3, §4.2, §4.8).
+ */
+export function loadSide(side: Side, file: SourceFile, sheetName: string): SideLoad {
+  const table = side === 'Comparison' ? 'Comparison sheet' : 'Reference sheet';
+  const result = file.bytes ? readSheet(file.name, file.bytes, sheetName) : null;
+  if (!result || (!result.ok && result.reason === 'unreadable')) {
+    return { ok: false, failure: { problem: 'file-unreadable', table, message: `The ${side} file ${file.name} can't be read.` } };
+  }
+  if (!result.ok) {
+    return {
+      ok: false,
+      failure: { problem: 'sheet-missing', table, message: `The ${side} sheet ${sheetName} no longer exists in ${file.name}.` },
+    };
+  }
+  const headerFailure = checkHeaderRow(result.sheet, side);
+  return headerFailure ? { ok: false, failure: headerFailure } : { ok: true, sheet: result.sheet };
+}
+
+/**
+ * Reads the selected sheet of each side and runs the checks that need only the files (`loadSide`). Every failure is
  * returned at once.
  */
 export function loadSheets(setup: Setup, files: { comparison: SourceFile; reference: SourceFile }): LoadResult {
-  const failures: ValidationFailure[] = [];
-  const load = (side: Side, file: SourceFile, sheetName: string): Sheet | null => {
-    const table = side === 'Comparison' ? 'Comparison sheet' : 'Reference sheet';
-    const result = file.bytes ? readSheet(file.name, file.bytes, sheetName) : null;
-    if (!result || (!result.ok && result.reason === 'unreadable')) {
-      failures.push({ problem: 'file-unreadable', table, message: `The ${side} file ${file.name} can't be read.` });
-      return null;
-    }
-    if (!result.ok) {
-      failures.push({
-        problem: 'sheet-missing',
-        table,
-        message: `The ${side} sheet ${sheetName} no longer exists in ${file.name}.`,
-      });
-      return null;
-    }
-    const headerFailure = checkHeaderRow(result.sheet, side);
-    if (headerFailure) failures.push(headerFailure);
-    return result.sheet;
-  };
-  const comparison = load('Comparison', files.comparison, setup.comparison.sheet);
-  const reference = load('Reference', files.reference, setup.reference.sheet);
-  if (failures.length > 0 || !comparison || !reference) return { ok: false, failures };
-  return { ok: true, comparison, reference };
+  const comparison = loadSide('Comparison', files.comparison, setup.comparison.sheet);
+  const reference = loadSide('Reference', files.reference, setup.reference.sheet);
+  if (comparison.ok && reference.ok) return { ok: true, comparison: comparison.sheet, reference: reference.sheet };
+  return { ok: false, failures: [comparison, reference].flatMap((load) => (load.ok ? [] : [load.failure])) };
 }
 
 interface SideDraft {
@@ -159,8 +163,12 @@ function draftSide(side: Side, sheet: Sheet, setup: Setup): SideDraft {
 }
 
 /** The data issues of one side found while preparing it (SPEC §8.6, convention C8). */
-function sideIssues(draft: SideDraft, prepared: PreparedRow[]): DataIssue[] {
+function sideIssues(draft: SideDraft, prepared: PreparedRow[], setup: Setup): DataIssue[] {
   const { side, headers, keyColumns, compareColumns } = draft;
+  // Sum, Min, Max and Avg columns of an aggregated side, as 0-based columns.
+  const numericColumns = new Set(
+    draft.aggregated ? compareColumns.filter((_, i) => needsNumbers(setup.comparePairs[i]!.function)) : [],
+  );
   const issues: DataIssue[] = [];
   const issueColumns = [...new Set([...keyColumns, ...compareColumns])].sort((a, b) => a - b);
 
@@ -186,6 +194,16 @@ function sideIssues(draft: SideDraft, prepared: PreparedRow[]): DataIssue[] {
       if (excelErrorOf(cell)) issues.push({ side, rows: [row.row], column: headers[c]!, value: cell, type: 'Excel error value' });
       if (cell.type === 'blank' && cell.uncachedFormula) {
         issues.push({ side, rows: [row.row], column: headers[c]!, value: BLANK, type: 'Formula without cached value' });
+      }
+    }
+    // Possible decimal comma (compare columns only; key values are never read as numbers) and, in a Sum, Min, Max or
+    // Avg column of an aggregated side, a non-numeric value: one per cell. A cell gets at most one of the two.
+    for (const c of [...new Set(compareColumns)]) {
+      const cell = row.cells[c]!;
+      if (readNumber(cell).kind === 'decimal-comma') {
+        issues.push({ side, rows: [row.row], column: headers[c]!, value: cell, type: 'Possible decimal comma' });
+      } else if (numericColumns.has(c) && isNonNumericForAggregation(cell)) {
+        issues.push({ side, rows: [row.row], column: headers[c]!, value: cell, type: 'Non-numeric value in aggregated column' });
       }
     }
     // Blank and partly blank keys: one per row, naming the blank Key Pair columns.
@@ -308,7 +326,7 @@ export function prepare(setup: Setup, sheets: { comparison: Sheet; reference: Sh
   return {
     comparison,
     reference,
-    dataIssues: [...sideIssues(comparisonDraft, comparison.rows), ...sideIssues(referenceDraft, reference.rows)],
+    dataIssues: [...sideIssues(comparisonDraft, comparison.rows, setup), ...sideIssues(referenceDraft, reference.rows, setup)],
     duplicates: findDuplicates(comparison, reference),
   };
 }

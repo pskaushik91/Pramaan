@@ -3,17 +3,23 @@
  * `test-data/expected/` (scripts/test-data/expected-schema.ts), so scenario tests can compare the two.
  *
  * Phase 1 compares what preparation produces (SPEC §12 Phase 1): source rows, skipped empty rows, row numbers,
- * composite key parts, displayed keys, original values, data issues and duplicate keys. Statuses, duplicate
- * handling, the grid, exceptions and the summary come from Phase 2.
+ * composite key parts, displayed keys, original values, data issues and duplicate keys. Phase 2 compares the full
+ * results model: row statuses, Groups, duplicate handling, the grid, exceptions and the summary (`resultsShape`).
  */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import {
+  finishRun,
   loadSheets,
   prepare,
+  round10,
+  startRun,
   type DataIssue,
+  type DuplicateCounts,
   type PreparedData,
   type PreparedSide,
+  type Results,
+  type ResultsSide,
   type Setup,
   type ValidationFailure,
   type Value,
@@ -57,13 +63,17 @@ export type RunOutcome =
   | { kind: 'blocked'; failures: ValidationFailure[] }
   | { kind: 'prepared'; setup: Setup; prepared: PreparedData };
 
-/** Reads a run's files and prepares it, as the app does at Run (re-read, header checks, prepare). */
-export function runSetup(run: string): RunOutcome {
-  const setup = loadSetup(run);
-  const files = {
+function runFiles(setup: Setup) {
+  return {
     comparison: { name: setup.comparison.file, bytes: readTestFile(setup.comparison.file) },
     reference: { name: setup.reference.file, bytes: readTestFile(setup.reference.file) },
   };
+}
+
+/** Reads a run's files and prepares it (re-read, header checks, prepare), without the §4.8 pairing checks. */
+export function runSetup(run: string): RunOutcome {
+  const setup = loadSetup(run);
+  const files = runFiles(setup);
   const loaded = loadSheets(setup, files);
   if (!loaded.ok) return { kind: 'blocked', failures: loaded.failures };
   return { kind: 'prepared', setup, prepared: prepare(setup, loaded) };
@@ -180,4 +190,161 @@ export function expectedDuplicatesShape(expectation: Extract<RunExpectation, { s
 
 export function sideHeaders(setup: Setup, side: 'comparison' | 'reference'): string[] {
   return setup.comparePairs.map((pair) => pair[side] ?? '');
+}
+
+// ---- Phase 2: full runs and the results model --------------------------------------------------------------------
+
+export type FullRunOutcome =
+  | { kind: 'blocked'; failures: ValidationFailure[] }
+  | { kind: 'results'; setup: Setup; results: Results; duplicateCounts: DuplicateCounts };
+
+/** A whole run as the app does it: re-read, validate, prepare, then (duplicates confirmed) handle, aggregate, compare. */
+export function runFull(run: string): FullRunOutcome {
+  const setup = loadSetup(run);
+  const started = startRun(setup, runFiles(setup));
+  if (!started.ok) return { kind: 'blocked', failures: started.failures };
+  return { kind: 'results', setup, results: finishRun(setup, started.prepared), duplicateCounts: started.duplicateCounts };
+}
+
+type FullExpectation = Extract<RunExpectation, { scope: 'full' }>;
+
+/** Aggregated numbers are compared after rounding to 10 decimal places (convention C10). */
+function roundedValue(value: ExpectedValue): ExpectedValue {
+  return value.type === 'number' ? { ...value, number: round10(value.number) } : value;
+}
+
+function cellIn(mode: Mode, value: ExpectedValue | null): unknown {
+  return value === null ? null : valueIn(mode, roundedValue(value));
+}
+
+function valuesByHeader(headers: string[], values: Value[], mode: Mode) {
+  return Object.fromEntries(headers.map((header, i) => [header, cellIn(mode, projectValue(values[i]!))]));
+}
+
+function resultsSideShape(side: ResultsSide, headers: string[], mode: Mode) {
+  return {
+    sourceRows: side.sourceRows,
+    skippedEmptyRows: side.skippedEmptyRows,
+    rows: side.rows.map((row) => ({
+      row: row.row,
+      keyParts: row.keyParts.map((part) => part.toLowerCase()),
+      displayedKey: row.displayedKey,
+      status: row.status,
+      values: valuesByHeader(headers, row.values, mode),
+    })),
+    ...(side.groups
+      ? {
+          groups: side.groups.map((group) => ({
+            displayedKey: group.displayedKey,
+            rows: group.rows,
+            values: valuesByHeader(headers, group.values, mode),
+          })),
+        }
+      : {}),
+  };
+}
+
+function expectedResultsSideShape(side: FullExpectation['prepared']['comparison'], mode: Mode) {
+  const values = (byHeader: Record<string, ExpectedValue>) =>
+    Object.fromEntries(Object.entries(byHeader).map(([header, value]) => [header, cellIn(mode, value)]));
+  return {
+    sourceRows: side.sourceRows,
+    skippedEmptyRows: side.skippedEmptyRows,
+    rows: side.rows.map((row) => ({
+      row: row.row,
+      keyParts: row.keyParts.map((part) => part.toLowerCase()),
+      displayedKey: row.displayedKey,
+      status: row.status,
+      values: values(row.values),
+    })),
+    ...(side.groups
+      ? { groups: side.groups.map((group) => ({ displayedKey: group.displayedKey, rows: group.rows, values: values(group.values) })) }
+      : {}),
+  };
+}
+
+/** Duplicate keys in a canonical order, whatever the key order of their objects (compared order-insensitively, C19). */
+function sortDuplicates<T extends { displayedKey: string; rows: { comparison: number[]; reference: number[] } }>(items: T[]): T[] {
+  const order = (item: T) => JSON.stringify([item.displayedKey, item.rows.comparison, item.rows.reference]);
+  return [...items].sort((a, b) => (order(a) < order(b) ? -1 : order(a) > order(b) ? 1 : 0));
+}
+
+/** The engine's results projected onto the `full` expected shape. Data issues and duplicates are sorted (C19). */
+export function resultsShape(setup: Setup, results: Results, mode: Mode) {
+  return {
+    prepared: {
+      comparison: resultsSideShape(results.comparison, sideHeaders(setup, 'comparison'), mode),
+      reference: resultsSideShape(results.reference, sideHeaders(setup, 'reference'), mode),
+    },
+    dataIssues: dataIssuesShape(results.dataIssues, mode),
+    duplicates: sortDuplicates(
+      results.duplicates.map(({ displayedKey, repeatsOn, rows, handling }) => ({ displayedKey, repeatsOn, rows, handling })),
+    ),
+    grid: results.grid.map((row) => ({
+      key: row.key,
+      keyStatus: row.keyStatus,
+      duplicateNote: row.duplicateNote,
+      allMatch: row.allMatch,
+      columns: row.columns.map((column) => ({
+        column: column.column,
+        reference: cellIn(mode, column.reference && projectValue(column.reference)),
+        comparison: cellIn(mode, projectValue(column.comparison)),
+        match: column.match,
+      })),
+      sourceRows: row.sourceRows,
+    })),
+    exceptions: results.exceptions.map((row) => ({
+      key: row.key,
+      sourceRows: row.sourceRows,
+      values: row.values.map((value) => ({ column: value.column, reference: cellIn(mode, projectValue(value.reference)) })),
+    })),
+    summary: summaryShape(results),
+  };
+}
+
+export function expectedResultsShape(expectation: FullExpectation, mode: Mode) {
+  return {
+    prepared: {
+      comparison: expectedResultsSideShape(expectation.prepared.comparison, mode),
+      reference: expectedResultsSideShape(expectation.prepared.reference, mode),
+    },
+    dataIssues: expectedDataIssuesShape(expectation.dataIssues, mode),
+    duplicates: sortDuplicates(expectation.duplicates),
+    grid: expectation.grid.map((row) => ({
+      ...row,
+      columns: row.columns.map((column) => ({
+        ...column,
+        reference: cellIn(mode, column.reference),
+        comparison: cellIn(mode, column.comparison),
+      })),
+    })),
+    exceptions: expectation.exceptions.map((row) => ({
+      ...row,
+      values: row.values.map((value) => ({ column: value.column, reference: cellIn(mode, value.reference) })),
+    })),
+    summary: expectation.summary,
+  };
+}
+
+/** The summary counts in the expected shape (extra on-screen fields, such as hidden row counts, are left out). */
+export function summaryShape(results: Results) {
+  const { summary } = results;
+  const side = ({ sourceRows, comparedRows, duplicateKeys, duplicateRows }: Results['summary']['comparison']) => ({
+    sourceRows,
+    comparedRows,
+    duplicateKeys,
+    duplicateRows,
+  });
+  return {
+    comparison: side(summary.comparison),
+    reference: side(summary.reference),
+    found: summary.found,
+    onlyInComparison: summary.onlyInComparison,
+    onlyInReference: summary.onlyInReference,
+    duplicateExcludedKeys: summary.duplicateExcludedKeys,
+    duplicateNotUsedRows: summary.duplicateNotUsedRows,
+    mismatchesByColumn: summary.mismatchesByColumn,
+    allMatchFalse: summary.allMatchFalse,
+    dataIssuesByType: summary.dataIssuesByType,
+  };
 }

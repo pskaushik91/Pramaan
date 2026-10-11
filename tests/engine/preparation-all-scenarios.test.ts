@@ -1,8 +1,8 @@
 /**
  * Preparation of every other run with a known expected result. The Phase 1 acceptance list is in
  * phase-1-scenarios.test.ts; this file checks the same preparation output (rows, keys, original values, duplicate
- * keys) for every remaining run, so reading and key rules are exercised on all the test data. Data issue types that
- * Phase 2 records (`Possible decimal comma`, `Non-numeric value in aggregated column`) are left out until then.
+ * keys) for every remaining run, so reading and key rules are exercised on all the test data, including the data
+ * issues Phase 2 added (`Possible decimal comma`, `Non-numeric value in aggregated column`).
  */
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
@@ -23,8 +23,6 @@ import {
 } from './harness';
 import { PHASE_1_IDS } from './phase-1-ids';
 
-const PHASE_2_ISSUE_TYPES = new Set(['Possible decimal comma', 'Non-numeric value in aggregated column']);
-
 const expectedFiles: ExpectedFile[] = readdirSync(path.join(TEST_DATA, 'expected'))
   .filter((name) => name.endsWith('.json'))
   .map((name) => loadExpected(name.replace(/\.json$/, '')));
@@ -42,7 +40,7 @@ const runs = expectedFiles
 
 describe.each(runs)('$id run $run.run', ({ run, expectation }) => {
   const mode = run.scope === 'full' ? 'typed' : 'display';
-  it('prepares rows, keys, values, Phase 1 data issues and duplicate keys as expected', () => {
+  it('prepares rows, keys, values, data issues and duplicate keys as expected', () => {
     const outcome = runSetup(run.run);
     expect(outcome.kind).toBe('prepared');
     if (outcome.kind !== 'prepared') return;
@@ -54,7 +52,7 @@ describe.each(runs)('$id run $run.run', ({ run, expectation }) => {
       expectedSideShape(expectation.prepared.reference, mode),
     );
     expect(dataIssuesShape(prepared.dataIssues, mode)).toEqual(
-      expectedDataIssuesShape(expectation.dataIssues.filter((issue) => !PHASE_2_ISSUE_TYPES.has(issue.type)), mode),
+      expectedDataIssuesShape(expectation.dataIssues, mode),
     );
     expect(duplicatesShape(prepared)).toEqual(expectedDuplicatesShape(expectation));
   });
