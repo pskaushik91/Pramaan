@@ -279,6 +279,21 @@ describe('files and sheets (SPEC §4.8)', () => {
     }
   });
 
+  it('sheet-missing when the setup screen has no file or sheet chosen for a side (UI-18, UI-22)', () => {
+    const result = startRun(csvSetup({ reference: { file: '', sheet: '', aggregation: 'None', duplicateHandling: 'Exclude' } }), {
+      ...files,
+      reference: { name: '', bytes: null },
+    });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.failures.map((f) => [f.problem, f.table, f.row])).toEqual([['sheet-missing', 'Reference sheet', undefined]]);
+      expect(result.failures[0]!.message).toBe('Reference sheet: choose a Reference file and sheet.');
+    }
+    const noSheet = startRun(csvSetup({ comparison: { file: 'Trades.csv', sheet: '', aggregation: 'None', duplicateHandling: 'Exclude' } }), files);
+    expect(noSheet.ok).toBe(false);
+    if (!noSheet.ok) expect(noSheet.failures.map((f) => f.message)).toEqual(['Comparison sheet: choose a Comparison sheet.']);
+  });
+
   it('row1-empty: a header row failure is reported for its sheet, with no row number (IN-19, R3)', () => {
     const result = startRun(csvSetup(), { ...files, reference: { name: 'Ledger.csv', bytes: new TextEncoder().encode('\nT1,FX,100,Barclays') } });
     expect(result.ok).toBe(false);
