@@ -4,7 +4,7 @@
 |---|---|
 | Date | 2026-10-11 |
 | Branch | `phase-4` (from `main` at `8e0162d`) |
-| Status | **Complete, awaiting the product owner's review.** Every Phase 4 acceptance item is met (section 7). |
+| Status | **Complete. Signed off by the product owner on 2026-10-11.** Every Phase 4 acceptance item is met (section 7), and the decisions in section 4 stand as written. |
 
 This report is for the product owner. It covers what Phase 4 built, how it was tested, where it departs from the spec, and the spec-open points Phase 4 decided under the owner's delegation (section 4). **No expected result in `test-data/expected/` was changed**, and no expected result looked wrong.
 
@@ -106,7 +106,7 @@ No requirement was changed.
 
 ## 4. Decisions on points the spec leaves open
 
-These were decided under the owner's delegation. None changes an expected result.
+These were decided under the owner's delegation. None changes an expected result. **Owner sign-off, 2026-10-11:** every decision stands as written.
 
 ### 4.1 Summary panel
 
@@ -171,4 +171,4 @@ These were decided under the owner's delegation. None changes an expected result
 - [x] **Scenarios RS-01 to RS-08, AG-16 and IN-13 pass**, in Chromium (live folder mode) and WebKit (read-only folder mode): `results.spec.ts` (RS-01 to RS-07, AG-16, IN-13) and `results-grid.spec.ts` (RS-08, every run with a known grid in all 122 referenced scenarios). Section 2.2.
 - [x] **End-to-end tests, in Chromium and WebKit, check the rendered summary, grid, filters, drill-down and sections against the expected results** (section 2.2).
 - [x] **Every earlier test still passes:** 971 of 971 unit and scenario tests under both time zones, all of Phase 3's e2e tests, and typecheck, lint, build, `check:deps` and `check:test-data` (section 2.3).
-- [ ] **The product owner has reviewed this report.** Phase 5 starts only after that.
+- [x] **The product owner has reviewed and signed off Phase 4** (2026-10-11).
