@@ -1,0 +1,15 @@
+{
+  "id": "UI-01",
+  "kind": "ui",
+  "runs": [],
+  "assertions": [
+    {
+      "type": "message",
+      "text": "Pramaan needs a current version of Chrome, Edge or Safari."
+    },
+    {
+      "type": "behaviour",
+      "description": "In Chromium and in WebKit, an init script runs before the page loads that deletes window.showDirectoryPicker and removes webkitdirectory support from file inputs (deletes HTMLInputElement.prototype.webkitdirectory, so 'webkitdirectory' in document.createElement('input') is false). The app shows exactly the message above, which names Pramaan, and offers no Choose folder button and no folder input, so no folder can be chosen. Without the init script the message is not shown in either browser."
+    }
+  ]
+}

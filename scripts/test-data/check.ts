@@ -183,7 +183,7 @@ class TestDataChecker {
 
     const setups = new Map<string, SetupFile>();
     for (const run of scenario.runs) {
-      const setup = this.checkSetupFile(scenario, run.name, run.setup, run.location ?? 'setups');
+      const setup = this.checkSetupFile(scenario, run.name, run.setup, run.location ?? 'setups', run.allowMissing === true);
       if (setup) setups.set(run.name, setup);
     }
 
@@ -195,6 +195,7 @@ class TestDataChecker {
     runName: string,
     declared: SetupFile,
     location: 'setups' | 'root',
+    allowMissing = false,
   ): SetupFile | null {
     const id = scenario.id;
     const rel = location === 'root' ? `${runName}.pramaan.json` : join('setups', `${runName}.pramaan.json`);
@@ -219,6 +220,8 @@ class TestDataChecker {
     if (JSON.stringify(result.data) !== JSON.stringify(setupFileSchema.parse(declared))) {
       this.problem(id, `setup file ${rel} differs from the Scenario's run "${runName}" (regenerate test-data)`);
     }
+    // A run marked allowMissing names a missing file or sheet on purpose (a validation scenario).
+    if (allowMissing) return result.data;
     for (const side of ['comparison', 'reference'] as const) {
       this.checkSetupSheet(scenario, runName, side, result.data[side].file, result.data[side].sheet);
     }

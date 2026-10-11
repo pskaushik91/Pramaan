@@ -64,6 +64,11 @@ export interface ScenarioRun {
   setup: SetupFile;
   /** Setup written to test-data/setups/<name>.pramaan.json (or test-data/<name>.pramaan.json for 'root'). */
   location?: 'setups' | 'root';
+  /**
+   * The Setup deliberately names a file or sheet that does not exist (a validation scenario such as a deleted
+   * sheet). `check:test-data` then skips its file and sheet existence check for this run.
+   */
+  allowMissing?: boolean;
 }
 
 export interface Scenario {

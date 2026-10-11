@@ -1,0 +1,100 @@
+{
+  "id": "UI-08",
+  "kind": "ui",
+  "runs": [],
+  "references": ["IN-19", "IN-20", "IN-21", "AG-12", "UI-18"],
+  "assertions": [
+    {
+      "type": "validation",
+      "run": "UI-08",
+      "failures": [
+        {
+          "problem": "pair-missing-header",
+          "table": "Key Pairs",
+          "row": 3,
+          "mustMention": ["Key Pairs", "row 3", "Comparison header"]
+        },
+        {
+          "problem": "header-repeated-in-table",
+          "table": "Key Pairs",
+          "row": 4,
+          "header": "Trade ID",
+          "mustMention": ["Key Pairs", "row 4", "Trade ID"]
+        },
+        {
+          "problem": "header-in-both-tables",
+          "table": "Compare Pairs",
+          "row": 2,
+          "header": "Book",
+          "mustMention": ["Compare Pairs", "row 2", "Book", "Key Pairs"]
+        },
+        {
+          "problem": "threshold-invalid",
+          "table": "Settings",
+          "mustMention": ["Threshold"]
+        }
+      ]
+    },
+    {
+      "type": "validation",
+      "run": "UI-08-files",
+      "failures": [
+        {
+          "problem": "file-unreadable",
+          "table": "Comparison sheet",
+          "mustMention": ["Corrupt.xlsx"]
+        },
+        {
+          "problem": "sheet-missing",
+          "table": "Reference sheet",
+          "mustMention": ["Main"]
+        }
+      ]
+    },
+    {
+      "type": "validation",
+      "run": "UI-08-no-pairs",
+      "failures": [
+        {
+          "problem": "no-key-pair",
+          "table": "Key Pairs",
+          "mustMention": ["Key Pairs"]
+        },
+        {
+          "problem": "no-compare-pair",
+          "table": "Compare Pairs",
+          "mustMention": ["Compare Pairs"]
+        }
+      ]
+    },
+    {
+      "type": "validation",
+      "run": "UI-08-aggregation",
+      "failures": [
+        {
+          "problem": "aggregation-function-missing",
+          "table": "Compare Pairs",
+          "row": 4,
+          "header": "Rate",
+          "mustMention": ["Compare Pairs", "row 4", "Rate", "function"]
+        }
+      ]
+    },
+    {
+      "type": "behaviour",
+      "description": "Runs UI-08, UI-08-no-pairs and UI-08-aggregation: load the run's Setup file (picked from disk from test-data/setups/) and click Run. Every failure listed for that run is shown at the same time, each message naming its table (or sheet), its row where it has one, and the problem; exactly these failures are shown (the UI-09 same-sheet warning is not a failure); no duplicate pop-up appears and no results are produced. Loading UI-08 restores Key Pairs row 3 with an empty Comparison header and Reference Currency, and Threshold -1. Loading UI-08-aggregation restores Compare Pairs row 4 (Rate) with an empty aggregation function (Load setup does not apply the Sum default). Fixing one problem and clicking Run again shows the remaining ones."
+    },
+    {
+      "type": "behaviour",
+      "description": "Run UI-08-files in the UI (live folder mode, Chromium): on a temporary copy of test-data/, load Main.pramaan.json, then replace Comparison.xlsx in the folder with the bytes of Corrupt.xlsx and Reference.xlsx with the bytes of Dates 1904.xlsx, and click Run. Both failures are shown together: the Comparison file Comparison.xlsx cannot be read (the message names Comparison.xlsx), and the Reference sheet Main does not exist in Reference.xlsx (the message names Main). No pair header of either side is reported as not found. The run does not start. In read-only folder mode the browser reports the changed files instead (UI-23)."
+    },
+    {
+      "type": "behaviour",
+      "description": "Threshold that is not a number: load Main.pramaan.json, type abc into the Threshold field and click Run. Run is blocked with a message for Settings naming Threshold (the same failure as threshold-invalid in run UI-08); clearing the field and clicking Run is blocked the same way. With Threshold 0 again, Run proceeds."
+    },
+    {
+      "type": "behaviour",
+      "description": "The remaining failures of SPEC 4.8 are asserted by other scenarios and must also be shown in the UI as listed there: row1-empty (IN-19), row1-merged (IN-20), header-ambiguous (IN-21), aggregation-needs-numbers (AG-12), header-not-found and sheet-missing after the sheet changes before Run (UI-18 runs UI-18-header and UI-18-sheet). The UI-08 outcome in SCENARIOS.md maps all 14 validation problems to the run that covers each."
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "id": "UI-03",
+  "kind": "ui",
+  "runs": [],
+  "references": ["IN-01"],
+  "assertions": [
+    {
+      "type": "workbookSheets",
+      "file": "Dates 1904.xlsx",
+      "sheets": ["IN-15"]
+    },
+    {
+      "type": "workbookSheets",
+      "file": "Comparison.csv",
+      "sheets": ["Comparison"]
+    },
+    {
+      "type": "workbookSheets",
+      "file": "Soci\u00e9t\u00e9.xlsx",
+      "sheets": ["Op\u00e9rations", "R\u00e9f\u00e9rence"]
+    },
+    {
+      "type": "workbookSheets",
+      "file": "Large Comparison.xlsx",
+      "sheets": ["Trades"]
+    },
+    {
+      "type": "behaviour",
+      "description": "Choose the folder. Select Comparison file Comparison.xlsx: the Comparison sheet dropdown lists exactly the sheets of the IN-01 workbookSheets assertion, in workbook order. Change the Comparison file to Dates 1904.xlsx: the Comparison sheet dropdown lists only IN-15; to Comparison.csv: only Comparison; to Soci\u00e9t\u00e9.xlsx: Op\u00e9rations then R\u00e9f\u00e9rence; to Large Comparison.xlsx: only Trades. Repeat on the Reference side with Reference file Dates 1904.xlsx (only IN-15) and Soci\u00e9t\u00e9.xlsx (Op\u00e9rations, R\u00e9f\u00e9rence). A sheet dropdown never shows a sheet of the other side's file or of a previously selected file. Run UI-03 (the Main Setup) needs no result assertion."
+    }
+  ]
+}

@@ -1978,3 +1978,665 @@ The Comparison side is `Errors.csv` (sheet `Errors`). `B0701`: the CSV text `#N/
 **Expected outcome**
 
 Compare Pairs `Notional` / `Notional Amt` and `Counterparty`. `S0202` (Reference row 3) and `S0204` (Reference row 5) exist only on the Reference side: status `Only in Reference`. They are listed in the Exceptions section only, with their source row and Reference values labelled by the Comparison headers `Notional` and `Counterparty` (C14), and are not in the results grid, which has the 2 `Found` keys `S0201` and `S0203` with every Match TRUE. Summary: Found 2, Only in Comparison 0, Only in Reference 2; Reference compared rows 4; mismatches 0, All Match FALSE 0; no data issues.
+
+### UI-01 — Browser with neither `showDirectoryPicker` nor folder input
+
+- **Kind:** ui
+- **Files and sheets:** none of its own
+
+**Setup `UI-01`** (`setups/UI-01.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+With `showDirectoryPicker` absent and the `webkitdirectory` folder input unsupported, the app shows `Pramaan needs a current version of Chrome, Edge or Safari.` and offers no way to choose a folder.
+
+**Notes**
+
+Run `UI-01` reuses the `Main` Setup, because every scenario needs a run. The e2e test simulates the browser with an init script (see the behaviour assertion).
+
+### UI-02 — Choose folder; add a file; Rescan
+
+- **Kind:** ui
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Reference.xlsx`, `Large Reference.xlsx`
+
+**Setup `UI-02`** (`setups/UI-02.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Choosing the folder lists every supported top-level file with its sheets (e.g. `Comparison.xlsx` with the sheets in `expected/IN-01.json`) and the Saved setups (`Main.pramaan.json`). `Large Reference.xlsx` is held back at first and added to the folder after the scan; after **Rescan** (live folder mode) or **Choose folder again** (read-only folder mode) it is listed with its sheet `Trades`.
+
+**Notes**
+
+Run `UI-02` reuses the `Main` Setup, because every scenario needs a run. Steps that add, edit or replace files work on a temporary copy of `test-data/` (an Origin Private File System folder in Chromium; the file list given to the `webkitdirectory` input in WebKit), never on `test-data/` itself.
+
+### UI-03 — Sheet dropdowns
+
+- **Kind:** ui
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Dates 1904.xlsx`, `Comparison.csv`, `Société.xlsx`, `Large Comparison.xlsx`
+
+**Setup `UI-03`** (`setups/UI-03.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Each sheet dropdown lists exactly the sheets of the file selected on its side, in workbook order: `Comparison.xlsx` the list in `expected/IN-01.json`; `Dates 1904.xlsx` only `IN-15`; `Comparison.csv` only `Comparison`; `Société.xlsx` `Opérations`, `Référence`; `Large Comparison.xlsx` only `Trades`. Changing the file changes the list.
+
+**Notes**
+
+Run `UI-03` reuses the `Main` Setup, because every scenario needs a run.
+
+### UI-04 — CSV selected
+
+- **Kind:** ui
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.csv`, `Reference.csv`, `Semicolon.csv`, `Windows-1252.csv`
+
+**Setup `UI-04`** (`setups/UI-04.pramaan.json`)
+
+- Comparison: file `Comparison.csv`, sheet `Comparison`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.csv`, sheet `Reference`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Selecting `Comparison.csv` shows a preview of its first records split into 7 columns, values as raw text (`1,250,000.00`, `01/03/2027`, `4.25%`): the header record and T1001 to T1004 are shown, T1006 and later are not. `Semicolon.csv` previews all 4 records in 4 columns (`1,250,000.00` in one cell); `Windows-1252.csv` previews `Société Générale` decoded. Run `UI-04` gives the same results as run `Main-csv` (IN-03).
+
+**Notes**
+
+Whether "first 5 rows" counts the header record (file records 1-5) or means 5 data records is unruled, so the record that differs between the readings (record 6, T1005) is not asserted (C17).
+
+### UI-05 — Matching headers (`Notional ` and `notional`)
+
+- **Kind:** ui
+- **Files and sheets:** `Comparison.xlsx` sheets `UI-05`; `Reference.xlsx` sheets `UI-05`
+
+**Setup `UI-05`** (`setups/UI-05.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `UI-05`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `UI-05`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `TRADE ID`
+- Compare Pairs: Comparison `notional` = Reference `"Notional "`; Comparison `Trade Date` = Reference `"Trade\u00a0Date"`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Picking Comparison `Trade ID` auto-fills Reference `TRADE ID` (case); `notional` auto-fills `Notional ` (trailing space, case); `Trade Date` auto-fills `Trade` + non-breaking space + `Date`. Picking `Book` leaves the Reference header empty (no matching header; `Desk` is not matched). The resulting Setup equals run `UI-05`, which runs with 3 keys `Found`, every Match TRUE.
+
+**Notes**
+
+The header variants sit on the Reference side, so the Comparison headers (which name the result columns) are plain. The tab case is not used: whether a trailing tab is trimmed depends on whether tabs become spaces before trimming.
+
+### UI-06 — Headers with different names
+
+- **Kind:** ui
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Reference.xlsx`
+
+**Setup `UI-06`** (`setups/UI-06.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+In the `Main` sheets, picking Comparison `Notional` leaves the Reference header empty (the Reference sheet has `Notional Amt`, which the header matching rule does not match); the user picks `Notional Amt` by hand. The Setup then equals run `UI-06` (the `Main` Setup) and gives the same results as run `Main`.
+
+### UI-07 — Add, remove and reorder pairs
+
+- **Kind:** ui
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Reference.xlsx`
+
+**Setup `UI-07`** (`setups/UI-07.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Book` = Reference `Book`; Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Rate` = Reference `Rate`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Currency` = Reference `Currency`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+From the `Main` Setup: move Key Pair `Book` above `Trade ID`, remove Compare Pair `Notional`, add Compare Pair `Currency`, and move `Rate` to the top (Compare Pairs `Rate`, `Counterparty`, `Trade Date`, `Currency`). The Setup equals run `UI-07`. Key parts follow the Key Pairs order: displayed keys read `FX-LDN|T1001`; Only in Comparison `FX-LDN|T1011`, `IR-NYC|T1015`; Only in Reference `IR-LDN|T1015`, `FX-LDN|T1021`. Result columns follow the new Compare Pairs order. 18 `Found`; mismatches Rate 2, Counterparty 1, Trade Date 1, Currency 0; All Match FALSE for 4 keys (T1005 now matches: its only difference was Notional).
+
+### UI-08 — Every validation failure in Section 4.8
+
+- **Kind:** ui
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Reference.xlsx`, `Corrupt.xlsx`, `Dates 1904.xlsx`
+
+**Setup `UI-08`** (`setups/UI-08.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`; Comparison (empty) = Reference `Currency`; Comparison `Trade ID` = Reference `Trade Date`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Counterparty` = Reference `Book`; Comparison `Rate` = Reference `Rate`
+- Threshold: -1; Ignore sign: off
+
+**Setup `UI-08-files`** (`setups/UI-08-files.pramaan.json`)
+
+- Comparison: file `Corrupt.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Dates 1904.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Setup `UI-08-no-pairs`** (`setups/UI-08-no-pairs.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: none
+- Compare Pairs: none
+- Threshold: 0; Ignore sign: off
+
+**Setup `UI-08-aggregation`** (`setups/UI-08-aggregation.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation Aggregate by key; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt` (Sum); Comparison `Trade Date` = Reference `Trade Date` (Count); Comparison `Counterparty` = Reference `Counterparty` (Count); Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Every §4.8 failure is covered, each message naming the table or sheet, the row and the problem; a run with several failures shows them all at once and does not run. Run `UI-08` has 4 at once: Key Pairs row 3 has no Comparison header; Key Pairs row 4 uses `Trade ID` again on the Comparison side; Compare Pairs row 2 uses Reference `Book`, which Key Pairs row 2 also uses; Threshold is -1. Run `UI-08-files` (the state after `Comparison.xlsx` is replaced by the bytes of `Corrupt.xlsx` and `Reference.xlsx` by those of `Dates 1904.xlsx`): the Comparison file cannot be read and the Reference sheet `Main` does not exist. Run `UI-08-no-pairs`: no Key Pair and no Compare Pair. Run `UI-08-aggregation`: Comparison aggregated and Compare Pair 4 (`Rate`) has no aggregation function.
+
+| ValidationProblem | Covered by |
+|---|---|
+| `file-unreadable` | UI-08 run `UI-08-files` |
+| `sheet-missing` | UI-08 run `UI-08-files`; UI-18 run `UI-18-sheet` |
+| `row1-empty` | IN-19 run `IN-19` |
+| `row1-merged` | IN-20 run `IN-20` |
+| `pair-missing-header` | UI-08 run `UI-08` |
+| `header-not-found` | UI-18 run `UI-18-header` |
+| `header-ambiguous` | IN-21 run `IN-21` |
+| `no-key-pair` | UI-08 run `UI-08-no-pairs` |
+| `no-compare-pair` | UI-08 run `UI-08-no-pairs` |
+| `header-repeated-in-table` | UI-08 run `UI-08` |
+| `header-in-both-tables` | UI-08 run `UI-08` |
+| `threshold-invalid` | UI-08 run `UI-08` (-1; the non-numeric case in a behaviour assertion) |
+| `aggregation-function-missing` | UI-08 run `UI-08-aggregation` |
+| `aggregation-needs-numbers` | AG-12 run `AG-12` |
+
+**Notes**
+
+Rulings (for owner confirmation): (1) `header-repeated-in-table` is reported once per repeated header and side, on the later row that uses the header again (Key Pairs row 4, not row 1). (2) `header-in-both-tables` is reported once, on the Compare Pairs row (Compare Pairs row 2), and the message also names the Key Pairs table. (3) Extending the header-row ruling (IN-19, IN-20): when a side's file cannot be read or its sheet is missing, only that failure is reported for the side, not its pair headers as not found. (4) Sheet-level and Settings failures, `no-key-pair` and `no-compare-pair` carry no `row`. (5) The failures are listed in table order (sheets, Key Pairs, Compare Pairs, Settings) for readability; tests compare them order-insensitively. (6) Load setup restores an empty aggregation function as empty; the Sum default applies when the user enables the column (§4.5), not when a Setup is loaded. Each `mustMention` string must appear in the failure's message, compared case-insensitively; it is the minimum content (the table or sheet, the row, and the header or a word naming the problem), not the whole wording, which SPEC does not quote. `header-not-found` is not in run `UI-08`: in the UI a header that is not in row 1 cannot be chosen, and Load setup leaves it empty (§4.9), so it arises only when the sheet changes before Run (UI-18). Run `UI-08-files` is marked `allowMissing`; it is the state after the file replacement under the replacements' own names (`Corrupt.xlsx` and `Protected.xlsx` cannot be selected in the UI). A Setup file cannot hold a non-numeric Threshold (it is a number), so the non-numeric case is a behaviour assertion.
+
+### UI-09 — Same file and sheet on both sides
+
+- **Kind:** ui
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`
+
+**Setup `UI-09`** (`setups/UI-09.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+With `Comparison.xlsx` sheet `Main` on both sides a warning is shown, Run is allowed and runs: 20 keys `Found`, every Match TRUE, no duplicates, no data issues.
+
+**Notes**
+
+SPEC quotes no warning text, so the warning is a behaviour assertion.
+
+### UI-10 — Swap
+
+- **Kind:** ui
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Reference.xlsx`
+
+**Setup `UI-10`** (`setups/UI-10.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation Aggregate by key; duplicate handling First occurrence
+- Reference: file `Reference.xlsx`, sheet `Main`; aggregation None; duplicate handling Last occurrence
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt` (Sum); Comparison `Trade Date` = Reference `Trade Date` (Count); Comparison `Counterparty` = Reference `Counterparty` (Count); Comparison `Rate` = Reference `Rate` (Avg)
+- Threshold: 0.01; Ignore sign: on
+
+**Setup `UI-10-swapped`** (`setups/UI-10-swapped.pramaan.json`)
+
+- Comparison: file `Reference.xlsx`, sheet `Main`; aggregation None; duplicate handling Last occurrence
+- Reference: file `Comparison.xlsx`, sheet `Main`; aggregation Aggregate by key; duplicate handling First occurrence
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional Amt` = Reference `Notional` (Sum); Comparison `Trade Date` = Reference `Trade Date` (Count); Comparison `Counterparty` = Reference `Counterparty` (Count); Comparison `Rate` = Reference `Rate` (Avg)
+- Threshold: 0.01; Ignore sign: on
+
+**Expected outcome**
+
+Loading Setup `UI-10` and clicking **Swap** gives exactly the Setup of run `UI-10-swapped`: files and sheets exchanged (Comparison `Reference.xlsx`/`Main`, Reference `Comparison.xlsx`/`Main`), both headers of every Key Pair and Compare Pair exchanged (`Notional Amt` = `Notional`), aggregation exchanged (Reference now *Aggregate by key*), duplicate handling exchanged (Comparison Last occurrence, Reference First occurrence); the aggregation functions (Sum, Count, Count, Avg), Threshold 0.01 and Ignore sign on unchanged. The live key check moves from `Comparison: 20 rows → 20 groups after aggregation` to `Reference: 20 rows → 20 groups after aggregation`. Swap again restores Setup `UI-10`.
+
+**Notes**
+
+Every per-side setting is different on the two sides and every shared setting is non-default, so a missing or wrong exchange shows. The Comparison duplicate handling (First occurrence) is kept while the side is aggregated (disabled, §4.6) and is exchanged like any other per-side setting.
+
+### UI-11 — Live key check
+
+- **Kind:** ui
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Reference.xlsx`, `Large Reference.xlsx`
+
+**Setup `UI-11`** (`setups/UI-11.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Setup `UI-11-sheet`** (`setups/UI-11-sheet.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `IN-17`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`
+- Threshold: 0; Ignore sign: off
+
+**Setup `UI-11-files`** (`setups/UI-11-files.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Large Reference.xlsx`, sheet `Trades`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Setup `UI-11-book-key`** (`setups/UI-11-book-key.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Setup `UI-11-aggregated`** (`setups/UI-11-aggregated.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling First occurrence
+- Reference: file `Reference.xlsx`, sheet `Main`; aggregation Aggregate by key; duplicate handling Exclude
+- Key Pairs: Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt` (Sum); Comparison `Trade Date` = Reference `Trade Date` (Count); Comparison `Counterparty` = Reference `Counterparty` (Count); Comparison `Rate` = Reference `Rate` (Avg)
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Each §6.4 status line appears: unique `✓ Key is unique in both files (20 and 20 rows)` (run `UI-11`); duplicates `⚠ 2 keys repeat in Comparison (5 rows). Handling: Exclude.` (DU-09), `⚠ 3 keys repeat in Comparison (6 rows). Handling: First occurrence.` and `⚠ 2 keys repeat in Reference (4 rows). Handling: Exclude.` (DU-10), with **[Review]** and **[Aggregate this side]**; aggregated `Comparison: 7 rows → 4 groups after aggregation` (DU-09-aggregated) and `Reference: 20 rows → 5 groups after aggregation` (run `UI-11-aggregated`); long numeric IDs `⚠ Trade ID holds numbers longer than 15 digits. Excel may already have changed their last digits.` (KY-11). The line refreshes on every change §6.4 lists: sheet (`UI-11-sheet`: `(4 and 20 rows)`), file (`UI-11-files`: `(20 and 1,198 rows)`), Key Pairs (`UI-11-book-key`: Book only, 5 keys repeat on each side, 20 rows), duplicate handling and aggregation (`UI-11-aggregated`).
+
+**Notes**
+
+Ruling: the unique line gives the Comparison count first, then the Reference count (SPEC's example `(1,204 and 1,198 rows)` is the UI-19 Comparison and Reference counts); runs `UI-11-sheet` and `UI-11-files` have different counts on the two sides, so the order is checked. Counts use a thousands separator (`1,198`), as SPEC's example. DU-09, DU-10 and the UI-11 runs repeat 2 or more keys on each side named, so every duplicate line is plural (C17; KY-02, KY-09, KY-13, AG-06 and DU-12 are not used). Book-only keys on `Main`: Comparison FX-LDN 5 rows, IR-LDN 3, IR-NYC 4, CR-LDN 4, EQ-HKG 4 (20); Reference FX-LDN 5, IR-LDN 4, IR-NYC 3, CR-LDN 4, EQ-HKG 4 (20). Run `UI-11-aggregated` is for the live key check only; its functions (Sum, Count, Count, Avg) keep it valid.
+
+### UI-12 — Aggregation function column
+
+- **Kind:** ui
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Reference.xlsx`
+
+**Setup `UI-12`** (`setups/UI-12.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `DU-09`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `DU-09`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Quantity` = Reference `Quantity`
+- Threshold: 0; Ignore sign: off
+
+**Setup `UI-12-reference-aggregated`** (`setups/UI-12-reference-aggregated.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `DU-09`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `DU-09`; aggregation Aggregate by key; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional` (Sum); Comparison `Quantity` = Reference `Quantity` (Sum)
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+With no side aggregated (run `UI-12`) the Aggregation function column is disabled. Setting either side to *Aggregate by key* enables it with `Sum` on every row (Comparison: the Setup of run `DU-09-aggregated`; Reference: run `UI-12-reference-aggregated`); it stays enabled while at least one side is aggregated and is disabled again when neither is. Run `UI-12-reference-aggregated`: Comparison duplicates `T8902` and `T8904` are excluded, `T8901` and `T8903` `Found` against the Reference groups, every Match TRUE.
+
+**Notes**
+
+Not asserted (unruled): whether a function chosen before the column is disabled is kept, or reset to Sum, when it is enabled again; the behaviour assertion never changes a function before toggling.
+
+### UI-13 — Duplicate handling on an aggregated side
+
+- **Kind:** ui
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Reference.xlsx`
+
+**Setup `UI-13`** (`setups/UI-13.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `DU-09`; aggregation Aggregate by key; duplicate handling First occurrence
+- Reference: file `Reference.xlsx`, sheet `DU-09`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional` (Sum); Comparison `Quantity` = Reference `Quantity` (Sum)
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+The duplicate handling control of an aggregated side is disabled; the other side's stays enabled. Run `UI-13` (Comparison aggregated with duplicate handling First occurrence) gives the same results as run `DU-09-aggregated` (Exclude): a disabled setting has no effect.
+
+### UI-14 — Save setup, then Load setup
+
+- **Kind:** ui
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Reference.xlsx`
+
+**Setup `UI-14`** (`setups/UI-14.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Last occurrence
+- Reference: file `Reference.xlsx`, sheet `Main`; aggregation Aggregate by key; duplicate handling First occurrence
+- Key Pairs: Comparison `Book` = Reference `Book`; Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Rate` = Reference `Rate` (Avg); Comparison `Notional` = Reference `Notional Amt` (Sum); Comparison `Counterparty` = Reference `Counterparty` (Count); Comparison `Trade Date` = Reference `Trade Date` (Count)
+- Threshold: 0.01; Ignore sign: on
+
+**Expected outcome**
+
+The Setup of run `UI-14` (every choice away from its default) is built on screen and saved as `UI-14 Saved`: the folder gets `UI-14 Saved.pramaan.json`, equal (as JSON) to `setups/UI-14.pramaan.json`. After a reload, the file is listed under Saved setups and Load setup restores every choice. Saving again under the same name asks before overwriting.
+
+**Notes**
+
+Steps that add, edit or replace files work on a temporary copy of `test-data/` (an Origin Private File System folder in Chromium; the file list given to the `webkitdirectory` input in WebKit), never on `test-data/` itself.
+
+### UI-15 — Load setup after a header has been renamed
+
+- **Kind:** ui
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Reference.xlsx`
+
+**Setup `UI-15 Renamed header`** (`UI-15 Renamed header.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amount`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+`UI-15 Renamed header.pramaan.json` is the `Main` Setup saved when the Reference notional column was called `Notional Amount`; it is now `Notional Amt`. Loading it restores everything else (files, sheets, both Key Pairs, Compare Pairs 2-4, settings) and Compare Pair 1 Comparison `Notional`; its Reference header is left empty, and a message lists `Notional Amount` as not restored.
+
+**Notes**
+
+The Setup sits at the `test-data/` root so the app lists it under Saved setups (C16). SPEC quotes no wording for the message, so it is a behaviour assertion. A Run straight after loading is not asserted as a validation result.
+
+### UI-16 — Save setup with write access denied
+
+- **Kind:** ui
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Reference.xlsx`, `Main.pramaan.json`
+
+**Setup `UI-16`** (`setups/UI-16.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+In live folder mode with write access to the folder denied, Save setup of the loaded `Main` Setup as `UI-16 Saved` offers `UI-16 Saved.pramaan.json` as a browser download (equal as JSON to `Main.pramaan.json`); nothing is written to the folder and no source file changes.
+
+**Notes**
+
+Run `UI-16` reuses the `Main` Setup, because every scenario needs a run. Steps that add, edit or replace files work on a temporary copy of `test-data/` (an Origin Private File System folder in Chromium; the file list given to the `webkitdirectory` input in WebKit), never on `test-data/` itself.
+
+### UI-17 — File edited after the folder scan, then Run
+
+- **Kind:** ui
+- **Files and sheets:** `UI-17 Comparison edited.csv` (csv, comma-separated, utf-8, CRLF line endings)
+- **Uses (owned by another scenario):** `Comparison.csv`, `Reference.csv`
+
+**Setup `UI-17`** (`setups/UI-17.pramaan.json`)
+
+- Comparison: file `Comparison.csv`, sheet `Comparison`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.csv`, sheet `Reference`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Setup `UI-17-edited`** (`setups/UI-17-edited.pramaan.json`)
+
+- Comparison: file `UI-17 Comparison edited.csv`, sheet `UI-17 Comparison edited`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.csv`, sheet `Reference`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+With Setup `UI-17` (the CSV copy of `Main`) chosen, `Comparison.csv` is replaced after the folder scan by the bytes of `UI-17 Comparison edited.csv` (T1005 Notional `3,000,000.00` → `3,000,500.00`). Run uses the new values: the results equal run `UI-17-edited`: T1005 now matches (Reference 3,000,500.00), so mismatches are Notional 1, Trade Date 1, Counterparty 1, Rate 2 and All Match is FALSE for 4 keys (Main: Notional 2, 5 keys).
+
+**Notes**
+
+Steps that add, edit or replace files work on a temporary copy of `test-data/` (an Origin Private File System folder in Chromium; the file list given to the `webkitdirectory` input in WebKit), never on `test-data/` itself. `UI-17 Comparison edited.csv` holds the edited content so its results can be stated; its sheet is named after its own file (C2), which does not change any count.
+
+### UI-18 — Header renamed or sheet deleted after setup, then Run
+
+- **Kind:** ui
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Reference.xlsx`, `Dates 1904.xlsx`
+
+**Setup `UI-18`** (`setups/UI-18.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Setup `UI-18-header`** (`setups/UI-18-header.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Setup `UI-18-sheet`** (`setups/UI-18-sheet.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Dates 1904.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+With Setup `UI-18` (`Main`) chosen, replacing `Reference.xlsx` by a copy of `Comparison.xlsx` (whose `Main` sheet calls the notional column `Notional`, so `Notional Amt` is gone) and clicking Run shows a validation message for Compare Pairs row 1 naming `Notional Amt` and does not run (run `UI-18-header` is that state). Replacing `Reference.xlsx` by a copy of `Dates 1904.xlsx` (no sheet `Main`) shows a message naming the sheet `Main` and does not run (run `UI-18-sheet`).
+
+**Notes**
+
+Steps that add, edit or replace files work on a temporary copy of `test-data/` (an Origin Private File System folder in Chromium; the file list given to the `webkitdirectory` input in WebKit), never on `test-data/` itself. Runs `UI-18-header` and `UI-18-sheet` are the states after the change with the replacement under its own name (`UI-18-header` uses `Comparison.xlsx` on both sides, so the UI-09 same-sheet warning also shows); `UI-18-sheet` is marked `allowMissing`. In read-only folder mode the browser does not see the change until the folder is chosen again, which then empties the missing header or sheet (UI-22), so Run is blocked by an empty selection instead.
+
+### UI-19 — Live key check at 1,000 or more rows per side
+
+- **Kind:** ui
+- **Files and sheets:** `Large Comparison.xlsx` (xlsx, 1 sheet: `Trades`); `Large Reference.xlsx` (xlsx, 1 sheet: `Trades`)
+
+**Setup `UI-19`** (`setups/UI-19.pramaan.json`)
+
+- Comparison: file `Large Comparison.xlsx`, sheet `Trades`; aggregation None; duplicate handling Exclude
+- Reference: file `Large Reference.xlsx`, sheet `Trades`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Setup `UI-19-book-key`** (`setups/UI-19-book-key.pramaan.json`)
+
+- Comparison: file `Large Comparison.xlsx`, sheet `Trades`; aggregation None; duplicate handling Exclude
+- Reference: file `Large Reference.xlsx`, sheet `Trades`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Setup `UI-19-aggregated`** (`setups/UI-19-aggregated.pramaan.json`)
+
+- Comparison: file `Large Comparison.xlsx`, sheet `Trades`; aggregation Aggregate by key; duplicate handling Exclude
+- Reference: file `Large Reference.xlsx`, sheet `Trades`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional` (Sum); Comparison `Counterparty` = Reference `Counterparty` (Count)
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Setup `UI-19` shows `✓ Key is unique in both files (1,204 and 1,198 rows)`. Each change updates the line within 300 ms: removing Key Pair `Trade ID` (run `UI-19-book-key`) gives `⚠ 5 keys repeat in Comparison (1,204 rows). Handling: Exclude.` and `⚠ 5 keys repeat in Reference (1,198 rows). Handling: Exclude.`; aggregating the Comparison side (run `UI-19-aggregated`) gives `Comparison: 1,204 rows → 1,204 groups after aggregation`. Run `UI-19`: 1,198 keys `Found` (T00007 to T01204), 6 `Only in Comparison` (T00001 to T00006), 0 `Only in Reference`; mismatches Notional 12, Counterparty 8; All Match FALSE for 16 keys.
+
+**Notes**
+
+Data pattern (key number i; Trade ID `T` + i as 5 digits): Book cycles over 5 books by i mod 5, Counterparty over `Barclays`, `HSBC`, `UBS`, `Citibank` by i mod 4, Notional = 1000 × i. Comparison i = 1 … 1,204; Reference i = 7 … 1,204 with Notional 1000 × i + 1 where i is a multiple of 100 and Counterparty `Nomura` where i is a multiple of 150. The rows are written by a loop (data only); the expected summary is reasoned by hand from this pattern (see the Task 12 report). All Trade IDs are 6 characters and all Books 6, so nothing is padded; no blanks, dates, errors or text numbers, so no data issues.
+
+### UI-20 — Folder mode detection
+
+- **Kind:** ui
+- **Files and sheets:** none of its own
+
+**Setup `UI-20`** (`setups/UI-20.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Chromium runs in live folder mode (**Rescan** button, no read-only note); WebKit runs in read-only folder mode (**Choose folder again** button and the read-only note). The mode follows feature detection: Chromium with `showDirectoryPicker` removed by an init script runs in read-only folder mode.
+
+**Notes**
+
+Run `UI-20` reuses the `Main` Setup, because every scenario needs a run.
+
+### UI-21 — Read-only folder mode: choose a folder that has a subfolder
+
+- **Kind:** ui
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Reference.xlsx`, `Archive/Old Comparison.xlsx`
+
+**Setup `UI-21`** (`setups/UI-21.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+In WebKit (read-only folder mode) choosing `test-data/` lists the top-level files; `Archive/Old Comparison.xlsx`, which the browser also passes, is ignored. The folder panel shows `Read-only folder access in this browser. Exports and setups go to your Downloads folder. To pick up changes to files, choose the folder again.`
+
+**Notes**
+
+Run `UI-21` reuses the `Main` Setup, because every scenario needs a run. WebKit only (the scenario names read-only folder mode).
+
+### UI-22 — Read-only folder mode: **Choose folder again** after adding a file
+
+- **Kind:** ui
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Reference.xlsx`, `Large Reference.xlsx`
+
+**Setup `UI-22`** (`setups/UI-22.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+In WebKit, after **Choose folder again** with `Large Reference.xlsx` added, it is listed and the `Main` Setup is kept unchanged. Choosing again with `Reference.xlsx` replaced by a copy of `Comparison.xlsx` keeps everything except Compare Pair 1's Reference header (`Notional Amt` no longer exists), which is emptied.
+
+**Notes**
+
+Run `UI-22` reuses the `Main` Setup, because every scenario needs a run. WebKit only. Steps that add, edit or replace files work on a temporary copy of `test-data/` (an Origin Private File System folder in Chromium; the file list given to the `webkitdirectory` input in WebKit), never on `test-data/` itself.
+
+### UI-23 — Read-only folder mode: reading a file fails at Run (simulated)
+
+- **Kind:** ui
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Reference.xlsx`
+
+**Setup `UI-23`** (`setups/UI-23.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+In WebKit, with the `Main` Setup chosen and reading `Comparison.xlsx` made to fail, Run shows `A file has changed since you chose the folder. Choose the folder again.` and does not run.
+
+**Notes**
+
+Run `UI-23` reuses the `Main` Setup, because every scenario needs a run. WebKit only.
+
+### UI-24 — Read-only folder mode: Save setup, then choose the folder again with the saved file in it, then Load setup
+
+- **Kind:** ui
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Reference.xlsx`
+
+**Setup `UI-24`** (`setups/UI-24.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Last occurrence
+- Reference: file `Reference.xlsx`, sheet `Main`; aggregation Aggregate by key; duplicate handling First occurrence
+- Key Pairs: Comparison `Book` = Reference `Book`; Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Rate` = Reference `Rate` (Avg); Comparison `Notional` = Reference `Notional Amt` (Sum); Comparison `Counterparty` = Reference `Counterparty` (Count); Comparison `Trade Date` = Reference `Trade Date` (Count)
+- Threshold: 0.01; Ignore sign: on
+
+**Expected outcome**
+
+In WebKit, Save setup of the Setup of run `UI-24` as `UI-24 Saved` gives a download `UI-24 Saved.pramaan.json` (equal as JSON to `setups/UI-24.pramaan.json`). After choosing the folder again with that file at its top level, it is listed under Saved setups, and Load setup restores every choice.
+
+**Notes**
+
+WebKit only. The Setup is UI-14's (every choice away from its default). Steps that add, edit or replace files work on a temporary copy of `test-data/` (an Origin Private File System folder in Chromium; the file list given to the `webkitdirectory` input in WebKit), never on `test-data/` itself.
+
+### UI-25 — Setup file whose file names use a different Unicode normalisation (e.g. `Société` written decomposed, as macOS can)
+
+- **Kind:** ui
+- **Files and sheets:** `Société.xlsx` (xlsx, 2 sheets: `Opérations`, `Référence`)
+
+**Setup `UI-25 Société`** (`UI-25 Société.pramaan.json`)
+
+- Comparison: file `Société.xlsx`, sheet `Opérations`; aggregation None; duplicate handling Exclude
+- Reference: file `Société.xlsx`, sheet `Référence`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Counterparty` = Reference `Counterparty`; Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+`Société.xlsx` is named in NFC on disk (`é` = U+00E9), with sheets `Opérations` and `Référence` (NFC). The Setup `UI-25 Société.pramaan.json` names the file and both sheets in NFD (`e` + U+0301). Loading it matches them after NFC normalisation: both files and sheets and every pair are restored, with no "could not be restored" message. Run: 3 keys `Found`, every Match TRUE.
+
+**Notes**
+
+The Setup file's own name is NFC. Headers are ASCII: SPEC applies NFC to file and sheet names only (§4.9). Both sides use the same file with different sheets, so the same-sheet warning does not apply.

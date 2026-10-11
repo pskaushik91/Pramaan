@@ -1,0 +1,28 @@
+{
+  "id": "UI-09",
+  "kind": "ui",
+  "runs": [
+    {
+      "run": "UI-09",
+      "scope": "summary",
+      "summary": {
+        "comparison": { "sourceRows": 20, "comparedRows": 20, "duplicateKeys": 0, "duplicateRows": 0 },
+        "reference": { "sourceRows": 20, "comparedRows": 20, "duplicateKeys": 0, "duplicateRows": 0 },
+        "found": 20,
+        "onlyInComparison": 0,
+        "onlyInReference": 0,
+        "duplicateExcludedKeys": 0,
+        "duplicateNotUsedRows": 0,
+        "mismatchesByColumn": { "Notional": 0, "Trade Date": 0, "Counterparty": 0, "Rate": 0 },
+        "allMatchFalse": 0,
+        "dataIssuesByType": {}
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "type": "behaviour",
+      "description": "Select Comparison.xlsx sheet Main as both the Comparison and the Reference file and sheet. A warning that the same file and sheet are selected on both sides is shown next to the file and sheet selections (SPEC quotes no wording). It does not block: the Setup of run UI-09 validates, Run shows no duplicate pop-up and gives the summary above (20 keys Found, every Match TRUE). Changing the Reference file to Reference.xlsx (sheet Main) removes the warning; selecting the same file with a different sheet (Comparison.xlsx sheet IN-17 on the Reference side) shows no warning."
+    }
+  ]
+}

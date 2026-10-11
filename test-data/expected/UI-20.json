@@ -1,0 +1,15 @@
+{
+  "id": "UI-20",
+  "kind": "ui",
+  "runs": [],
+  "assertions": [
+    {
+      "type": "message",
+      "text": "Read-only folder access in this browser. Exports and setups go to your Downloads folder. To pick up changes to files, choose the folder again."
+    },
+    {
+      "type": "behaviour",
+      "description": "Chromium (showDirectoryPicker present, replaced by the OPFS init script): the app uses live folder mode: Choose folder calls showDirectoryPicker, the refresh button is labelled Rescan, and the read-only note above is not shown. WebKit (no showDirectoryPicker): the app uses read-only folder mode: Choose folder opens the webkitdirectory input, the refresh button is labelled Choose folder again, and the folder panel shows the read-only note above. Feature detection, not the browser name: in Chromium with an init script that deletes window.showDirectoryPicker (the user agent unchanged), the app uses read-only folder mode with the same button label and note as in WebKit. Run UI-20 (the Main Setup) needs no result assertion."
+    }
+  ]
+}

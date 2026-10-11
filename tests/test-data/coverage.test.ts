@@ -226,6 +226,19 @@ describe('checkTestData', () => {
     expect(p[0]).toContain('Missing.xlsx');
   });
 
+  it('skips the file and sheet existence check for a run marked allowMissing, and only for it', () => {
+    const missing = (allowMissing: boolean) => (s: Scenario) => {
+      s.runs[0].setup.reference.sheet = 'Deleted';
+      s.runs[0].setup.comparison.file = 'Gone.xlsx';
+      if (allowMissing) s.runs[0].allowMissing = true;
+    };
+    expect(problemsFor({ scenario: missing(true) })).toEqual([]);
+    const p = problemsFor({ scenario: missing(false) });
+    expect(p).toHaveLength(2);
+    expect(p.some((x) => x.includes('Gone.xlsx'))).toBe(true);
+    expect(p.some((x) => x.includes('Deleted'))).toBe(true);
+  });
+
   it('reports an expected row number that is empty in the sheet', () => {
     const p = problemsFor({ expected: (e) => (e.runs[0].prepared.comparison.rows[1].row = 3) });
     expect(p).toHaveLength(1);
@@ -616,9 +629,6 @@ describe('checkTestData', () => {
  * Each authoring task removes its IDs from this list.
  */
 const NOT_YET_COVERED: string[] = [
-  'UI-01', 'UI-02', 'UI-03', 'UI-04', 'UI-05', 'UI-06', 'UI-07', 'UI-08', 'UI-09', 'UI-10',
-  'UI-11', 'UI-12', 'UI-13', 'UI-14', 'UI-15', 'UI-16', 'UI-17', 'UI-18', 'UI-19', 'UI-20',
-  'UI-21', 'UI-22', 'UI-23', 'UI-24', 'UI-25',
   'RS-01', 'RS-02', 'RS-03', 'RS-04', 'RS-05', 'RS-06', 'RS-07', 'RS-08',
   'EX-01', 'EX-02', 'EX-03', 'EX-04', 'EX-05', 'EX-06', 'EX-07', 'EX-08', 'EX-09', 'EX-10',
   'EX-11',

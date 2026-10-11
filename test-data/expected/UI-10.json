@@ -1,0 +1,21 @@
+{
+  "id": "UI-10",
+  "kind": "ui",
+  "runs": [],
+  "assertions": [
+    {
+      "type": "liveKeyCheck",
+      "run": "UI-10",
+      "lines": ["Comparison: 20 rows → 20 groups after aggregation"]
+    },
+    {
+      "type": "liveKeyCheck",
+      "run": "UI-10-swapped",
+      "lines": ["Reference: 20 rows → 20 groups after aggregation"]
+    },
+    {
+      "type": "behaviour",
+      "description": "Load the Setup of run UI-10 (picked from disk from test-data/setups/) and click Swap. Every control then shows the Setup of run UI-10-swapped, and saving it gives the same JSON as setups/UI-10-swapped.pramaan.json: Comparison file Reference.xlsx sheet Main, Reference file Comparison.xlsx sheet Main; Key Pairs Trade ID = Trade ID and Book = Book (both headers exchanged); Compare Pairs Notional Amt = Notional, Trade Date = Trade Date, Counterparty = Counterparty, Rate = Rate; Comparison aggregation None and duplicate handling Last occurrence; Reference aggregation Aggregate by key and duplicate handling First occurrence (disabled, because the side is aggregated); unchanged: the aggregation functions Sum, Count, Count, Avg (still enabled), Threshold 0.01 and Ignore sign on. The live key check line changes from the Comparison line to the Reference line shown above. Click Swap again: the Setup equals run UI-10 again."
+    }
+  ]
+}
