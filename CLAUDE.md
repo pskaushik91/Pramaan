@@ -8,7 +8,7 @@ Pramaan is a static, browser-only web app that compares a **Reference** sheet wi
 
 **`SPEC.md` is the authoritative requirements document.** Read the relevant sections before changing behaviour. This file records only how to work here and the decisions the spec leaves open.
 
-Status: Phase 0 in progress (2026-10-10). The project skeleton and tooling exist (Vite + React + TypeScript, Vitest, Playwright, ESLint, three tsconfigs); the test data and expected results are being authored. No app logic yet. Keep this file up to date (especially **Commands**) as phases land.
+Status: Phase 0 complete (2026-10-11), pending the product owner's review of `docs/phase-0-report.md`. The skeleton and tooling exist, and `test-data/` holds the files, Setups and hand-written expected results for all 149 §13 scenarios. No app logic yet. **Phase 1 does not start until the owner approves the Phase 0 scenarios and expected results.** Keep this file up to date (especially **Commands**) as phases land.
 
 ## How work proceeds (SPEC §12)
 
@@ -92,8 +92,9 @@ These match `package.json`; keep the two in sync. Scripts use `cross-env` for th
 - `npm run test:e2e` runs Playwright in Chromium and WebKit (starts the dev server on port 5173; first run needs `npx playwright install chromium webkit`).
 - `npm run typecheck` type-checks the three tsconfigs (`tsconfig.app.json`, `tsconfig.engine.json` without the DOM lib, `tsconfig.node.json`). `npm run lint` runs ESLint, including the engine restrictions.
 - `npm run check:deps` fails if any `xlsx` entry in `package-lock.json` is not from `cdn.sheetjs.com`.
-- `npm run gen:test-data` regenerates `test-data/` (`tsx scripts/test-data/generate.ts`; the generator arrives in Phase 0, Task 4).
-- Python tooling lives in `.venv` (`python3 -m venv .venv && .venv/bin/pip install msoffcrypto-tool`), used only to encrypt the password-protected test workbook.
+- `npm run gen:test-data` regenerates `test-data/` except `expected/` and `README.md` (`tsx scripts/test-data/generate.ts`). Afterwards `git status` must show no changes.
+- `npm run check:test-data` checks coverage and consistency of `test-data/` (every §13 ID has files, Setups and expected results; see `test-data/README.md`). The same check runs inside `npm test`.
+- Python tooling lives in `.venv` (`python3 -m venv .venv && .venv/bin/pip install msoffcrypto-tool`), used to encrypt and decrypt the password-protected test workbook. `npm run gen:test-data` and `npm test` (determinism tests) need it.
 
 To run a single test:
 
@@ -104,6 +105,7 @@ To run a single test:
 
 - A script generates `test-data/`, and the generated files are committed. So are `test-data/SCENARIOS.md`, with one entry per §13 scenario ID, and the machine-readable `test-data/expected/`. A check confirms that every scenario ID has files, a setup and expected results.
 - ExcelJS can't write `.xls`, so generate the `.xls` copy with SheetJS.
-- The password-protected workbook needs Python's `msoffcrypto-tool`, which isn't installed on this machine yet. Install it with `python3 -m venv .venv && .venv/bin/pip install msoffcrypto-tool`.
-- The generator must give the same output every time it runs, so pin each workbook's created and modified metadata. Encryption uses a random salt, so the encrypted file can't be byte-identical between runs. Agree with the owner how the determinism check should treat it.
+- The password-protected workbook needs Python's `msoffcrypto-tool` in `.venv` (see **Commands**).
+- The generator gives the same output every time it runs: each workbook's created and modified metadata is pinned. Encryption uses a random salt, so (owner decision, 2026-10-10) `Protected.xlsx` is re-encrypted only when its decrypted content changes, and the determinism check compares decrypted content.
+- Never re-save `Comparison.xlsx` from Excel: Excel would cache IN-12's uncached formula results. Regenerate instead.
 - `test-data/` deliberately holds a `.DS_Store` file, a `~$` lock file, a `._` file, a corrupt file and a subfolder (IN-08 to IN-10, IN-25). `.gitignore` is written to keep them. Check `git status` after regenerating to confirm they're tracked.
