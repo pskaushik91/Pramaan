@@ -11,7 +11,7 @@
           "table": "Compare Pairs",
           "row": 1,
           "header": "Notional",
-          "mustMention": ["IN-21", "Notional"]
+          "mustMention": ["Compare Pairs", "row 1", "IN-21", "Notional"]
         }
       ]
     }

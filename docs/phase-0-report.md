@@ -31,13 +31,13 @@ Phase 0 has no app code. It delivers the project skeleton, a generator for `test
 | Item | What is there |
 |---|---|
 | Stack | React 19, TypeScript (strict), Vite 8, npm. Mantine is installed but not used yet. |
-| SheetJS | `xlsx` 0.20.3 installed from the cdn.sheetjs.com tarball. `npm run check:deps` fails if any `xlsx` entry in the lockfile comes from the npm registry. |
+| SheetJS | `xlsx` 0.20.3 installed from the cdn.sheetjs.com tarball. `npm run check:deps` fails if the lockfile has no `xlsx` package, or if any `xlsx` package (by path, or by `name` under an npm alias) does not come from the CDN; `npm test` runs the same check. |
 | ExcelJS | 4.4.0. The generator writes `.xlsx` with it; Phase 5 writes the export workbook with it. |
 | Layers | `src/engine/`, `src/folder/` and `src/ui/` exist as empty entry points with a placeholder page. |
-| Engine isolation | `tsconfig.engine.json` has no `DOM` lib. ESLint bans in `src/engine/**`: imports from the UI and folder layers, React and Mantine; the globals `window`, `document`, `navigator`, `localStorage`, `sessionStorage`, `showDirectoryPicker`, `Intl`; `Date.parse(...)`, one-argument `new Date(...)` and `.toLocale*String` calls. A lint self-test proves each rule fires. |
+| Engine isolation | `tsconfig.engine.json` has no `DOM` lib. ESLint bans in `src/engine/**`: imports from the UI and folder layers, React and Mantine; the globals `window`, `document`, `navigator`, `localStorage`, `sessionStorage`, `showDirectoryPicker`, `Intl` and `self`, also when reached through `globalThis` or `self`; `Date.parse` (also through `globalThis` or as a value); `new Date(...)` with any arguments (`Date.UTC` arithmetic stays allowed); `.toLocale*` and `.localeCompare` calls. A lint self-test has a probe for each banned form, including the holes the final review found (the `../ui` and `../folder` barrels, `new Date()` and `new Date(y, m, d)`, `globalThis.Intl`, `globalThis.Date.parse`, `localeCompare`, `self.document`). ESLint cannot see every indirect route (for example a global held in a variable first), so the engine's tsconfig without the `DOM` lib remains the second guard. |
 | Timezones | `npm test` runs Vitest twice, under `TZ=Asia/Kolkata` and then `TZ=UTC` (via `cross-env`). |
 | E2E | Playwright runs a smoke test in Chromium and WebKit against the Vite dev server. |
-| Python | `.venv` with `msoffcrypto-tool`, needed to write and read the password-protected workbook. |
+| Python | `.venv` with `msoffcrypto-tool` 6.0.0 (pinned in `scripts/test-data/requirements.txt`), needed to write and read the password-protected workbook. |
 
 TypeScript is pinned to `~6.0.3` rather than the newest major, because `typescript-eslint` 8.71 supports only `typescript <6.1`.
 
@@ -100,6 +100,7 @@ A `full` expectation is complete. It holds every non-empty source row on both si
 - **Tighter checks.** Every `workbookSheets` assertion is checked against the generated file. IN-01 must list the sheets of `Comparison.xlsx`. IN-22 must reference every engine scenario. RS-08 must reference every scenario with a run whose expected grid is known, and EX-07 every scenario with a run that produces a results grid. Section 2.2 has the details.
 - **New `headers` assertion.** It pins the exact row-1 header texts of a sheet. IN-06 uses it to prove that no BOM is left in the first header of `UTF-8 BOM.csv`: header matching trims, and trimming also removes a BOM, so without it the results would hide one.
 - **IN-05 strengthened.** `Windows-1252.csv` now holds `Banque d’Escompte` (T3003 Counterparty). Its `’` is byte 0x92 (checked with `od`), which Windows-1252 and ISO-8859-1 decode differently, so the Match is TRUE only under a true Windows-1252 decode. The Reference sheet `IN-05` holds the same text. `expected/IN-05.json` was updated by hand: the T3003 Counterparty values in the prepared rows and the grid now read `Banque d’Escompte`, Match TRUE. No count changes.
+- **Final review fixes.** The engine lint rules close the holes the final review found (section 1.1). `check:deps` fails without an `xlsx` package and catches npm aliases, and `npm test` runs it. `msoffcrypto-tool` is pinned in `scripts/test-data/requirements.txt`. IN-21 and AG-12 now require their failure messages to name `Compare Pairs` and the row. A new check confirms that every `full` expectation's summary agrees with its own grid, rows, exceptions, duplicates and data issues (section 2.2, item 10); all expected files pass it unchanged.
 - **Wording fixes.** UI-19 steps 5–6, the EX-08 Duplicate Note ruling, RS-07 (the key is found by its text), AG-02's description of Notional, and the documented meaning of `folderListing` lists.
 - **RS-08 and EX-07.** Their reference lists now follow the rules in section 2.2. RS-08 adds the ui, results-screen and export scenarios whose `sameResultsAs` chain ends at a `full` expectation. EX-07 also adds every scenario with a summary-only run, because EX-07 compares the exported sheet with the screen for every run that produces a results grid.
 
@@ -111,7 +112,7 @@ A `full` expectation is complete. It holds every non-empty source row on both si
 
 | File | Tests | What they cover |
 |---|---|---|
-| `tests/test-data/coverage.test.ts` | 74 | The check against fixture folders, one test per kind of problem it must catch, plus the real coverage test: `checkTestData` on `test-data/` reports **no problems** for all 149 IDs. |
+| `tests/test-data/coverage.test.ts` | 93 | The check against fixture folders, one test per kind of problem it must catch (including each summary count), plus the real coverage test: `checkTestData` on `test-data/` reports **no problems** for all 149 IDs. |
 | `tests/test-data/git-tracked.test.ts` | 16 | `git ls-files test-data` includes the clutter files, `Corrupt.xlsx`, `Protected.xlsx`, `Archive/Old Comparison.xlsx`, the single-scenario files and the three top-level Setups (names compared after NFC). |
 | `tests/test-data/generate.test.ts` | 17 | Generator pipeline: path guards, `expected/` never written, Setups validated, output planned before writing. |
 | `tests/test-data/csv.test.ts` | 12 | CSV bytes: delimiters, quoting, BOM, Windows-1252 (including 0x80–0x9F), CRLF, LF and CR-only endings. |
@@ -119,7 +120,8 @@ A `full` expectation is complete. It holds every non-empty source row on both si
 | `tests/test-data/excel-serial.test.ts` | 8 | Serial numbers for both date systems; impossible dates rejected. |
 | `tests/test-data/writers.test.ts` | 7 | `.xlsx` and `.xls` round trips read back with SheetJS: formulas without a cached value, the 1904 flag, merges, hidden rows, number formats, error and boolean cells. |
 | `tests/test-data/determinism.test.ts` | 4 | The generator gives byte-identical output twice and under both timezones. The encrypted workbook is compared by its decrypted content. |
-| `tests/lint/engine-restrictions.test.ts` | 7 | Each engine lint rule fires on a probe. |
+| `tests/lint/engine-restrictions.test.ts` | 22 | Each banned form in the engine is reported by the expected rule; plain code, `Date.UTC` and imports inside the engine are accepted. |
+| `tests/tooling/check-deps.test.ts` | 5 | `check:deps` passes on the real lockfile and fails on a registry `xlsx`, on a lockfile without `xlsx`, and on an `xlsx` npm alias. |
 | `src/engine/index.test.ts` | 1 | Placeholder engine test, run under both timezones. |
 | `tests/e2e/smoke.spec.ts` | 1 × 2 browsers | The page loads in Chromium and WebKit. |
 
@@ -134,6 +136,7 @@ A `full` expectation is complete. It holds every non-empty source row on both si
 7. *(new)* Every `workbookSheets` assertion equals the generated file's sheet names, in order. Every `headers` assertion equals the generated sheet's row-1 texts, compared code unit for code unit, with a CSV decoded as the app decodes it (exactly one BOM stripped).
 8. *(new)* Lists that must name every scenario of a kind are complete, so they cannot go stale. IN-01 must have a `workbookSheets` assertion for `Comparison.xlsx`. IN-22's `references` must be every engine scenario except IN-22. RS-08's `references` must be every scenario, other than RS-08 and EX-07, with a run whose expectation is `full` or whose `sameResultsAs` chain, followed to its end, ends at a `full` expectation (a run whose expected grid is known). EX-07's `references` must be every scenario, other than RS-08 and EX-07, with a run whose expectation is `full`, `sameResultsAs` (any target) or `summary` (a run that produces a results grid).
 9. No orphan files: every file under `test-data/` must be one the generator or the author produces.
+10. *(new)* In every `full` expectation, the summary agrees with the expectation's own entries: found and Only in Comparison keys from the grid; Only in Reference keys from the distinct Reference keys (and one exception each); excluded keys from the duplicates; not-used rows from the prepared rows; mismatches per column and All Match FALSE from the grid; data issue counts by type; per side, source rows, compared rows (C12), duplicate keys and duplicate rows. This only counts entries in the file; it applies no SPEC rule. All `full` expectations pass it.
 
 Each new rule in 7 and 8 was written test-first. The fixture tests failed against the old check (15 failures) and pass now.
 
@@ -145,12 +148,12 @@ These ran on the final code and data. Summary lines are copied from the output.
 |---|---|
 | `npm run gen:test-data`, then `git status --porcelain` | `test-data: generated`; status output empty (regeneration changes nothing) |
 | `npm run check:test-data` | `test-data: no problems` |
-| `npm test` (TZ=Asia/Kolkata) | `Test Files  10 passed (10)` / `Tests  158 passed (158)` |
-| `npm test` (TZ=UTC) | `Test Files  10 passed (10)` / `Tests  158 passed (158)` |
+| `npm test` (TZ=Asia/Kolkata) | `Test Files  11 passed (11)` / `Tests  197 passed (197)` |
+| `npm test` (TZ=UTC) | `Test Files  11 passed (11)` / `Tests  197 passed (197)` |
 | `npm run typecheck` | exit 0, no output |
 | `npm run lint` | exit 0, no output |
-| `npm run build` | `✓ built in 48ms`, exit 0 |
-| `npm run test:e2e` | `✓ [chromium] › smoke.spec.ts` / `✓ [webkit] › smoke.spec.ts` / `2 passed (996ms)` |
+| `npm run build` | `✓ built in 55ms`, exit 0 |
+| `npm run test:e2e` | `✓ [chromium] › smoke.spec.ts` / `✓ [webkit] › smoke.spec.ts` / `2 passed (1.4s)` |
 | `npm run check:deps` | `check:deps ok (1 xlsx entry, all from cdn.sheetjs.com)` |
 
 ---
@@ -204,7 +207,7 @@ These settle points that SPEC.md leaves open, or choose between readings of it. 
 | C9 | A value's original value is recorded as stored. A text cell is text even if it reads `#N/A`, `5%` or spaces. A number's display is what Excel shows for its format. Date cells use `dd/mm/yyyy` (`dd/mm/yyyy hh:mm` with a time). | Value representations in most expected files change. |
 | R1 | A formula without a cached value is blank, both as the prepared value and as the data issue's value (IN-12, ledger). | IN-12's values and its data issue's `value` change. |
 | R2 | When a sheet fails the header row checks (empty or merged row 1), validation reports only that failure for the sheet, not its pair headers as missing (IN-19, IN-20, ledger). Likewise an unreadable file or a missing sheet hides that side's header failures (UI-08, ledger). | IN-19, IN-20 and UI-08 list more failures. |
-| R3 | Sheet-level, Settings, `no-key-pair` and `no-compare-pair` failures carry no row number (ledger). | Those failures gain a `row`. |
+| R3 | Sheet-level failures carry no row number (IN-19, IN-20; ledger, Task 6). Task 12 extended this to Settings, `no-key-pair` and `no-compare-pair` failures (UI-08; Task 12 report). | Those failures gain a `row`. |
 | R4 | "Filtered rows" (IN-13) are hidden rows inside the AutoFilter range (ledger). | IN-13's data changes. |
 | R5 | In a 1904-system workbook, a bare number read as a date is a 1904 serial (DT-08, ledger). | DT-08 row D0802 flips. |
 
@@ -281,7 +284,7 @@ These settle points that SPEC.md leaves open, or choose between readings of it. 
 | R24 | `YYYYMMDD_HHMM` is the local date and time at which **Export to Excel** is clicked (EX-01, ledger). | EX-01's test clock changes. |
 | R25 | The Annotated Comparison `Key` is the row's own displayed key, and sheet row n holds source row n, so a skipped empty row stays in place with every cell blank (EX-08, ledger). | EX-08's sheet rows shift. |
 | R26 | On the Annotated Comparison, the row used for a key carries the grid's Duplicate Note, even when the note is about the other side (`expected/EX-08.json` on run DU-06: row 6 `T8603` shows `Reference: first of 2 rows used`) (Task 14). | EX-08's DU-06 assertion changes. |
-| R27 | Duplicates sheet: `Key` is the row's own displayed key; `Differing Columns` lists the differing headers in layout order, joined with `, `, and is blank when nothing differs; every layout column is shown in full; the other side's single row of a duplicate key is included; every row of an excluded key has `Handling Applied` `Excluded`; rows are ordered by key, then Comparison before Reference (EX-09, KY-13, ledger). | EX-09's sheet changes. |
+| R27 | Duplicates sheet: `Key` is the row's own displayed key; `Differing Columns` lists the differing headers in layout order, joined with `, `, and is blank when nothing differs; every layout column is shown in full; the other side's single row of a duplicate key is included; every row of an excluded key has `Handling Applied` `Excluded`; rows are ordered by key, then Comparison before Reference (EX-09, KY-13). The per-row `Key`, `Differing Columns`, the included single rows and `Excluded` on every row are ledger rulings (Tasks 7 and 13); full layout columns and the row ordering come from the Task 13 report. | EX-09's sheet changes. |
 | R28 | EX-06 does not assert amber on the Annotated Comparison's `Only in Comparison` cells: §9.4 asks only for light red FALSE cells there (ledger). | EX-06 gains an assertion. |
 | R29 | RS-08 covers every run whose expected grid is known (a `full` expectation, directly or at the end of a `sameResultsAs` chain). EX-07 covers every run that produces a results grid, comparing the exported sheet with the screen, and also with the expected grid where one is known. `check.ts` enforces both lists (ledger, Task 14 fix round). | The lists and the check change. |
 
@@ -322,7 +325,7 @@ These points are unruled. The test data avoids depending on them, so no expected
 - Strip exactly one BOM when decoding a CSV. `TextDecoder` already strips one by default, so stripping another by hand removes two. (`check.ts` uses `ignoreBOM: true` and strips one itself.) IN-06's `headers` assertion pins the raw header row.
 - Compare `.xlsx` runs with `.xls` and `.csv` runs by display text, not value type (C18).
 - Phase 1 scenario tests read `full` expectations; `sameResultsAs` runs point at another run's expectation, possibly through a chain (UI-04 → Main-csv → Main).
-- Tooling gaps deferred from Task 1, which matter as soon as engine code is written: the engine lint rules do not catch `globalThis.Intl` or `globalThis.window`, so tighten `no-restricted-properties` before writing engine code. `npm run check:deps` passes when the lockfile has no `xlsx` entry at all, and it does not detect an npm alias of `xlsx` (it should match the package name of each entry).
+- The engine lint rules were tightened at the end of Phase 0 (barrel imports, `new Date` in any form, `globalThis`/`self` access, `localeCompare`), and `check:deps` now also fails without an `xlsx` entry and catches npm aliases. Lint still cannot follow a global stored in a variable first; review engine code for that, and keep `tsconfig.engine.json` free of the `DOM` lib.
 
 **Phase 2 (validation, duplicates, aggregation, comparison)**
 
@@ -340,7 +343,7 @@ These points are unruled. The test data avoids depending on them, so no expected
 **Test data upkeep**
 
 - Never re-save `Comparison.xlsx` from Excel. Excel recalculates IN-12's formulas when it opens the file, and saving would give them cached values, so IN-12 would stop testing anything. Regenerate instead.
-- `npm run gen:test-data` and the determinism tests need `.venv` with `msoffcrypto-tool` (`python3 -m venv .venv && .venv/bin/pip install msoffcrypto-tool`).
+- `npm run gen:test-data` and the determinism tests need `.venv` with `msoffcrypto-tool` (`python3 -m venv .venv && .venv/bin/pip install -r scripts/test-data/requirements.txt`, which pins `msoffcrypto-tool==6.0.0`).
 - After regenerating, `git status` must be clean; `git-tracked.test.ts` fails if a global git exclude hides a clutter file.
 - Tooling: `npm audit` reports 2 moderate issues in `uuid` via ExcelJS 4.4.0 (the only fix offered is a downgrade). Review before Phase 5's export. `package.json` has no `engines` field (Vite 8 needs Node 20.19 or later).
 

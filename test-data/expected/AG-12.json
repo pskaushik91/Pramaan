@@ -11,7 +11,7 @@
           "table": "Compare Pairs",
           "row": 2,
           "header": "Counterparty",
-          "mustMention": ["Counterparty", "Sum"]
+          "mustMention": ["Compare Pairs", "row 2", "Counterparty", "Sum"]
         }
       ]
     }

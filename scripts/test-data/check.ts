@@ -567,6 +567,70 @@ class TestDataChecker {
     for (const e of exp.exceptions) checkRows('Reference', `exception "${e.key}"`, e.sourceRows);
 
     this.checkStructure(id, exp, setup);
+    this.checkSummaryCounts(id, exp);
+  }
+
+  /**
+   * The summary of a `full` expectation must agree with the expectation's own prepared rows, grid, exceptions,
+   * duplicates and data issues. This only counts entries of the expected file (C12); it applies no SPEC rule.
+   */
+  private checkSummaryCounts(id: string, exp: Extract<RunExpectation, { scope: 'full' }>): void {
+    const label = `run "${exp.run}"`;
+    const sum = exp.summary;
+    const want = (field: string, stated: number, counted: number, from: string): void => {
+      if (stated !== counted) this.problem(id, `${label}: summary.${field} is ${stated}, but ${from} gives ${counted}`);
+    };
+    const { comparison: cmp, reference: ref } = exp.prepared;
+    const found = exp.grid.filter((g) => g.keyStatus === 'Found');
+    const onlyInComparison = exp.grid.filter((g) => g.keyStatus === 'Only in Comparison').length;
+    const keyOf = (r: { keyParts: string[] }): string => JSON.stringify(r.keyParts.map((k) => k.toLowerCase()));
+    const onlyInReferenceKeys = new Set(ref.rows.filter((r) => r.status === 'Only in Reference').map(keyOf)).size;
+
+    want('found', sum.found, found.length, 'the grid (Key Status Found)');
+    want('onlyInComparison', sum.onlyInComparison, onlyInComparison, 'the grid (Key Status Only in Comparison)');
+    want('onlyInReference', sum.onlyInReference, onlyInReferenceKeys, 'the Reference rows (distinct Only in Reference keys)');
+    if (exp.exceptions.length !== onlyInReferenceKeys) {
+      this.problem(id, `${label}: exceptions has ${exp.exceptions.length} rows, but the Reference rows hold ${onlyInReferenceKeys} distinct Only in Reference keys (one exception per key; summary.onlyInReference)`);
+    }
+    want(
+      'duplicateExcludedKeys',
+      sum.duplicateExcludedKeys,
+      exp.duplicates.filter((d) => d.handling.comparison === 'Excluded' || d.handling.reference === 'Excluded').length,
+      'the duplicates (handling Excluded)',
+    );
+    want(
+      'duplicateNotUsedRows',
+      sum.duplicateNotUsedRows,
+      [...cmp.rows, ...ref.rows].filter((r) => r.status === 'Duplicate (not used)').length,
+      'the prepared rows (Duplicate (not used))',
+    );
+    for (const column of Object.keys(sum.mismatchesByColumn)) {
+      const falses = found.filter((g) => g.columns.some((c) => c.column === column && c.match === false)).length;
+      want(`mismatchesByColumn["${column}"]`, sum.mismatchesByColumn[column], falses, 'the grid (Found rows with Match FALSE)');
+    }
+    want('allMatchFalse', sum.allMatchFalse, exp.grid.filter((g) => g.allMatch === false).length, 'the grid (All Match FALSE)');
+
+    const issueCounts = new Map<string, number>();
+    for (const issue of exp.dataIssues) issueCounts.set(issue.type, (issueCounts.get(issue.type) ?? 0) + 1);
+    const stated = sum.dataIssuesByType as Record<string, number>;
+    for (const type of new Set([...issueCounts.keys(), ...Object.keys(stated)])) {
+      want(`dataIssuesByType["${type}"]`, stated[type] ?? 0, issueCounts.get(type) ?? 0, 'the data issues');
+    }
+
+    for (const [name, side, prepared, compared] of [
+      ['comparison', sum.comparison, cmp, found.length + onlyInComparison],
+      ['reference', sum.reference, ref, found.length + onlyInReferenceKeys],
+    ] as const) {
+      const sideName = name === 'comparison' ? 'Comparison' : 'Reference';
+      want(`${name}.sourceRows`, side.sourceRows, prepared.sourceRows, `prepared.${name}.sourceRows`);
+      if (prepared.sourceRows !== prepared.rows.length) {
+        this.problem(id, `${label}: prepared.${name}.sourceRows is ${prepared.sourceRows}, but there are ${prepared.rows.length} prepared ${sideName} rows (summary.${name}.sourceRows counts them)`);
+      }
+      want(`${name}.comparedRows`, side.comparedRows, compared, 'Found plus the side\'s Only in keys (C12)');
+      const repeating = exp.duplicates.filter((d) => d.repeatsOn.includes(sideName));
+      want(`${name}.duplicateKeys`, side.duplicateKeys, repeating.length, `the duplicates repeating on ${sideName}`);
+      want(`${name}.duplicateRows`, side.duplicateRows, repeating.reduce((n, d) => n + d.rows[name].length, 0), `the ${sideName} rows of those duplicates`);
+    }
   }
 
   /** Cross-field structure of a `full` expectation against its Setup (no SPEC rule is applied). */
