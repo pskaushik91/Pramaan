@@ -4,7 +4,7 @@
 |---|---|
 | Date | 2026-10-11 |
 | Branch | `phase-0` (from `main` at `604e9c7`) |
-| Status | **Complete, pending the product owner's review.** Phase 1 does not start until the owner approves the scenarios and expected results (SPEC §12). |
+| Status | **Complete. Signed off by the product owner on 2026-10-11**, including the scenarios and expected results (SPEC §12). |
 | Verified at | the Task 14 fix-round commit (the last code and data change), re-run in full |
 
 This report is for the product owner. It says what Phase 0 built, how it was tested, where it departs from the spec, and which decisions the owner needs to confirm. Most of those decisions settle points that SPEC.md leaves open. They are in "Decisions for the owner to confirm", grouped by topic, and each one says what changes if the owner decides otherwise.
@@ -364,4 +364,4 @@ These points are unruled. The test data avoids depending on them, so no expected
 
 - [x] Every scenario in Section 13 is covered by files, a Setup and expected results. `npm run check:test-data` reports no problems for all 149 IDs, and the coverage test requires every ID.
 - [x] The test data can be regenerated from the script. `npm run gen:test-data` followed by `git status --porcelain` shows no changes, and the determinism tests pass under both timezones.
-- [ ] **The product owner has reviewed and approved the scenarios and expected results.** *Pending.* Phase 1 does not start before this.
+- [x] **The product owner has reviewed and approved the scenarios and expected results.** Signed off on 2026-10-11.
