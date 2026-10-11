@@ -3,24 +3,24 @@
   "formatVersion": 1,
   "comparison": {
     "file": "Comparison.xlsx",
-    "sheet": "Main",
+    "sheet": "UI-10a",
     "aggregation": "Aggregate by key",
     "duplicateHandling": "First occurrence"
   },
   "reference": {
     "file": "Reference.xlsx",
-    "sheet": "Main",
+    "sheet": "UI-10b",
     "aggregation": "None",
     "duplicateHandling": "Last occurrence"
   },
   "keyPairs": [
     {
       "comparison": "Trade ID",
-      "reference": "Trade ID"
+      "reference": "TradeRef"
     },
     {
       "comparison": "Book",
-      "reference": "Book"
+      "reference": "Portfolio"
     }
   ],
   "comparePairs": [
@@ -30,19 +30,9 @@
       "function": "Sum"
     },
     {
-      "comparison": "Trade Date",
-      "reference": "Trade Date",
-      "function": "Count"
-    },
-    {
       "comparison": "Counterparty",
-      "reference": "Counterparty",
+      "reference": "Cpty Name",
       "function": "Count"
-    },
-    {
-      "comparison": "Rate",
-      "reference": "Rate",
-      "function": "Avg"
     }
   ],
   "threshold": 0.01,

@@ -6,16 +6,16 @@
     {
       "type": "liveKeyCheck",
       "run": "UI-10",
-      "lines": ["Comparison: 20 rows → 20 groups after aggregation"]
+      "lines": ["Comparison: 4 rows → 3 groups after aggregation"]
     },
     {
       "type": "liveKeyCheck",
       "run": "UI-10-swapped",
-      "lines": ["Reference: 20 rows → 20 groups after aggregation"]
+      "lines": ["Reference: 4 rows → 3 groups after aggregation"]
     },
     {
       "type": "behaviour",
-      "description": "Load the Setup of run UI-10 (picked from disk from test-data/setups/) and click Swap. Every control then shows the Setup of run UI-10-swapped, and saving it gives the same JSON as setups/UI-10-swapped.pramaan.json: Comparison file Reference.xlsx sheet Main, Reference file Comparison.xlsx sheet Main; Key Pairs Trade ID = Trade ID and Book = Book (both headers exchanged); Compare Pairs Notional Amt = Notional, Trade Date = Trade Date, Counterparty = Counterparty, Rate = Rate; Comparison aggregation None and duplicate handling Last occurrence; Reference aggregation Aggregate by key and duplicate handling First occurrence (disabled, because the side is aggregated); unchanged: the aggregation functions Sum, Count, Count, Avg (still enabled), Threshold 0.01 and Ignore sign on. The live key check line changes from the Comparison line to the Reference line shown above. Click Swap again: the Setup equals run UI-10 again."
+      "description": "Load the Setup of run UI-10 (picked from disk from test-data/setups/) and click Swap. Every control then shows the Setup of run UI-10-swapped, and saving it gives the same JSON as setups/UI-10-swapped.pramaan.json: Comparison file Reference.xlsx sheet UI-10b and Reference file Comparison.xlsx sheet UI-10a; Key Pairs TradeRef = Trade ID and Portfolio = Book (both headers of each exchanged); Compare Pairs Notional Amt = Notional and Cpty Name = Counterparty; Comparison aggregation None and duplicate handling Last occurrence; Reference aggregation Aggregate by key and duplicate handling First occurrence (disabled, because the side is aggregated); unchanged: the aggregation functions Sum and Count (still enabled), Threshold 0.01 and Ignore sign on. Every per-side element differs between the two sides, so a Swap that leaves any one of them in place does not give this Setup. The live key check line changes from the Comparison line to the Reference line shown above (Comparison.xlsx sheet UI-10a has 4 rows, U1002 on rows 3 and 4, so 3 groups). Click Swap again: the Setup equals run UI-10 again."
     }
   ]
 }

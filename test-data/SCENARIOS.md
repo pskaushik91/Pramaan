@@ -2184,7 +2184,7 @@ Every §4.8 failure is covered, each message naming the table or sheet, the row 
 
 **Notes**
 
-Rulings (for owner confirmation): (1) `header-repeated-in-table` is reported once per repeated header and side, on the later row that uses the header again (Key Pairs row 4, not row 1). (2) `header-in-both-tables` is reported once, on the Compare Pairs row (Compare Pairs row 2), and the message also names the Key Pairs table. (3) Extending the header-row ruling (IN-19, IN-20): when a side's file cannot be read or its sheet is missing, only that failure is reported for the side, not its pair headers as not found. (4) Sheet-level and Settings failures, `no-key-pair` and `no-compare-pair` carry no `row`. (5) The failures are listed in table order (sheets, Key Pairs, Compare Pairs, Settings) for readability; tests compare them order-insensitively. (6) Load setup restores an empty aggregation function as empty; the Sum default applies when the user enables the column (§4.5), not when a Setup is loaded. Each `mustMention` string must appear in the failure's message, compared case-insensitively; it is the minimum content (the table or sheet, the row, and the header or a word naming the problem), not the whole wording, which SPEC does not quote. `header-not-found` is not in run `UI-08`: in the UI a header that is not in row 1 cannot be chosen, and Load setup leaves it empty (§4.9), so it arises only when the sheet changes before Run (UI-18). Run `UI-08-files` is marked `allowMissing`; it is the state after the file replacement under the replacements' own names (`Corrupt.xlsx` and `Protected.xlsx` cannot be selected in the UI). A Setup file cannot hold a non-numeric Threshold (it is a number), so the non-numeric case is a behaviour assertion.
+Rulings (for owner confirmation): (1) `header-repeated-in-table` is reported once per repeated header and side, on the later row that uses the header again (Key Pairs row 4, not row 1). (2) `header-in-both-tables` is reported once, on the Compare Pairs row (Compare Pairs row 2), and the message also names the Key Pairs table. (3) Extending the header-row ruling (IN-19, IN-20): when a side's file cannot be read or its sheet is missing, only that failure is reported for the side, not its pair headers as not found. (4) Sheet-level and Settings failures, `no-key-pair` and `no-compare-pair` carry no `row`. (5) The failures are listed in table order (sheets, Key Pairs, Compare Pairs, Settings) for readability; tests compare them order-insensitively. (6) Load setup restores an empty aggregation function as empty; the Sum default applies when the user enables the column (§4.5), not when a Setup is loaded. (7) An empty Threshold field is not a number of 0 or more, so it fails as `threshold-invalid` like a negative or non-numeric value (it is not read as the default 0). Each `mustMention` string must appear in the failure's message, compared case-insensitively; it is the minimum content (the table or sheet, the row, and the header or a word naming the problem), not the whole wording, which SPEC does not quote. `header-not-found` is not in run `UI-08`: in the UI a header that is not in row 1 cannot be chosen, and Load setup leaves it empty (§4.9), so it arises only when the sheet changes before Run (UI-18). Run `UI-08-files` is marked `allowMissing`; it is the state after the file replacement under the replacements' own names (`Corrupt.xlsx` and `Protected.xlsx` cannot be selected in the UI). A Setup file cannot hold a non-numeric Threshold (it is a number), so the non-numeric case is a behaviour assertion.
 
 ### UI-09 — Same file and sheet on both sides
 
@@ -2211,32 +2211,31 @@ SPEC quotes no warning text, so the warning is a behaviour assertion.
 ### UI-10 — Swap
 
 - **Kind:** ui
-- **Files and sheets:** none of its own
-- **Uses (owned by another scenario):** `Comparison.xlsx`, `Reference.xlsx`
+- **Files and sheets:** `Comparison.xlsx` sheets `UI-10a`; `Reference.xlsx` sheets `UI-10b`
 
 **Setup `UI-10`** (`setups/UI-10.pramaan.json`)
 
-- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation Aggregate by key; duplicate handling First occurrence
-- Reference: file `Reference.xlsx`, sheet `Main`; aggregation None; duplicate handling Last occurrence
-- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
-- Compare Pairs: Comparison `Notional` = Reference `Notional Amt` (Sum); Comparison `Trade Date` = Reference `Trade Date` (Count); Comparison `Counterparty` = Reference `Counterparty` (Count); Comparison `Rate` = Reference `Rate` (Avg)
+- Comparison: file `Comparison.xlsx`, sheet `UI-10a`; aggregation Aggregate by key; duplicate handling First occurrence
+- Reference: file `Reference.xlsx`, sheet `UI-10b`; aggregation None; duplicate handling Last occurrence
+- Key Pairs: Comparison `Trade ID` = Reference `TradeRef`; Comparison `Book` = Reference `Portfolio`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt` (Sum); Comparison `Counterparty` = Reference `Cpty Name` (Count)
 - Threshold: 0.01; Ignore sign: on
 
 **Setup `UI-10-swapped`** (`setups/UI-10-swapped.pramaan.json`)
 
-- Comparison: file `Reference.xlsx`, sheet `Main`; aggregation None; duplicate handling Last occurrence
-- Reference: file `Comparison.xlsx`, sheet `Main`; aggregation Aggregate by key; duplicate handling First occurrence
-- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
-- Compare Pairs: Comparison `Notional Amt` = Reference `Notional` (Sum); Comparison `Trade Date` = Reference `Trade Date` (Count); Comparison `Counterparty` = Reference `Counterparty` (Count); Comparison `Rate` = Reference `Rate` (Avg)
+- Comparison: file `Reference.xlsx`, sheet `UI-10b`; aggregation None; duplicate handling Last occurrence
+- Reference: file `Comparison.xlsx`, sheet `UI-10a`; aggregation Aggregate by key; duplicate handling First occurrence
+- Key Pairs: Comparison `TradeRef` = Reference `Trade ID`; Comparison `Portfolio` = Reference `Book`
+- Compare Pairs: Comparison `Notional Amt` = Reference `Notional` (Sum); Comparison `Cpty Name` = Reference `Counterparty` (Count)
 - Threshold: 0.01; Ignore sign: on
 
 **Expected outcome**
 
-Loading Setup `UI-10` and clicking **Swap** gives exactly the Setup of run `UI-10-swapped`: files and sheets exchanged (Comparison `Reference.xlsx`/`Main`, Reference `Comparison.xlsx`/`Main`), both headers of every Key Pair and Compare Pair exchanged (`Notional Amt` = `Notional`), aggregation exchanged (Reference now *Aggregate by key*), duplicate handling exchanged (Comparison Last occurrence, Reference First occurrence); the aggregation functions (Sum, Count, Count, Avg), Threshold 0.01 and Ignore sign on unchanged. The live key check moves from `Comparison: 20 rows → 20 groups after aggregation` to `Reference: 20 rows → 20 groups after aggregation`. Swap again restores Setup `UI-10`.
+Loading Setup `UI-10` and clicking **Swap** gives exactly the Setup of run `UI-10-swapped`: files and sheets exchanged (Comparison `Reference.xlsx`/`UI-10b`, Reference `Comparison.xlsx`/`UI-10a`), both headers of every Key Pair (`TradeRef` = `Trade ID`, `Portfolio` = `Book`) and every Compare Pair (`Notional Amt` = `Notional`, `Cpty Name` = `Counterparty`) exchanged, aggregation exchanged (Reference now *Aggregate by key*), duplicate handling exchanged (Comparison Last occurrence, Reference First occurrence); the aggregation functions (Sum, Count), Threshold 0.01 and Ignore sign on unchanged. The live key check moves from `Comparison: 4 rows → 3 groups after aggregation` to `Reference: 4 rows → 3 groups after aggregation`. Swap again restores Setup `UI-10`.
 
 **Notes**
 
-Every per-side setting is different on the two sides and every shared setting is non-default, so a missing or wrong exchange shows. The Comparison duplicate handling (First occurrence) is kept while the side is aggregated (disabled, §4.6) and is exchanged like any other per-side setting.
+Every per-side element differs between the two sides (file, sheet, the two headers of every Key Pair and Compare Pair, aggregation, duplicate handling) and every shared setting is non-default, so a missing or wrong exchange shows. The two sheets share no header name, so auto-fill plays no part. The Comparison duplicate handling (First occurrence) is kept while the side is aggregated (disabled, §4.6) and is exchanged like any other per-side setting. Comparison `UI-10a`: U1001, U1002 (rows 3 and 4), U1003 → 4 rows, 3 groups; Reference `UI-10b`: 3 rows, keys unique.
 
 ### UI-11 — Live key check
 
