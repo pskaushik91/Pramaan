@@ -179,8 +179,8 @@ export const agScenarios: Scenario[] = [
       },
     ],
     outcome:
-      'Comparison is aggregated with Count on `Leg ID` (text) and on `Notional` (numeric); validation does not block the ' +
-      'text column. Count counts non-blank values of any type (§7). `T0202` (rows 3-6): Leg ID count 4 (`L1` to `L4`); ' +
+      'Comparison is aggregated with Count on `Leg ID` (text) and on `Notional` (mixed: numbers, text, a date, an error ' +
+      'and an empty cell); validation does not block either column, since Count needs no numbers. Count counts non-blank values of any type (§7). `T0202` (rows 3-6): Leg ID count 4 (`L1` to `L4`); ' +
       'Notional count 3: the number 500000, the text `TBC` and the lone `-` (row 6, which is 0) are counted, the empty ' +
       'cell of row 5 is not; both TRUE against the Reference counts 4 and 3. `T0203` (rows 7-8): Notional count 2: the ' +
       'date cell 15/03/2027 (row 7) and the error cell `#N/A` (row 8) are both counted (the first-error rule applies only ' +

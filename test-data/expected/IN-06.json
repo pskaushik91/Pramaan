@@ -112,5 +112,13 @@
         "dataIssuesByType": {}
       }
     }
+  ],
+  "assertions": [
+    {
+      "type": "headers",
+      "file": "UTF-8 BOM.csv",
+      "sheet": "UTF-8 BOM",
+      "headers": ["Trade ID", "Book", "Counterparty", "Notional"]
+    }
   ]
 }

@@ -180,6 +180,8 @@ export type RunExpectation = z.infer<typeof runExpectationSchema>;
 
 const assertionSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('message'), text: z.string() }),
+  // Each list is a minimum, not a complete listing: `listed` files are shown and selectable; `unreadable` files are shown,
+  // marked "Can't read this file" and not selectable; `notListed` files are absent. Files in none of the lists are not asserted.
   z.strictObject({
     type: z.literal('folderListing'),
     listed: z.array(z.string()),
@@ -187,7 +189,11 @@ const assertionSchema = z.discriminatedUnion('type', [
     unreadable: z.array(z.string()),
     savedSetups: z.array(z.string()).optional(),
   }),
+  // The file's sheet names, complete and in workbook order (checked against the generated file).
   z.strictObject({ type: z.literal('workbookSheets'), file: z.string(), sheets: z.array(z.string()) }),
+  // The exact row-1 header texts of a sheet, left to right, compared code unit for code unit (no trimming or case folding;
+  // a CSV is decoded as the app does, stripping exactly one BOM). Checked against the generated file.
+  z.strictObject({ type: z.literal('headers'), file: z.string(), sheet: z.string(), headers: z.array(z.string()) }),
   z.strictObject({ type: z.literal('validation'), run: z.string(), failures: z.array(validationFailureSchema) }),
   // `lines` must appear in the live key check; they are not a complete list (other lines may also be shown).
   z.strictObject({ type: z.literal('liveKeyCheck'), run: z.string(), lines: z.array(z.string()) }),

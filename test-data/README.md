@@ -32,6 +32,8 @@ The generator and the scenario definitions live in `scripts/test-data/`. `script
 4. For `scope: "full"` expectations, every row number is a non-empty row of that side's sheet, and every header used in `values` or in a data issue's `column` exists in that side's row 1 (header matching rule, SPEC §4.2).
 5. For `scope: "full"` expectations, the structure matches the Setup: `groups` are present on a side exactly when it is aggregated; every duplicate has one `handling` entry per repeating side and none for other sides; `mismatchesByColumn` has one key per Compare Pair; every grid row and exception lists the Compare Pairs' Comparison headers in table order.
 6. Every run of an `engine` Scenario is named by a run expectation in its expected file.
+7. Every `workbookSheets` assertion lists exactly the sheet names of the generated file, in workbook order, and every `headers` assertion lists exactly the row-1 header texts of the generated sheet (see "Expected-file format").
+8. Lists that must name every scenario of a kind are complete, so they cannot go stale: IN-01 has a `workbookSheets` assertion for `Comparison.xlsx`; IN-22's `references` are every `engine` scenario except IN-22; RS-08's and EX-07's `references` are every scenario, other than RS-08 and EX-07, whose expected file has a `full` or `sameResultsAs` run.
 
 ## Setup format
 
@@ -61,7 +63,11 @@ The generator and the scenario definitions live in `scripts/test-data/`. `script
 - `id`, `kind` (`engine`, `ui`, `results-screen` or `export`), `runs`, optional `references` (IDs of engine scenarios whose results are reused) and optional `assertions`.
 - Each run is one of four scopes: `full` (prepared rows, data issues, duplicates, the results grid, exceptions and the summary), `summary` (summary counts only), `blocked` (the validation failures that stop the run) or `sameResultsAs` (another run's results, compared as defined by convention C18: the same results and display text, while value types may differ).
 - Values are typed (`blank`, `text`, `number` with its `display`, `date`, `boolean`, `error`) and always the original value as stored (C9).
-- `engine` scenarios need at least one run. `ui`, `results-screen` and `export` scenarios need at least one assertion or reference: they reuse engine results and add structured assertions (messages, folder listings, workbook sheets, validation failures, live key check lines, behaviours) checked by the e2e tests of the phase that builds them. A `liveKeyCheck` assertion lists status lines that must appear in the live key check; it is not a complete list, so other lines may also be shown.
+- `engine` scenarios need at least one run. `ui`, `results-screen` and `export` scenarios need at least one assertion or reference: they reuse engine results and add structured assertions (messages, folder listings, workbook sheets, validation failures, live key check lines, behaviours) checked by the e2e tests of the phase that builds them. Any scenario may also carry assertions.
+- A `liveKeyCheck` assertion lists status lines that must appear in the live key check; it is not a complete list, so other lines may also be shown.
+- A `folderListing` assertion's lists are minimums, not a complete listing: `listed` files are shown and selectable; `unreadable` files are shown, marked "Can't read this file" and not selectable; `notListed` files are absent. A file in none of the lists is not asserted.
+- A `workbookSheets` assertion (`file`, `sheets`) gives the file's sheet names, complete and in workbook order.
+- A `headers` assertion (`file`, `sheet`, `headers`) gives the exact row-1 header texts of a sheet, left to right, compared code unit for code unit: no trimming, no case folding, no header matching rule. A CSV is decoded as the app decodes it (strict UTF-8 or Windows-1252, with exactly one BOM stripped), so IN-06's assertion that the first header of `UTF-8 BOM.csv` is `Trade ID` fails if a BOM is left in it.
 
 ## Conventions
 

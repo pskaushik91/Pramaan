@@ -29,7 +29,7 @@
             {
               "row": 4, "keyParts": ["T3003"], "displayedKey": "T3003", "status": "Found",
               "values": {
-                "Counterparty": { "type": "text", "text": "UBS" },
+                "Counterparty": { "type": "text", "text": "Banque d\u2019Escompte" },
                 "City": { "type": "text", "text": "Zürich" },
                 "Notional": { "type": "text", "text": "1000000" }
               }
@@ -59,7 +59,7 @@
             {
               "row": 4, "keyParts": ["T3003"], "displayedKey": "T3003", "status": "Found",
               "values": {
-                "Counterparty": { "type": "text", "text": "UBS" },
+                "Counterparty": { "type": "text", "text": "Banque d\u2019Escompte" },
                 "City": { "type": "text", "text": "Zürich" },
                 "Notional": { "type": "number", "number": 1000000, "display": "1000000" }
               }
@@ -91,7 +91,7 @@
         {
           "key": "T3003", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
           "columns": [
-            { "column": "Counterparty", "reference": { "type": "text", "text": "UBS" }, "comparison": { "type": "text", "text": "UBS" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "Banque d\u2019Escompte" }, "comparison": { "type": "text", "text": "Banque d\u2019Escompte" }, "match": true },
             { "column": "City", "reference": { "type": "text", "text": "Zürich" }, "comparison": { "type": "text", "text": "Zürich" }, "match": true },
             { "column": "Notional", "reference": { "type": "number", "number": 1000000, "display": "1000000" }, "comparison": { "type": "text", "text": "1000000" }, "match": true }
           ],

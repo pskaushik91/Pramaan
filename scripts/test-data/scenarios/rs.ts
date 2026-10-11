@@ -117,7 +117,7 @@ export const rsScenarios: Scenario[] = [
     runs: [{ name: 'RS-07', setup: runSetup(duScenarios, 'DU-12') }],
     uses: ['Comparison.xlsx', 'Reference.xlsx'],
     outcome:
-      'After run `RS-07` (the DU-12 Setup), clicking `T9203` (the second key) in the Duplicates section opens the ' +
+      'After run `RS-07` (the DU-12 Setup), clicking the key `T9203` (found by its text; the list order is not asserted) in the Duplicates section opens the ' +
       'Duplicate Review screen with `T9203` selected: Comparison rows 5, 6 and Reference row 5 stacked, every column in ' +
       'the Same line. Going back and clicking `T9201` opens it with `T9201` selected: Comparison rows 2, 3 and Reference ' +
       'rows 2, 3, as described in `expected/DU-12.json`.',
@@ -134,7 +134,11 @@ export const rsScenarios: Scenario[] = [
     outcome:
       'For every scenario run whose expected file has a `full` result, or a `sameResultsAs` pointing at one, the rendered ' +
       'grid equals the expected `grid`: the same rows in C4 order, and for each row the key, Key Status, Duplicate Note, ' +
-      'All Match, and each column\'s Reference value, Comparison value and Match, shown as displayed text.',
-    notes: `${MAIN_RUN('RS-08')} The referenced scenarios are those listed in \`expected/RS-08.json\`.`,
+      'All Match, and each column\'s Reference value, Comparison value and Match, shown as displayed text. Where a ' +
+      '`sameResultsAs` chain ends at a summary-only run (`RS-07` and `EX-09` name `DU-12`, `UI-13` names `DU-09-aggregated`), ' +
+      'the rendered grid equals the rendered grid of the run it names.',
+    notes:
+      `${MAIN_RUN('RS-08')} The referenced scenarios are those listed in \`expected/RS-08.json\`: every scenario, other than ` +
+      'RS-08 and EX-07, whose expected file has a `full` or `sameResultsAs` run. `npm run check:test-data` enforces the list.',
   },
 ];
