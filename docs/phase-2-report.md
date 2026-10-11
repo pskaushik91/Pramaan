@@ -4,7 +4,7 @@
 |---|---|
 | Date | 2026-10-11 |
 | Branch | `phase-2` (from `main` at `d9490cd`) |
-| Status | **Complete, awaiting the product owner's review.** Every Phase 2 acceptance item is met (section 7). Phase 3 does not start until the owner has reviewed this report. |
+| Status | **Complete. Signed off by the product owner on 2026-10-11.** Every Phase 2 acceptance item is met (section 7), and the decisions in section 4 stand as written. |
 
 This report is for the product owner. It covers what Phase 2 built, how it was tested, where it departs from the spec, and the points the spec leaves open that Phase 2 had to decide. The owner delegated small spec-open decisions to the developer; each one is listed in section 4 with what changes if the owner rules otherwise. **No expected result in `test-data/expected/` was changed**, and every expected result the engine can now produce matched on the first full run.
 
@@ -166,6 +166,8 @@ No requirement in SPEC.md was changed. These points are about scope:
 
 ## 4. Decisions on points the spec leaves open
 
+**Owner sign-off, 2026-10-11.** The owner signed off Phase 2 with every decision below standing as written.
+
 None of these changes an expected result. The test data avoids depending on them (C17), and each is pinned by a unit test.
 
 ### 4.1 Reading numbers (§8.2)
@@ -258,4 +260,4 @@ No new questions. Phase 0's open questions stand as they were, with this progres
 - [x] Unit tests for each comparison rule, each step of the order of rules in Section 8, each aggregation function and each duplicate handling option (section 2.1).
 - [x] Scenario tests that compare the full results model with the expected results (sections 2.1 and 2.2), for the acceptance scenarios and for every other run with a known result.
 - [x] Every test passes under `TZ=Asia/Kolkata` and under `TZ=UTC`, and the engine still runs in Node with no browser APIs.
-- [ ] **The product owner has reviewed this report.** Phase 3 starts after that.
+- [x] **The product owner has reviewed and signed off Phase 2** (2026-10-11).
