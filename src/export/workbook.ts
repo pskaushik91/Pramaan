@@ -41,6 +41,13 @@ export const SHEET_NAMES = {
 export const FILL_FALSE = 'FFFFC7CE';
 export const FILL_ONLY_IN_COMPARISON = 'FFFFEB9C';
 
+/**
+ * Header colours for the columns of each compared column (decision F18), used in turn: pale blue, green, lavender
+ * and teal. None is close to the light red or light amber highlights, which only data cells carry.
+ */
+export const BAND_FILLS = ['FFDDEBF7', 'FFE2EFDA', 'FFE4DFEC', 'FFD9F2F0'] as const;
+const BAND_BORDER = 'FF8C9BAB';
+
 /** A cell to write: an original value, or null for an empty cell. */
 interface OutCell {
   value: Value | null;
@@ -55,6 +62,11 @@ interface Table {
    * cell showing `Only in Comparison` light amber. Used on the Results and Annotated Comparison sheets.
    */
   highlight?: boolean;
+  /**
+   * The columns that belong to one compared column (0-based first column and width): their header cells share a
+   * colour from BAND_FILLS and a border frames them down the sheet (decision F18).
+   */
+  bands?: { first: number; width: number }[];
 }
 
 const text = (s: string): OutCell => ({ value: s === '' ? null : { type: 'text', text: s } });
@@ -126,7 +138,8 @@ function resultsTable(results: Results): Table {
       ...row.columns.flatMap((column) => [cell(column.reference), cell(column.comparison), matchCell(column.match)]),
     ];
   });
-  return { name: SHEET_NAMES.results, headers: gridColumnHeaders(results.compareColumns), rows, highlight: true };
+  const bands = results.compareColumns.map((_, i) => ({ first: 4 + 3 * i, width: 3 }));
+  return { name: SHEET_NAMES.results, headers: gridColumnHeaders(results.compareColumns), rows, highlight: true, bands };
 }
 
 // ---- Annotated Comparison --------------------------------------------------------------------------------------
@@ -149,11 +162,13 @@ function annotatedTable(run: ExportRun): Table {
   const compareIndex = new Map(side.compareColumns.map((column, i) => [column, i]));
 
   const headers = ['Key', 'Key Status', 'Duplicate Note'];
+  const bands: { first: number; width: number }[] = [];
   const existing = [...side.headers];
   side.headers.forEach((header, c) => {
     headers.push(header);
     const i = compareIndex.get(c);
     if (i === undefined) return;
+    bands.push({ first: headers.length - 1, width: 3 });
     const column = run.results.compareColumns[i]!;
     for (const suffix of ['_Reference', '_Match']) {
       const inserted = uniqueHeader(`${column}${suffix}`, existing);
@@ -181,7 +196,7 @@ function annotatedTable(run: ExportRun): Table {
     });
     rows.push(out);
   }
-  return { name: SHEET_NAMES.annotated, headers, rows, highlight: true };
+  return { name: SHEET_NAMES.annotated, headers, rows, highlight: true, bands };
 }
 
 // ---- Duplicates ------------------------------------------------------------------------------------------------
@@ -304,6 +319,16 @@ function addTable(workbook: ExcelJS.Workbook, table: Table): void {
       if (highlight) target.fill = solid(highlight === 'false' ? FILL_FALSE : FILL_ONLY_IN_COMPARISON);
       widths[c] = Math.max(widths[c] ?? 0, shown.length);
     });
+  });
+  (table.bands ?? []).forEach((band, i) => {
+    const edge: Partial<ExcelJS.Border> = { style: 'medium', color: { argb: BAND_BORDER } };
+    for (let c = band.first; c < band.first + band.width; c++) sheet.getCell(1, c + 1).fill = solid(BAND_FILLS[i % BAND_FILLS.length]!);
+    for (let r = 1; r <= table.rows.length + 1; r++) {
+      const left = sheet.getCell(r, band.first + 1);
+      left.border = { ...left.border, left: edge };
+      const right = sheet.getCell(r, band.first + band.width);
+      right.border = { ...right.border, right: edge };
+    }
   });
   widths.forEach((width, c) => {
     sheet.getColumn(c + 1).width = Math.min(60, Math.max(10, width + 2));

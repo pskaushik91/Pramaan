@@ -5,7 +5,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GridRow, Results } from '../../../engine';
 import { formatCount } from '../../state/messages';
 import {
-  drillDownAvailable,
   gridColumnHeaders,
   gridFilterActive,
   gridRowPasses,
@@ -37,7 +36,6 @@ export function ResultsGrid({ results, onDrillDown }: { results: Results; onDril
   const [filter, setFilter] = useState<GridFilter>(NO_GRID_FILTER);
   const filterRef = useRef(filter);
   const api = useRef<GridApi<GridLine> | null>(null);
-  const drillable = drillDownAvailable(results);
 
   const lines = useMemo(() => results.grid.map((row): GridLine => ({ row, texts: gridRowTexts(row) })), [results]);
   const shown = useMemo(() => results.grid.filter((row) => gridRowPasses(row, filter)).length, [results, filter]);
@@ -91,11 +89,9 @@ export function ResultsGrid({ results, onDrillDown }: { results: Results; onDril
           Showing {formatCount(shown)} of {formatCount(results.grid.length)} {results.grid.length === 1 ? 'row' : 'rows'}
         </Text>
       </Group>
-      {drillable && (
-        <Text size="xs" c="dimmed" mb="xs">
-          Click a row to see the source rows that make up each value.
-        </Text>
-      )}
+      <Text size="xs" c="dimmed" mb="xs">
+        Click a row, or select it and press Enter, to see the source rows behind its values on each side.
+      </Text>
       <DataGrid<GridLine>
         testId="results-grid"
         rows={lines}
@@ -108,13 +104,13 @@ export function ResultsGrid({ results, onDrillDown }: { results: Results; onDril
         }}
         isExternalFilterPresent={() => gridFilterActive(filterRef.current)}
         doesExternalFilterPass={(node) => (node.data ? gridRowPasses(node.data.row, filterRef.current) : true)}
-        rowClass={drillable ? 'pramaan-drillable' : undefined}
+        rowClass="pramaan-drillable"
         onRowClicked={(event) => {
-          if (drillable && event.data) onDrillDown(event.data.row);
+          if (event.data) onDrillDown(event.data.row);
         }}
         onCellKeyDown={(event) => {
           const key = (event.event as KeyboardEvent | null | undefined)?.key;
-          if (drillable && key === 'Enter' && event.data) onDrillDown(event.data.row);
+          if (key === 'Enter' && event.data) onDrillDown(event.data.row);
         }}
         autoSizeStrategy={{ type: 'fitCellContents' }}
       />

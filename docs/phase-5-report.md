@@ -69,7 +69,7 @@ No engine or folder-layer code changed. The folder layer already had everything 
 | File | Tests | What they cover |
 |---|---|---|
 | `src/export/file-name.test.ts` | 4 | The file name and time stamp, extensions dropped (C15), the `_2`/`_3` numbering, and picking the first free name. |
-| `tests/export/export-scenarios.test.ts` | 167 | Each run's workbook is built as the app builds it, opened with ExcelJS and checked: **EX-04** (the sheets of runs EX-04, UI-12-reference-aggregated, AG-01 and EX-08 in order; header-only sheets; the Summary contents and run settings; Exceptions of EX-04 and EX-08; Data Issues of EX-08). **EX-05** (cell types, values and number formats of Main, BL-06, TX-05, DT-01, AG-01 and EX-08). **EX-06** (exactly the 15 filled cells of Main's Results sheet and the 6 of its Annotated Comparison, EX-08's 2; bold, frozen, filtered header rows on every sheet of Main and AG-01). **EX-07** (the Results sheet of all 141 runs with a grid against the screen's text and highlight rules, and against the expected grid where one exists). **EX-08** (Annotated Comparison of EX-08 cell by cell, DU-06, DU-04, IN-16, IN-14). **EX-09** (Duplicates of EX-09 cell by cell, DU-06). |
+| `tests/export/export-scenarios.test.ts` | 168 | Each run's workbook is built as the app builds it, opened with ExcelJS and checked: **EX-04** (the sheets of runs EX-04, UI-12-reference-aggregated, AG-01 and EX-08 in order; header-only sheets; the Summary contents and run settings; Exceptions of EX-04 and EX-08; Data Issues of EX-08). **EX-05** (cell types, values and number formats of Main, BL-06, TX-05, DT-01, AG-01 and EX-08). **EX-06** (exactly the 15 filled cells of Main's Results sheet and the 6 of its Annotated Comparison, EX-08's 2; the F18 header bands and borders; bold, frozen, filtered header rows on every sheet of Main and AG-01). **EX-07** (the Results sheet of all 141 runs with a grid against the screen's text and highlight rules, and against the expected grid where one exists). **EX-08** (Annotated Comparison of EX-08 cell by cell, DU-06, DU-04, IN-16, IN-14). **EX-09** (Duplicates of EX-09 cell by cell, DU-06). |
 | `tests/export/read-export.ts` | — | Shared helpers for the Node and e2e tests: a cell's type, value, number format, display text (numbers through SheetJS's number formatter) and fill. |
 
 The Node tests run under both `TZ=Asia/Kolkata` and `TZ=UTC`, like every other Vitest test, which checks that date cells don't shift with the time zone. A mutation check (dropping number formats from the export) made 38 of them fail, so they do detect a wrong workbook. Building the workbook of UI-19 (1,204 grid rows, every sheet) takes about 70 ms in Node, so the export needs no Web Worker.
@@ -90,8 +90,8 @@ Full regression of every phase:
 
 | Command | Result |
 |---|---|
-| `npm test` (TZ=Asia/Kolkata) | `Test Files  42 passed (42)` / `Tests  1142 passed (1142)` |
-| `npm test` (TZ=UTC) | `Test Files  42 passed (42)` / `Tests  1142 passed (1142)` |
+| `npm test` (TZ=Asia/Kolkata) | `Test Files  42 passed (42)` / `Tests  1144 passed (1144)` |
+| `npm test` (TZ=UTC) | `Test Files  42 passed (42)` / `Tests  1144 passed (1144)` |
 | `npm run test:e2e` | `494 passed`, `146 skipped` (Chromium and WebKit, 4.1 min). The skips are scenarios that run in one folder mode only: Phase 3's 7, and Phase 5's EX-01 to EX-03 and EX-11 in the other browser and EX-07 in WebKit. |
 | `npm run typecheck` | exit 0 (four tsconfigs) |
 | `npm run lint` | exit 0 |
@@ -99,7 +99,7 @@ Full regression of every phase:
 | `npm run check:deps` | `check:deps ok (1 xlsx entry, all from cdn.sheetjs.com)` |
 | `npm run check:test-data` | no problems |
 
-Every Phase 0–4 test still passes: the 971 earlier unit and scenario tests are among the 1,142, and Phase 3's and Phase 4's e2e tests are among the e2e total.
+Every Phase 0–4 test still passes: the 971 earlier unit and scenario tests are among the 1,144, and Phase 3's and Phase 4's e2e tests are among the e2e total.
 
 ---
 
@@ -146,6 +146,16 @@ These were decided under the owner's delegation. None changes an expected result
 | F13 | **Dates** are written as an Excel serial in the 1900 date system with a date number format, so they are real dates without any JavaScript `Date` (§11). The serial is worked out from the calendar date, so dates from a 1904 workbook are converted. A date with a time part keeps it and is formatted `dd/mm/yyyy hh:mm` (EX-05 leaves this open). | Drop the time. |
 | F14 | **Number formats:** a number keeps its source format; `General` is not written (Excel's default). Aggregated results have no number format (EX-05 leaves this open). | Give aggregated results the source column's format. |
 | F15 | **Column widths** are set from the longest value in each column, between 10 and 60 characters, so the workbook is readable when opened. | — |
+
+### 4.4 Changes after the owner's first test run (2026-10-12)
+
+The owner tested the app and asked for three changes. None changes an expected result.
+
+| # | Change | Why |
+|---|---|---|
+| F16 | **The drill-down opens on every run**, not only when a side is aggregated. This replaces Phase 4 decision E10, which the owner found looked unreliable: clicking a row opened the panel in one run and not in another, depending on whether a side was aggregated. A side that is not aggregated shows its single source row, as §9.2 says. Clicking any cell of a row opens it, including the pinned Key cell, and so does Enter on a selected row. The hint above the grid now always shows. A new e2e test clicks each kind of cell twice, closing the panel in between, in both browsers. | Owner request. SPEC §9.2 requires the drill-down when a side is aggregated and does not forbid it otherwise; AG-16 still passes. |
+| F17 | **The Exceptions section explains itself.** In bold: "Keys that are in the Reference sheet but not in the Comparison sheet (status Only in Reference)." Then: why they are not in the results grid; what Source Row is (the key's row in the named Reference file and sheet, or the Group's rows when the Reference side is aggregated) and what the other columns hold (that row's Reference value, or the Group's aggregated value, for each compared column); and that the value columns are named after the Comparison headers, as in the grid. | Owner request: the old one-line description did not make clear what an exception is. |
+| F18 | **Results sheet colour coding** (owner ruling, 2026-10-12): the header cells of each compared column's `_Reference`, `_Comparison` and `_Match` columns share a pale colour (blue, green, lavender, teal, then again), and a medium border frames those three columns from the header to the last row. The Annotated Comparison sheet does the same for each compared column and its two inserted columns. Data cells keep only the light red and light amber highlights, so EX-06 and EX-07 hold as written. | Owner request. The owner chose header bands over tinting whole columns, which would have needed EX-06 and EX-07 amended. |
 
 ---
 

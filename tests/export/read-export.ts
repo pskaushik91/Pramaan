@@ -105,7 +105,13 @@ export function workbookSnapshot(workbook: ExcelJS.Workbook): unknown {
     const cells: unknown[] = [];
     sheet.eachRow({ includeEmpty: true }, (row, r) => {
       row.eachCell({ includeEmpty: true }, (cell, c) => {
-        cells.push({ at: [r, c], shape: cellShape(cell), fill: fillOf(cell), bold: Boolean(cell.font?.bold) });
+        cells.push({
+          at: [r, c],
+          shape: cellShape(cell),
+          fill: fillOf(cell),
+          bold: Boolean(cell.font?.bold),
+          border: [cell.border?.left?.style ?? null, cell.border?.right?.style ?? null],
+        });
       });
     });
     const view = sheet.views[0];
