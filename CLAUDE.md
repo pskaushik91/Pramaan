@@ -8,7 +8,7 @@ Pramaan is a static, browser-only web app that compares a **Reference** sheet wi
 
 **`SPEC.md` is the authoritative requirements document.** Read the relevant sections before changing behaviour. This file records only how to work here and the decisions the spec leaves open.
 
-Status: Phase 0 complete and signed off by the product owner (2026-10-11), including the scenarios and expected results; `test-data/` holds the files, Setups and hand-written expected results for all 149 §13 scenarios. Phase 1 (engine: reading and preparing data, plus the folder layer interface) is built on branch `phase-1` and awaits owner review (`docs/phase-1-report.md`). Phase 2 starts after that review. Keep this file up to date (especially **Commands**) as phases land.
+Status: Phase 0 complete and signed off by the product owner (2026-10-11), including the scenarios and expected results; `test-data/` holds the files, Setups and hand-written expected results for all 149 §13 scenarios. Phase 1 (engine: reading and preparing data, plus the folder layer interface) is complete and signed off by the owner (2026-10-11; `docs/phase-1-report.md`). Phase 2 is next. Keep this file up to date (especially **Commands**) as phases land.
 
 ## How work proceeds (SPEC §12)
 
