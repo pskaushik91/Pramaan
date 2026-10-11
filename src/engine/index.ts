@@ -38,8 +38,46 @@ export {
   type PreparedData,
   type PreparedRow,
   type PreparedSide,
+  type SideLoad,
   type SourceFile,
   findDuplicates,
   loadSheets,
+  loadSide,
   prepare,
 } from './prepare';
+export {
+  type NumberReading,
+  isBlankValue,
+  isPlaceholder,
+  numberOf,
+  readNumber,
+  readNumberText,
+  round10,
+} from './numeric';
+export { type CompareSettings, type Interpreted, type SideValue, interpret, numbersMatch, valuesMatch } from './compare';
+export { aggregate, aggregatedNumber, isNonNumericForAggregation, needsNumbers } from './aggregate';
+export {
+  type DuplicateCounts,
+  type HandledDuplicateKey,
+  type HandlingApplied,
+  type HandlingOutcome,
+  type RowChoice,
+  applyDuplicateHandling,
+  duplicateCounts,
+} from './duplicates';
+export { validateSetup } from './validate';
+export {
+  type ExceptionRow,
+  type GridColumn,
+  type GridRow,
+  type Group,
+  type KeyStatus,
+  type Results,
+  type ResultRow,
+  type ResultsSide,
+  type RowStatus,
+  type SideSummary,
+  type Summary,
+  buildResults,
+} from './results';
+export { type StartRunResult, finishRun, runComparison, startRun } from './run';
