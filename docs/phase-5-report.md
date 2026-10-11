@@ -90,16 +90,16 @@ Full regression of every phase:
 
 | Command | Result |
 |---|---|
-| `npm test` (TZ=Asia/Kolkata) | `Test Files  42 passed (42)` / `Tests  1144 passed (1144)` |
-| `npm test` (TZ=UTC) | `Test Files  42 passed (42)` / `Tests  1144 passed (1144)` |
-| `npm run test:e2e` | `494 passed`, `146 skipped` (Chromium and WebKit, 4.1 min). The skips are scenarios that run in one folder mode only: Phase 3's 7, and Phase 5's EX-01 to EX-03 and EX-11 in the other browser and EX-07 in WebKit. |
+| `npm test` (TZ=Asia/Kolkata) | `Test Files  42 passed (42)` / `Tests  1152 passed (1152)` |
+| `npm test` (TZ=UTC) | `Test Files  42 passed (42)` / `Tests  1152 passed (1152)` |
+| `npm run test:e2e` | `502 passed`, `146 skipped` (Chromium and WebKit, 3.9 min; includes `usability.spec.ts` for F17 and F19 to F21, and the F16 drill-down test). The skips are scenarios that run in one folder mode only: Phase 3's 7, and Phase 5's EX-01 to EX-03 and EX-11 in the other browser and EX-07 in WebKit. |
 | `npm run typecheck` | exit 0 (four tsconfigs) |
 | `npm run lint` | exit 0 |
 | `npm run build` | `✓ built`. Main bundle 540 kB gzipped (unchanged); the export chunk 259 kB gzipped, loaded on the first export. |
 | `npm run check:deps` | `check:deps ok (1 xlsx entry, all from cdn.sheetjs.com)` |
 | `npm run check:test-data` | no problems |
 
-Every Phase 0–4 test still passes: the 971 earlier unit and scenario tests are among the 1,144, and Phase 3's and Phase 4's e2e tests are among the e2e total.
+Every Phase 0–4 test still passes: the 971 earlier unit and scenario tests are among the 1,152, and Phase 3's and Phase 4's e2e tests are among the e2e total.
 
 ---
 
@@ -154,8 +154,18 @@ The owner tested the app and asked for three changes. None changes an expected r
 | # | Change | Why |
 |---|---|---|
 | F16 | **The drill-down opens on every run**, not only when a side is aggregated. This replaces Phase 4 decision E10, which the owner found looked unreliable: clicking a row opened the panel in one run and not in another, depending on whether a side was aggregated. A side that is not aggregated shows its single source row, as §9.2 says. Clicking any cell of a row opens it, including the pinned Key cell, and so does Enter on a selected row. The hint above the grid now always shows. A new e2e test clicks each kind of cell twice, closing the panel in between, in both browsers. | Owner request. SPEC §9.2 requires the drill-down when a side is aggregated and does not forbid it otherwise; AG-16 still passes. |
-| F17 | **The Exceptions section explains itself.** In bold: "Keys that are in the Reference sheet but not in the Comparison sheet (status Only in Reference)." Then: why they are not in the results grid; what Source Row is (the key's row in the named Reference file and sheet, or the Group's rows when the Reference side is aggregated) and what the other columns hold (that row's Reference value, or the Group's aggregated value, for each compared column); and that the value columns are named after the Comparison headers, as in the grid. | Owner request: the old one-line description did not make clear what an exception is. |
+| F17 | **The Exceptions section explains itself** (reworded after the second test run to be simpler). In bold: "Keys found only in the Reference sheet". Then: "These keys are in Reference.xlsx · Main but not in Comparison.xlsx · Main, so there was nothing to compare them with. That is why they are not in the Results grid." and "Source Row is the key's row number in the Reference sheet. The other columns show its Reference values for the compared columns." (with the run's own file and sheet names). When the Reference side is aggregated, the last line says Source Row lists the Reference rows that share the key and the values are combined (aggregated). | Owner request: the old one-line description, and the first rewrite, did not make clear what an exception is. |
 | F18 | **Results sheet colour coding** (owner ruling, 2026-10-12): the header cells of each compared column's `_Reference`, `_Comparison` and `_Match` columns share a pale colour (blue, green, lavender, teal, then again), and a medium border frames those three columns from the header to the last row. The Annotated Comparison sheet does the same for each compared column and its two inserted columns. Data cells keep only the light red and light amber highlights, so EX-06 and EX-07 hold as written. | Owner request. The owner chose header bands over tinting whole columns, which would have needed EX-06 and EX-07 amended. |
+
+### 4.5 Changes after the owner's second test run (2026-10-12)
+
+| # | Change | Why |
+|---|---|---|
+| F19 | **An example key under the Key Pairs table.** "Example key", the parts in order (`2 parts, joined with \|: Trade ID \| Book`), then the displayed key of each side's first row with its row number (`T1001\|FX-LDN`, Comparison row 2). It follows the Key Pairs as they are added, removed or reordered: a third Key Pair shows `T1001\|FX-LDN\|Barclays`. | Owner request: show what the composite key will look like. |
+| F20 | **The group count in the Aggregation section** (owner ruling: show it in both places). A side set to Aggregate by key shows `Comparison: 20 rows → 20 groups after aggregation` under its toggle. The live key check under Key Pairs keeps the same line, as SPEC §6.4 and the UI-10, UI-11, UI-19 and DU-09 expected results require. The live key check is now worked out once per change and shared by the three places that show part of it, so UI-19's 300 ms limit is unaffected. | Owner request: the message belongs next to the toggle that causes it. |
+| F21 | **Scrolling on the results screen.** A new run opens at the top of the page (before, it kept the setup screen's scroll position, so it opened part-way down). Choosing a results tab brings the tab bar to the top of the window with that tab's content below it; the tabs card is at least a window tall, so a short tab no longer makes the page jump. Back to setup opens the setup screen at the top. | Owner request: the page landed mid-way after Run and jumped when tabs were changed. |
+
+While building F21, a one-line React effect returned the result of `window.scrollTo`, which current Chromium returns as a Promise; React then failed on load in Chromium only. The full e2e run caught it before it reached the owner, and it was fixed (the effect now has a block body).
 
 ---
 

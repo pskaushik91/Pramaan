@@ -66,3 +66,37 @@ export function duplicatePopupText(counts: DuplicateCounts): string {
   const opening = counts.total === 1 ? 'There is 1 duplicate key' : `There are ${formatCount(counts.total)} duplicate keys`;
   return `${opening} (Comparison: ${formatCount(counts.comparison)}, Reference: ${formatCount(counts.reference)}). Do you want to proceed?`;
 }
+
+/** An example of the key a side builds: the displayed key of its first row (decision F19). */
+export interface ExampleKey {
+  side: 'Comparison' | 'Reference';
+  /** Source row number. */
+  row: number;
+  /** The displayed key: the row's key values joined with `|`, in Key Pairs order (SPEC §6.2). */
+  key: string;
+}
+
+/**
+ * The example keys under the Key Pairs table: for each side, the displayed key of its first row (after empty rows
+ * are skipped), so the user sees what the composite key looks like as Key Pairs are added, removed or reordered.
+ */
+export function exampleKeys(check: KeyCheck): ExampleKey[] {
+  const sides = [
+    ['Comparison', check.prepared.comparison],
+    ['Reference', check.prepared.reference],
+  ] as const;
+  return sides.flatMap(([side, prepared]) => {
+    const first = prepared.rows[0];
+    return first ? [{ side, row: first.row, key: first.displayedKey }] : [];
+  });
+}
+
+/**
+ * The group count shown in the Aggregation section beside a side set to Aggregate by key (decision F20): the same
+ * line the live key check shows for that side. Null when the side is not aggregated or the check isn't available.
+ */
+export function aggregationLine(check: KeyCheck | null, side: 'Comparison' | 'Reference'): string | null {
+  if (!check) return null;
+  const line = keyCheckLines(check).find((candidate) => candidate.kind === 'groups' && candidate.side === side);
+  return line?.text ?? null;
+}

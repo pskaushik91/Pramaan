@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { duplicateReview, startRun, displayText } from '../../src/engine';
 import { setupFileSchema, type SetupFile } from '../../src/setup/setup-file';
-import { duplicatePopupText, keyCheckLines } from '../../src/ui/state/messages';
+import { aggregationLine, duplicatePopupText, exampleKeys, keyCheckLines } from '../../src/ui/state/messages';
 import { keyCheck } from '../../src/engine';
 import {
   movePair,
@@ -160,5 +160,39 @@ describe('Duplicate Review (SPEC §6.7, DU-12)', () => {
   it('puts every column of T9203 in the Same line', () => {
     expect(sameLine(1)).toEqual(review.columns.map((column) => column.label));
     expect(review.keys[1]!.rows.map((row) => `${row.side} row ${row.row}`)).toEqual(['Comparison row 5', 'Comparison row 6', 'Reference row 5']);
+  });
+});
+
+describe('example key under the Key Pairs table (decision F19)', () => {
+  const check = (state: SetupState) => keyCheck(checkSides(state), toEngineSetup(state).keyPairs)!;
+
+  it("shows each side's first displayed key, and grows as a Key Pair is added", () => {
+    const main = load('Main');
+    expect(exampleKeys(check(main))).toEqual([
+      { side: 'Comparison', row: 2, key: 'T1001|FX-LDN' },
+      { side: 'Reference', row: 2, key: 'T1001|FX-LDN' },
+    ]);
+    const referenceHeaders = testHeadersOf('Reference.xlsx', 'Main')!;
+    const three = setPairHeader(addPair(main, 'keyPairs'), 'keyPairs', 2, 'comparison', 'Counterparty', referenceHeaders);
+    expect(exampleKeys(check(three)).map((example) => example.key)).toEqual(['T1001|FX-LDN|Barclays', 'T1001|FX-LDN|Barclays']);
+  });
+});
+
+describe('group count in the Aggregation section (decision F20)', () => {
+  const cases = assertions.flatMap(({ id, assertion }) =>
+    assertion.type === 'liveKeyCheck' ? assertion.lines.filter((line) => line.includes('groups after aggregation')).map((line) => ({ id, run: assertion.run, line })) : [],
+  );
+
+  it.each(cases)('$id run $run: $line', ({ run, line }) => {
+    const state = load(run);
+    const side = line.startsWith('Comparison') ? 'Comparison' : 'Reference';
+    expect(aggregationLine(keyCheck(checkSides(state), toEngineSetup(state).keyPairs), side)).toBe(line);
+  });
+
+  it('is empty for a side that is not aggregated', () => {
+    const main = load('Main');
+    const check = keyCheck(checkSides(main), toEngineSetup(main).keyPairs);
+    expect(aggregationLine(check, 'Comparison')).toBeNull();
+    expect(aggregationLine(null, 'Comparison')).toBeNull();
   });
 });

@@ -337,17 +337,16 @@ export interface ExceptionLine {
  * results grid, and what the Source Row and value columns hold.
  */
 export function exceptionsDescription(results: Results): { summary: string; details: string[] } {
-  const { reference } = results.setup;
-  const where = `${reference.file} · ${reference.sheet}`;
+  const { comparison, reference } = results.setup;
+  const name = (side: { file: string; sheet: string }) => `${side.file} · ${side.sheet}`;
   const aggregated = reference.aggregation === 'Aggregate by key';
   return {
-    summary: 'Keys that are in the Reference sheet but not in the Comparison sheet (status Only in Reference).',
+    summary: 'Keys found only in the Reference sheet',
     details: [
-      'They are not in the results grid, because the Comparison side has no row to compare them with.',
+      `These keys are in ${name(reference)} but not in ${name(comparison)}, so there was nothing to compare them with. That is why they are not in the Results grid.`,
       aggregated
-        ? `Source Row lists the rows of each key's Group in ${where}; the Reference side is aggregated by key, so each other column shows the Group's aggregated Reference value for that compared column.`
-        : `Source Row is the key's row in ${where}. Each other column shows that row's Reference value for a compared column.`,
-      'The value columns are named after the Comparison header of each Compare Pair, as in the results grid.',
+        ? 'Source Row lists the Reference rows that share the key. The other columns show their combined (aggregated) Reference values for the compared columns.'
+        : "Source Row is the key's row number in the Reference sheet. The other columns show its Reference values for the compared columns.",
     ],
   };
 }

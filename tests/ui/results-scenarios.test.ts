@@ -226,10 +226,15 @@ describe('Duplicates, Exceptions and Data issues sections (SPEC §9.3)', () => {
 
   it('describes what the Exceptions section lists (decision F17)', () => {
     const main = exceptionsDescription(results('Main'));
-    expect(main.summary).toBe('Keys that are in the Reference sheet but not in the Comparison sheet (status Only in Reference).');
-    expect(main.details).toContain("Source Row is the key's row in Reference.xlsx · Main. Each other column shows that row's Reference value for a compared column.");
+    expect(main).toEqual({
+      summary: 'Keys found only in the Reference sheet',
+      details: [
+        'These keys are in Reference.xlsx · Main but not in Comparison.xlsx · Main, so there was nothing to compare them with. That is why they are not in the Results grid.',
+        "Source Row is the key's row number in the Reference sheet. The other columns show its Reference values for the compared columns.",
+      ],
+    });
     const aggregated = exceptionsDescription(results('UI-12-reference-aggregated'));
-    expect(aggregated.details.join(' ')).toContain('the Reference side is aggregated by key');
+    expect(aggregated.details[1]).toContain('combined (aggregated) Reference values');
   });
 
   it('RS-06 data issues, filterable by type and side', () => {
