@@ -8,7 +8,7 @@ Pramaan is a static, browser-only web app that compares a **Reference** sheet wi
 
 **`SPEC.md` is the authoritative requirements document.** Read the relevant sections before changing behaviour. This file records only how to work here and the decisions the spec leaves open.
 
-Status: Phase 0 complete and signed off by the product owner (2026-10-11), including the scenarios and expected results. The skeleton and tooling exist, and `test-data/` holds the files, Setups and hand-written expected results for all 149 §13 scenarios. No app logic yet. Phase 1 is next. Keep this file up to date (especially **Commands**) as phases land.
+Status: Phase 0 complete and signed off by the product owner (2026-10-11), including the scenarios and expected results; `test-data/` holds the files, Setups and hand-written expected results for all 149 §13 scenarios. Phase 1 (engine: reading and preparing data, plus the folder layer interface) is built on branch `phase-1` and awaits owner review (`docs/phase-1-report.md`). Phase 2 starts after that review. Keep this file up to date (especially **Commands**) as phases land.
 
 ## How work proceeds (SPEC §12)
 
@@ -88,7 +88,7 @@ These match `package.json`; keep the two in sync. Scripts use `cross-env` for th
 
 - `npm run dev` starts the Vite dev server. `localhost` is a secure context, which the File System Access API requires.
 - `npm run build` type-checks, then builds. `npm run preview` serves the built app from a static server on localhost.
-- `npm test` runs Vitest twice, under `TZ=Asia/Kolkata` and under `TZ=UTC`. It covers `src/**/*.test.ts`, `tests/test-data/**/*.test.ts`, `tests/lint/**/*.test.ts` (the engine lint-restriction self-test) and `tests/tooling/**/*.test.ts` (check:deps).
+- `npm test` runs Vitest twice, under `TZ=Asia/Kolkata` and under `TZ=UTC`. It covers `src/**/*.test.ts` (unit tests), `tests/engine/**/*.test.ts` (scenario tests against `test-data/expected/`, the performance test and the Node-only check; `tests/engine/harness.ts` runs a Setup through the engine), `tests/test-data/**/*.test.ts`, `tests/lint/**/*.test.ts` (the engine lint-restriction self-test) and `tests/tooling/**/*.test.ts` (check:deps).
 - `npm run test:e2e` runs Playwright in Chromium and WebKit (starts the dev server on port 5173; first run needs `npx playwright install chromium webkit`).
 - `npm run typecheck` type-checks the three tsconfigs (`tsconfig.app.json`, `tsconfig.engine.json` without the DOM lib, `tsconfig.node.json`). `npm run lint` runs ESLint, including the engine restrictions.
 - `npm run check:deps` fails unless `package-lock.json` has at least one `xlsx` package and every one (found by path, or by `name` for an npm alias) comes from `cdn.sheetjs.com`. `npm test` runs the same check (`tests/tooling/check-deps.test.ts`).
@@ -99,6 +99,7 @@ These match `package.json`; keep the two in sync. Scripts use `cross-env` for th
 To run a single test:
 
 - `TZ=UTC npx vitest run src/engine/keys.test.ts -t "pads"`
+- `TZ=UTC npx vitest run tests/engine/phase-1-scenarios.test.ts -t "KY-07"`
 - `npx playwright test tests/e2e/setup.spec.ts --project=webkit`
 
 ## Test data (Phase 0)
