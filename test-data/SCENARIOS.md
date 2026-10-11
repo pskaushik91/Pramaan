@@ -158,7 +158,7 @@ Strict UTF-8 decoding fails and the Windows-1252 fallback decodes `Société Gé
 
 **Notes**
 
-Every accented letter is precomposed (NFC) in both files; `é` is byte 0xE9 and `ü` 0xFC in the CSV. The right single quotation mark in `Banque d’Escompte` (U+2019) is byte 0x92, which Windows-1252 and ISO-8859-1 decode differently (ISO-8859-1 gives the control character U+0092), so the T3003 Counterparty Match is TRUE only under a true Windows-1252 decode.
+Every accented letter is precomposed (NFC) in both files; `é` is byte 0xE9 and `ü` 0xFC in the CSV. The right single quotation mark in `Banque d’Escompte` (U+2019) is byte 0x92, which Windows-1252 and ISO-8859-1 decode differently (ISO-8859-1 gives the control character U+0092), so the T3003 Counterparty Match is TRUE only under a true Windows-1252 decode. WHATWG `TextDecoder('iso-8859-1')` already decodes as Windows-1252, so the byte catches byte-wise Latin-1 decoders (Node `Buffer` 'latin1', `String.fromCharCode` per byte, SheetJS codepage paths), not that label.
 
 ### IN-06 — UTF-8 CSV with a BOM
 
@@ -2814,11 +2814,11 @@ Run `RS-07` reuses the DU-12 Setup, because every scenario needs a run. `T9201` 
 
 **Expected outcome**
 
-For every scenario run whose expected file has a `full` result, or a `sameResultsAs` pointing at one, the rendered grid equals the expected `grid`: the same rows in C4 order, and for each row the key, Key Status, Duplicate Note, All Match, and each column's Reference value, Comparison value and Match, shown as displayed text. Where a `sameResultsAs` chain ends at a summary-only run (`RS-07` and `EX-09` name `DU-12`, `UI-13` names `DU-09-aggregated`), the rendered grid equals the rendered grid of the run it names.
+For every scenario run whose expectation is `full`, or `sameResultsAs` with a chain that ends at a `full` expectation, the rendered grid equals that expected `grid`: the same rows in C4 order, and for each row the key, Key Status, Duplicate Note, All Match, and each column's Reference value, Comparison value and Match, shown as displayed text.
 
 **Notes**
 
-Run `RS-08` reuses the `Main` Setup, because every scenario needs a run. The referenced scenarios are those listed in `expected/RS-08.json`: every scenario, other than RS-08 and EX-07, whose expected file has a `full` or `sameResultsAs` run. `npm run check:test-data` enforces the list.
+Run `RS-08` reuses the `Main` Setup, because every scenario needs a run. The referenced scenarios are those listed in `expected/RS-08.json`: every scenario, other than RS-08 and EX-07, with a run whose expectation is `full` or whose `sameResultsAs` chain ends at a `full` expectation. `npm run check:test-data` enforces the list. Runs whose chain ends at a summary-only run (`RS-07` and `EX-09` name `DU-12`, `UI-13` names `DU-09-aggregated`) have no expected grid and are not included.
 
 ### EX-01 — Export to the folder
 
@@ -2968,11 +2968,11 @@ Run `EX-06` reuses the `Main` Setup, because every scenario needs a run. Ruling 
 
 **Expected outcome**
 
-For every scenario run that produces a results grid, the exported Results sheet has the same rows, in the same order, the same columns and the same values as the on-screen grid, and both equal the `grid` of the expected file.
+For every scenario run that produces a results grid, the exported Results sheet has the same rows, in the same order, the same columns and the same values as that run's on-screen grid; where the run's expectation is `full`, or its `sameResultsAs` chain ends at a `full` expectation, both also equal that expected `grid`.
 
 **Notes**
 
-Run `EX-07` reuses the `Main` Setup, because every scenario needs a run. The referenced scenarios are those listed in `expected/EX-07.json`: the same list as RS-08 (every scenario, other than RS-08 and EX-07, whose expected file has a `full` or `sameResultsAs` run), enforced by `npm run check:test-data`.
+Run `EX-07` reuses the `Main` Setup, because every scenario needs a run. The referenced scenarios are those listed in `expected/EX-07.json`: every scenario, other than RS-08 and EX-07, with a run whose expectation is `full`, `sameResultsAs` (any target) or `summary`, enforced by `npm run check:test-data`. Runs with only a summary expectation (or a chain ending at one) are checked against the screen only.
 
 ### EX-08 — Annotated Comparison
 

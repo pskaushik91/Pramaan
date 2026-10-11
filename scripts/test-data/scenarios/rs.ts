@@ -132,13 +132,14 @@ export const rsScenarios: Scenario[] = [
     runs: [{ name: 'RS-08', setup: mainXlsxSetup() }],
     uses: ['Comparison.xlsx', 'Reference.xlsx'],
     outcome:
-      'For every scenario run whose expected file has a `full` result, or a `sameResultsAs` pointing at one, the rendered ' +
-      'grid equals the expected `grid`: the same rows in C4 order, and for each row the key, Key Status, Duplicate Note, ' +
-      'All Match, and each column\'s Reference value, Comparison value and Match, shown as displayed text. Where a ' +
-      '`sameResultsAs` chain ends at a summary-only run (`RS-07` and `EX-09` name `DU-12`, `UI-13` names `DU-09-aggregated`), ' +
-      'the rendered grid equals the rendered grid of the run it names.',
+      'For every scenario run whose expectation is `full`, or `sameResultsAs` with a chain that ends at a `full` ' +
+      'expectation, the rendered grid equals that expected `grid`: the same rows in C4 order, and for each row the key, ' +
+      'Key Status, Duplicate Note, All Match, and each column\'s Reference value, Comparison value and Match, shown as ' +
+      'displayed text.',
     notes:
       `${MAIN_RUN('RS-08')} The referenced scenarios are those listed in \`expected/RS-08.json\`: every scenario, other than ` +
-      'RS-08 and EX-07, whose expected file has a `full` or `sameResultsAs` run. `npm run check:test-data` enforces the list.',
+      'RS-08 and EX-07, with a run whose expectation is `full` or whose `sameResultsAs` chain ends at a `full` expectation. ' +
+      '`npm run check:test-data` enforces the list. Runs whose chain ends at a summary-only run (`RS-07` and `EX-09` name ' +
+      '`DU-12`, `UI-13` names `DU-09-aggregated`) have no expected grid and are not included.',
   },
 ];
