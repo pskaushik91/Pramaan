@@ -19,7 +19,7 @@
           "table": "Compare Pairs",
           "row": 1,
           "header": "Notional Amt",
-          "mustMention": ["Compare Pairs", "row 1", "Notional Amt", "Main"]
+          "mustMention": ["Compare Pairs", "row 1", "Notional Amt", "Reference", "Main"]
         }
       ]
     },
@@ -30,7 +30,7 @@
         {
           "problem": "sheet-missing",
           "table": "Reference sheet",
-          "mustMention": ["Main"]
+          "mustMention": ["Reference", "Main"]
         }
       ]
     },

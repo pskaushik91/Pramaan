@@ -120,6 +120,30 @@ const ui05Reference: SheetData = {
   ],
 };
 
+// ---------------------------------------------------------------- UI-10: Swap
+
+// Every pair header differs between the sides, so a Swap that forgets any header shows. Comparison U1002 repeats
+// (4 rows → 3 groups when aggregated).
+const ui10Comparison: SheetData = {
+  name: 'UI-10a',
+  rows: [
+    ['Trade ID', 'Book', 'Notional', 'Counterparty'],
+    ['U1001', 'FX-LDN', n(1000000), 'Barclays'],
+    ['U1002', 'IR-LDN', n(500000), 'HSBC'],
+    ['U1002', 'IR-LDN', n(250000), 'HSBC'],
+    ['U1003', 'EQ-HKG', n(750000), 'UBS'],
+  ],
+};
+const ui10Reference: SheetData = {
+  name: 'UI-10b',
+  rows: [
+    ['TradeRef', 'Portfolio', 'Notional Amt', 'Cpty Name'],
+    ['U1001', 'FX-LDN', n(1000000), 'Barclays'],
+    ['U1002', 'IR-LDN', n(750000), 'HSBC'],
+    ['U1003', 'EQ-HKG', n(750000), 'UBS'],
+  ],
+};
+
 // ---------------------------------------------------------------- UI-17: the edited Comparison.csv
 
 // The records of Comparison.csv with one value changed: T1005 Notional `3,000,000.00` -> `3,000,500.00`, which now
@@ -384,6 +408,8 @@ export const uiScenarios: Scenario[] = [
       '`no-compare-pair` carry no `row`. (5) The failures are listed in table order (sheets, Key Pairs, Compare Pairs, ' +
       'Settings) for readability; tests compare them order-insensitively. (6) Load setup restores an empty aggregation ' +
       'function as empty; the Sum default applies when the user enables the column (§4.5), not when a Setup is loaded. ' +
+      '(7) An empty Threshold field is not a number of 0 or more, so it fails as `threshold-invalid` like a negative or ' +
+      'non-numeric value (it is not read as the default 0). ' +
       `${MUST_MENTION} ` +
       '`header-not-found` is not in run `UI-08`: in the UI a header that is not in row 1 cannot be chosen, and Load setup ' +
       'leaves it empty (§4.9), so it arises only when the sheet changes before Run (UI-18). Run `UI-08-files` is marked ' +
@@ -416,46 +442,56 @@ export const uiScenarios: Scenario[] = [
     id: 'UI-10',
     title: 'Swap',
     kind: 'ui',
+    sheets: { comparison: [ui10Comparison], reference: [ui10Reference] },
     runs: [
       {
         name: 'UI-10',
         setup: setup(
-          { ...MAIN_C, aggregation: 'Aggregate by key', duplicateHandling: 'First occurrence' },
-          { ...MAIN_R, aggregation: 'None', duplicateHandling: 'Last occurrence' },
-          MAIN_KEYS,
-          MAIN_COMPARES_AGGREGATED,
+          { file: 'Comparison.xlsx', sheet: 'UI-10a', aggregation: 'Aggregate by key', duplicateHandling: 'First occurrence' },
+          { file: 'Reference.xlsx', sheet: 'UI-10b', aggregation: 'None', duplicateHandling: 'Last occurrence' },
+          [
+            ['Trade ID', 'TradeRef'],
+            ['Book', 'Portfolio'],
+          ],
+          [
+            ['Notional', 'Notional Amt', 'Sum'],
+            ['Counterparty', 'Cpty Name', 'Count'],
+          ],
           { threshold: 0.01, ignoreSign: true },
         ),
       },
       {
         name: 'UI-10-swapped',
         setup: setup(
-          { ...MAIN_R, aggregation: 'None', duplicateHandling: 'Last occurrence' },
-          { ...MAIN_C, aggregation: 'Aggregate by key', duplicateHandling: 'First occurrence' },
-          MAIN_KEYS,
+          { file: 'Reference.xlsx', sheet: 'UI-10b', aggregation: 'None', duplicateHandling: 'Last occurrence' },
+          { file: 'Comparison.xlsx', sheet: 'UI-10a', aggregation: 'Aggregate by key', duplicateHandling: 'First occurrence' },
+          [
+            ['TradeRef', 'Trade ID'],
+            ['Portfolio', 'Book'],
+          ],
           [
             ['Notional Amt', 'Notional', 'Sum'],
-            ['Trade Date', 'Trade Date', 'Count'],
-            ['Counterparty', 'Counterparty', 'Count'],
-            ['Rate', 'Rate', 'Avg'],
+            ['Cpty Name', 'Counterparty', 'Count'],
           ],
           { threshold: 0.01, ignoreSign: true },
         ),
       },
     ],
-    uses: ['Comparison.xlsx', 'Reference.xlsx'],
     outcome:
-      'Loading Setup `UI-10` and clicking **Swap** gives exactly the Setup of run `UI-10-swapped`: files and sheets ' +
-      'exchanged (Comparison `Reference.xlsx`/`Main`, Reference `Comparison.xlsx`/`Main`), both headers of every Key Pair ' +
-      'and Compare Pair exchanged (`Notional Amt` = `Notional`), aggregation exchanged (Reference now *Aggregate by key*), ' +
-      'duplicate handling exchanged (Comparison Last occurrence, Reference First occurrence); the aggregation functions ' +
-      '(Sum, Count, Count, Avg), Threshold 0.01 and Ignore sign on unchanged. The live key check moves from ' +
-      '`Comparison: 20 rows → 20 groups after aggregation` to `Reference: 20 rows → 20 groups after aggregation`. Swap again ' +
-      'restores Setup `UI-10`.',
+      'Loading Setup `UI-10` and clicking **Swap** gives exactly the Setup of run `UI-10-swapped`: files and sheets exchanged ' +
+      '(Comparison `Reference.xlsx`/`UI-10b`, Reference `Comparison.xlsx`/`UI-10a`), both headers of every Key Pair ' +
+      '(`TradeRef` = `Trade ID`, `Portfolio` = `Book`) and every Compare Pair (`Notional Amt` = `Notional`, `Cpty Name` = ' +
+      '`Counterparty`) exchanged, aggregation exchanged (Reference now *Aggregate by key*), duplicate handling exchanged ' +
+      '(Comparison Last occurrence, Reference First occurrence); the aggregation functions (Sum, Count), Threshold 0.01 and ' +
+      'Ignore sign on unchanged. The live key check moves from `Comparison: 4 rows → 3 groups after aggregation` to ' +
+      '`Reference: 4 rows → 3 groups after aggregation`. Swap again restores Setup `UI-10`.',
     notes:
-      'Every per-side setting is different on the two sides and every shared setting is non-default, so a missing or ' +
-      'wrong exchange shows. The Comparison duplicate handling (First occurrence) is kept while the side is aggregated ' +
-      '(disabled, §4.6) and is exchanged like any other per-side setting.',
+      'Every per-side element differs between the two sides (file, sheet, the two headers of every Key Pair and Compare Pair, ' +
+      'aggregation, duplicate handling) and every shared setting is non-default, so a missing or wrong exchange shows. ' +
+      'The two sheets share no header name, so auto-fill plays no part. The Comparison duplicate ' +
+      'handling (First occurrence) is kept while the side is aggregated (disabled, §4.6) and is exchanged like any other ' +
+      'per-side setting. Comparison `UI-10a`: U1001, U1002 (rows 3 and 4), U1003 → 4 rows, 3 groups; Reference `UI-10b`: ' +
+      '3 rows, keys unique.',
   },
   {
     id: 'UI-11',
