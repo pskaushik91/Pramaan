@@ -211,6 +211,53 @@ describe('Excel errors and formulas without a cached value (SPEC §3, §8.4)', (
   });
 });
 
+describe('possible decimal commas and non-numeric values in aggregated columns (SPEC §8.2, §4.8, convention C8)', () => {
+  const aggregatedRun = (rows: CellInput[][], fn: 'Sum' | 'Count' | 'Avg') => {
+    const s = setup(['Trade ID'], ['Notional', 'Notes'], {
+      comparison: { file: 'F.xlsx', sheet: 'S', aggregation: 'Aggregate by key', duplicateHandling: 'Exclude' },
+    });
+    s.comparePairs = s.comparePairs.map((pair, i) => ({ ...pair, function: i === 0 ? fn : 'Count' }));
+    return prepare(s, { comparison: sheet('S', [HEADERS, ...rows]), reference: sheet('S', [HEADERS]) });
+  };
+
+  it('records a Possible decimal comma issue for each compare-column cell, on either side (NU-13)', () => {
+    const data = run([['T1', 'FX', '1,5', '12,50'], ['T2', 'FX', '1,250.00', 'a']], [['T1', 'FX', '1.234,56', 'b']], { compares: ['Notional', 'Notes'] });
+    expect(issues(data, 'Possible decimal comma')).toEqual([
+      { side: 'Comparison', rows: [2], column: 'Notional', value: '1,5' },
+      { side: 'Comparison', rows: [2], column: 'Notes', value: '12,50' },
+      { side: 'Reference', rows: [2], column: 'Notional', value: '1.234,56' },
+    ]);
+  });
+
+  it('never records a Possible decimal comma in a key column, or on rows later excluded', () => {
+    const data = run([['1,5', 'FX', 1, 'a'], ['T2', 'FX', '2,5', 'a'], ['T2', 'FX', 3, 'b']], []);
+    expect(issues(data, 'Possible decimal comma')).toEqual([{ side: 'Comparison', rows: [3], column: 'Notional', value: '2,5' }]);
+  });
+
+  it('records a Non-numeric value issue per cell of a Sum, Min, Max or Avg column on an aggregated side (AG-11)', () => {
+    const data = aggregatedRun([['T1', 'FX', 100, 'x'], ['T1', 'FX', 'TBC', 'y'], ['T1', 'FX', '500 CR', 'z'], ['T2', 'FX', 'N/A', 'w'], ['T2', 'FX', '-', 'v']], 'Avg');
+    expect(issues(data, 'Non-numeric value in aggregated column')).toEqual([
+      { side: 'Comparison', rows: [3], column: 'Notional', value: 'TBC' },
+      { side: 'Comparison', rows: [4], column: 'Notional', value: '500 CR' },
+    ]);
+  });
+
+  it('records no Non-numeric value issue in a Count column, or on a side that is not aggregated (AG-02)', () => {
+    expect(issues(aggregatedRun([['T1', 'FX', 'TBC', 'y']], 'Count'), 'Non-numeric value in aggregated column')).toEqual([]);
+    expect(issues(run([['T1', 'FX', 'TBC', 'y']], []), 'Non-numeric value in aggregated column')).toEqual([]);
+  });
+
+  it('gives a possible decimal comma in an aggregated Sum column one issue, not two', () => {
+    const data = aggregatedRun([['T1', 'FX', '1,5', 'y'], ['T1', 'FX', 2, 'y']], 'Sum');
+    expect(data.dataIssues.map((issue) => [issue.rows, issue.type])).toEqual([[[2], 'Possible decimal comma']]);
+  });
+
+  it('leaves Excel errors to their own issue in an aggregated Sum column (AG-13)', () => {
+    const data = aggregatedRun([['T1', 'FX', '#N/A', 'y'], ['T1', 'FX', 2, 'y']], 'Sum');
+    expect(data.dataIssues.map((issue) => [issue.rows, issue.type])).toEqual([[[2], 'Excel error value']]);
+  });
+});
+
 describe('duplicate keys (SPEC §6.3)', () => {
   it('reports exact copies as a duplicate key, without collapsing them (DU-01)', () => {
     const data = run([['T1', 'FX', 1, 'a'], ['T1', 'FX', 1, 'a'], ['T2', 'FX', 2, 'b']], [['T1', 'FX', 1, 'a']]);
