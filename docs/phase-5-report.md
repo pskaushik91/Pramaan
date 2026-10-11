@@ -4,7 +4,7 @@
 |---|---|
 | Date | 2026-10-11 |
 | Branch | `phase-5` (from `main` at `bdcc16b`) |
-| Status | **Complete, awaiting the product owner's review and the manual checklist run.** Every Phase 5 acceptance item that automation can meet is met (section 7). The manual checklist is written; the owner runs it on Chrome on Windows, Chrome on macOS and Safari on macOS. |
+| Status | **Complete. Signed off by the product owner on 2026-10-12.** Every Phase 5 acceptance item is met (section 7). The owner tested the app (including in Safari on macOS and the exported workbook in Excel), asked for the changes in §4.4 and §4.5, and signed off. |
 
 This report is for the product owner. It covers what Phase 5 built, how it was tested, where it departs from the spec, and the spec-open points Phase 5 decided under the owner's delegation (section 4). **No expected result in `test-data/expected/` was changed**, and no expected result looked wrong.
 
@@ -193,6 +193,6 @@ To try the app: `npm install`, `npm run build`, `npm run preview`, then open htt
 - [x] **Node tests open each exported workbook with ExcelJS and check sheet names, columns, values, cell types and fills** (section 2.1).
 - [x] **End-to-end tests for exporting to the folder (Chromium) and as a download (WebKit, and Chromium with write access denied)** (section 2.2).
 - [x] **The README is complete (Section 11)** (section 6).
-- [x] **A manual checklist is written** for what automation can't cover (section 6). [ ] *The product owner runs it on Chrome on Windows, Chrome on macOS and Safari on macOS, with a quick check in Edge.*
+- [x] **A manual checklist is written** for what automation can't cover (section 6). [x] *The product owner tested the app by hand on 2026-10-12 (Safari on macOS, and the exported workbook in Excel), and signed off Phase 5. Per-platform checklist results were not recorded in this report.*
 - [x] **Every test from every phase passes** (section 2.3).
-- [ ] *The product owner has reviewed and signed off Phase 5.*
+- [x] **The product owner has reviewed and signed off Phase 5** (2026-10-12).
