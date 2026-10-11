@@ -5,7 +5,7 @@
 | Date | 2026-10-11 |
 | Branch | `phase-0` (from `main` at `604e9c7`) |
 | Status | **Complete, pending the product owner's review.** Phase 1 does not start until the owner approves the scenarios and expected results (SPEC §12). |
-| Verified at | commit `f52655f` (the last code and data commit; this report and CLAUDE.md follow it) |
+| Verified at | the Task 14 fix-round commit (the last code and data change), re-run in full |
 
 This report is for the product owner. It says what Phase 0 built, how it was tested, where it departs from the spec, and which decisions the owner needs to confirm. Most of those decisions settle points that SPEC.md leaves open. They are in "Decisions for the owner to confirm", grouped by topic, and each one says what changes if the owner decides otherwise.
 
@@ -97,11 +97,11 @@ A `full` expectation is complete. It holds every non-empty source row on both si
 
 ### 1.5 Changes in the final task (Task 14)
 
-- **Tighter checks.** Every `workbookSheets` assertion is checked against the generated file. IN-01 must list the sheets of `Comparison.xlsx`. IN-22 must reference every engine scenario. RS-08 and EX-07 must reference every scenario that yields a results grid. Section 2.2 has the details.
+- **Tighter checks.** Every `workbookSheets` assertion is checked against the generated file. IN-01 must list the sheets of `Comparison.xlsx`. IN-22 must reference every engine scenario. RS-08 must reference every scenario with a run whose expected grid is known, and EX-07 every scenario with a run that produces a results grid. Section 2.2 has the details.
 - **New `headers` assertion.** It pins the exact row-1 header texts of a sheet. IN-06 uses it to prove that no BOM is left in the first header of `UTF-8 BOM.csv`: header matching trims, and trimming also removes a BOM, so without it the results would hide one.
 - **IN-05 strengthened.** `Windows-1252.csv` now holds `Banque d’Escompte` (T3003 Counterparty). Its `’` is byte 0x92 (checked with `od`), which Windows-1252 and ISO-8859-1 decode differently, so the Match is TRUE only under a true Windows-1252 decode. The Reference sheet `IN-05` holds the same text. `expected/IN-05.json` was updated by hand: the T3003 Counterparty values in the prepared rows and the grid now read `Banque d’Escompte`, Match TRUE. No count changes.
 - **Wording fixes.** UI-19 steps 5–6, the EX-08 Duplicate Note ruling, RS-07 (the key is found by its text), AG-02's description of Notional, and the documented meaning of `folderListing` lists.
-- **RS-08 and EX-07.** Their reference lists grew to follow the rule (section 2.2). They now include ui, results-screen and export scenarios whose runs give the same results as an engine run.
+- **RS-08 and EX-07.** Their reference lists now follow the rules in section 2.2. RS-08 adds the ui, results-screen and export scenarios whose `sameResultsAs` chain ends at a `full` expectation. EX-07 also adds every scenario with a summary-only run, because EX-07 compares the exported sheet with the screen for every run that produces a results grid.
 
 ---
 
@@ -111,7 +111,7 @@ A `full` expectation is complete. It holds every non-empty source row on both si
 
 | File | Tests | What they cover |
 |---|---|---|
-| `tests/test-data/coverage.test.ts` | 73 | The check against fixture folders, one test per kind of problem it must catch, plus the real coverage test: `checkTestData` on `test-data/` reports **no problems** for all 149 IDs. |
+| `tests/test-data/coverage.test.ts` | 74 | The check against fixture folders, one test per kind of problem it must catch, plus the real coverage test: `checkTestData` on `test-data/` reports **no problems** for all 149 IDs. |
 | `tests/test-data/git-tracked.test.ts` | 16 | `git ls-files test-data` includes the clutter files, `Corrupt.xlsx`, `Protected.xlsx`, `Archive/Old Comparison.xlsx`, the single-scenario files and the three top-level Setups (names compared after NFC). |
 | `tests/test-data/generate.test.ts` | 17 | Generator pipeline: path guards, `expected/` never written, Setups validated, output planned before writing. |
 | `tests/test-data/csv.test.ts` | 12 | CSV bytes: delimiters, quoting, BOM, Windows-1252 (including 0x80–0x9F), CRLF, LF and CR-only endings. |
@@ -132,25 +132,25 @@ A `full` expectation is complete. It holds every non-empty source row on both si
 5. In `full` expectations, the structure matches the Setup: Groups appear exactly on aggregated sides, there is one duplicate handling entry per repeating side, `mismatchesByColumn` lists each Compare Pair, and the grid and exception columns follow the order of the Compare Pairs.
 6. Every run of an engine scenario has an expectation.
 7. *(new)* Every `workbookSheets` assertion equals the generated file's sheet names, in order. Every `headers` assertion equals the generated sheet's row-1 texts, compared code unit for code unit, with a CSV decoded as the app decodes it (exactly one BOM stripped).
-8. *(new)* Lists that must name every scenario of a kind are complete, so they cannot go stale. IN-01 must have a `workbookSheets` assertion for `Comparison.xlsx`. IN-22's `references` must be every engine scenario except IN-22. RS-08's and EX-07's `references` must be every scenario, other than RS-08 and EX-07, whose expected file has a `full` or `sameResultsAs` run.
+8. *(new)* Lists that must name every scenario of a kind are complete, so they cannot go stale. IN-01 must have a `workbookSheets` assertion for `Comparison.xlsx`. IN-22's `references` must be every engine scenario except IN-22. RS-08's `references` must be every scenario, other than RS-08 and EX-07, with a run whose expectation is `full` or whose `sameResultsAs` chain, followed to its end, ends at a `full` expectation (a run whose expected grid is known). EX-07's `references` must be every scenario, other than RS-08 and EX-07, with a run whose expectation is `full`, `sameResultsAs` (any target) or `summary` (a run that produces a results grid).
 9. No orphan files: every file under `test-data/` must be one the generator or the author produces.
 
 Each new rule in 7 and 8 was written test-first. The fixture tests failed against the old check (15 failures) and pass now.
 
 ### 2.3 Final verification
 
-These ran on commit `f52655f`. Summary lines are copied from the output.
+These ran on the final code and data. Summary lines are copied from the output.
 
 | Command | Result |
 |---|---|
 | `npm run gen:test-data`, then `git status --porcelain` | `test-data: generated`; status output empty (regeneration changes nothing) |
 | `npm run check:test-data` | `test-data: no problems` |
-| `npm test` (TZ=Asia/Kolkata) | `Test Files  10 passed (10)` / `Tests  157 passed (157)` |
-| `npm test` (TZ=UTC) | `Test Files  10 passed (10)` / `Tests  157 passed (157)` |
+| `npm test` (TZ=Asia/Kolkata) | `Test Files  10 passed (10)` / `Tests  158 passed (158)` |
+| `npm test` (TZ=UTC) | `Test Files  10 passed (10)` / `Tests  158 passed (158)` |
 | `npm run typecheck` | exit 0, no output |
 | `npm run lint` | exit 0, no output |
-| `npm run build` | `✓ built in 53ms` (`dist/assets/index-*.js 219.60 kB`), exit 0 |
-| `npm run test:e2e` | `✓ [chromium] › smoke.spec.ts` / `✓ [webkit] › smoke.spec.ts` / `2 passed (1.5s)` |
+| `npm run build` | `✓ built in 48ms`, exit 0 |
+| `npm run test:e2e` | `✓ [chromium] › smoke.spec.ts` / `✓ [webkit] › smoke.spec.ts` / `2 passed (996ms)` |
 | `npm run check:deps` | `check:deps ok (1 xlsx entry, all from cdn.sheetjs.com)` |
 
 ---
@@ -168,7 +168,7 @@ No requirement in SPEC.md was changed. The departures below are in how the scena
 | **UI-08 and UI-18 hold their validation failures in `validation` assertions**, not in `blocked` runs. | It is the same information. Phase 2's validation tests must read both forms. |
 | **Runs marked `allowMissing`** (UI-08-files, UI-18-sheet) name a file or sheet that does not exist in that form. | Validation scenarios need a real Setup that refers to a deleted sheet or a replaced file. The e2e test makes the change on a temporary copy of the folder. |
 | **`Protected.xlsx` is not byte-identical between runs.** | Encryption uses a random salt. Owner decision of 2026-10-10: the file is re-encrypted only when its decrypted content changes, and the determinism check compares decrypted content. |
-| **RS-07, EX-09 and UI-13 give the same results as runs that have only a summary expectation** (DU-12 and DU-09-aggregated). | Those runs have no expected grid. RS-08 and EX-07 therefore compare such a run's rendered grid and exported sheet with those of the run it names, and its summary with that run's expected summary. See open question Q5. |
+| **Some runs that produce a results grid have only a summary expectation**, so no expected grid exists for them: DU-09 and DU-09-aggregated, DU-10, DU-12, UI-05, UI-07, UI-09, UI-12-reference-aggregated, UI-17-edited, UI-19 and `UI-25 Société`, plus RS-07 and EX-09 (`sameResultsAs` DU-12) and UI-13 (`sameResultsAs` DU-09-aggregated). | These scenarios are about the setup screen, the pop-up or Duplicate Review, and a summary was enough for them. RS-08 does not check their grids; EX-07 checks their exported sheet against the screen only. See open question Q5. |
 
 ---
 
@@ -283,7 +283,7 @@ These settle points that SPEC.md leaves open, or choose between readings of it. 
 | R26 | On the Annotated Comparison, the row used for a key carries the grid's Duplicate Note, even when the note is about the other side (`expected/EX-08.json` on run DU-06: row 6 `T8603` shows `Reference: first of 2 rows used`) (Task 14). | EX-08's DU-06 assertion changes. |
 | R27 | Duplicates sheet: `Key` is the row's own displayed key; `Differing Columns` lists the differing headers in layout order, joined with `, `, and is blank when nothing differs; every layout column is shown in full; the other side's single row of a duplicate key is included; every row of an excluded key has `Handling Applied` `Excluded`; rows are ordered by key, then Comparison before Reference (EX-09, KY-13, ledger). | EX-09's sheet changes. |
 | R28 | EX-06 does not assert amber on the Annotated Comparison's `Only in Comparison` cells: §9.4 asks only for light red FALSE cells there (ledger). | EX-06 gains an assertion. |
-| R29 | RS-08 and EX-07 cover every scenario with a `full` or `sameResultsAs` run, and check enforces the list (ledger, Task 14). | The lists and the check are narrowed. |
+| R29 | RS-08 covers every run whose expected grid is known (a `full` expectation, directly or at the end of a `sameResultsAs` chain). EX-07 covers every run that produces a results grid, comparing the exported sheet with the screen, and also with the expected grid where one is known. `check.ts` enforces both lists (ledger, Task 14 fix round). | The lists and the check change. |
 
 ### 4.11 Ledger rulings about the process
 
@@ -305,7 +305,7 @@ These points are unruled. The test data avoids depending on them, so no expected
 | Q2 | **Pop-up total when a key repeats on both sides.** Is it counted once or once per side? | DU-12 and RS-07 click Proceed without checking the text; DU-10's data avoids it. |
 | Q3 | **Exceptions for an aggregated Reference side.** §9.3 says an exception row lists the Group's source rows. No scenario has an aggregated Reference side with an `Only in Reference` key. | Coverage gap; add a scenario if wanted. |
 | Q4 | **`\|` escaping (KY-07).** Padding makes every non-blank part of a Key Pair the same length, so a missing escape can collide only through blank parts. KY-07 includes such a collision row; Phase 1 should also unit-test the escape directly. | KY-07. |
-| Q5 | **`sameResultsAs` to a summary-only run.** RS-07 and EX-09 name DU-12, and UI-13 names DU-09-aggregated, which have only a summary expectation. RS-08 and EX-07 compare such a run with the run it names rather than with an expected grid. Should DU-12 and DU-09-aggregated get `full` expectations? | RS-07, RS-08, EX-07, EX-09, UI-13. |
+| Q5 | **Summary-only runs.** These runs produce a results grid but their expected file holds only a summary: DU-09, DU-09-aggregated, DU-10, DU-12, UI-05, UI-07, UI-09, UI-12-reference-aggregated, UI-17-edited, UI-19 and `UI-25 Société`; RS-07 and EX-09 give the same results as DU-12, and UI-13 as DU-09-aggregated. RS-08 does not check their grids, and EX-07 checks their exported sheet against the screen only. Does the owner want `full` expectations for some or all of them, or accept summary-only? | The listed scenarios, RS-08, EX-07. |
 | Q6 | **§6.7 example.** `Same in every row: Counterparty, Currency, Book` leaves out the Trade ID key column, which is the same on every row, but lists Book, also a key column, last. It fits no single reading. R11 is the reading used. | DU-12, RS-07. |
 | Q7 | **Not asserted, open in the spec:** the Duplicate Note, `_Reference` and `_Match` cells of `Duplicate (not used)` and `Duplicate (excluded)` rows on the Annotated Comparison; `Handling Applied` on the non-repeating side's row of a First/Last occurrence key; the number format of aggregated results in the export; how a date-time cell is exported; the Source Row format for several rows; the Summary sheet layout; the hidden-rows note when nothing is hidden; filter combinations; how a row count of 0 is shown; the order of lists on the results screen. | RS and EX scenarios. |
 | Q8 | **UI-04 preview.** Does "the first 5 rows" count the header record? Record 6 is not asserted. | UI-04. |
@@ -322,6 +322,7 @@ These points are unruled. The test data avoids depending on them, so no expected
 - Strip exactly one BOM when decoding a CSV. `TextDecoder` already strips one by default, so stripping another by hand removes two. (`check.ts` uses `ignoreBOM: true` and strips one itself.) IN-06's `headers` assertion pins the raw header row.
 - Compare `.xlsx` runs with `.xls` and `.csv` runs by display text, not value type (C18).
 - Phase 1 scenario tests read `full` expectations; `sameResultsAs` runs point at another run's expectation, possibly through a chain (UI-04 → Main-csv → Main).
+- Tooling gaps deferred from Task 1, which matter as soon as engine code is written: the engine lint rules do not catch `globalThis.Intl` or `globalThis.window`, so tighten `no-restricted-properties` before writing engine code. `npm run check:deps` passes when the lockfile has no `xlsx` entry at all, and it does not detect an npm alias of `xlsx` (it should match the package name of each entry).
 
 **Phase 2 (validation, duplicates, aggregation, comparison)**
 
@@ -334,6 +335,7 @@ These points are unruled. The test data avoids depending on them, so no expected
 - Setups in `test-data/setups/` are never listed by the app (C16). E2E tests must load them through the "setup file picked from disk" path. Only `Main.pramaan.json` and the UI-15 and UI-25 Setups are listed.
 - Behaviour assertions prescribe test mechanics (OPFS handles, wrapping a handle to deny write access, init scripts, temporary copies of the folder). Phase 3 implements them.
 - `allowMissing` runs never assert that the named file or sheet is actually missing; the e2e test makes the deletion or replacement on a temporary copy.
+- DU-12's Duplicate Review never shows a Key Pair column as a column (its key column is the same on every row), so layout step 1 of §6.7 is covered only through the order of the Same line. Add a Phase 3 unit test for it.
 
 **Test data upkeep**
 

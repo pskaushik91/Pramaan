@@ -714,6 +714,8 @@ describe('checkTestData cross-file checks', () => {
       const p = headersOf('Bom.csv', 'Bom', ['Trade ID', 'Book'], { 'Bom.csv': csv });
       expect(p).toHaveLength(1);
       expect(p[0]).toContain('Bom.csv');
+      // The leftover BOM is visible in the message as an escape.
+      expect(p[0]).toContain('"\\uFEFFTrade ID"');
     });
 
     it('reports a missing file or sheet', () => {
@@ -796,21 +798,35 @@ describe('checkTestData cross-file checks', () => {
     });
   });
 
-  describe('RS-08 and EX-07 reference every scenario with a results grid', () => {
-    // KY-01 (full), UI-02 (sameResultsAs) count; UI-01 (summary only) and IN-19 (blocked) do not; RS-08 and EX-07 never.
-    const ui02: [Scenario, Json] = [extra('UI-02', 'ui'), sameAs('UI-02', 'ui')];
-    const ui01: [Scenario, Json] = [
-      extra('UI-01', 'ui'),
-      { id: 'UI-01', kind: 'ui', runs: [{ run: 'UI-01', scope: 'summary', summary: baseExpected().runs[0].summary }] },
+  describe('RS-08 and EX-07 references', () => {
+    // RS-08: runs whose expectation is `full`, or a sameResultsAs chain ending at one (KY-01, UI-02 -> KY-01,
+    // UI-04 -> UI-02 -> KY-01). EX-07: also summary runs and any sameResultsAs run (UI-01 summary, UI-03 -> UI-01).
+    // IN-19 (blocked) is in neither; RS-08 and EX-07 never list themselves or each other.
+    const summaryOnly = (id: string): [Scenario, Json] => [
+      extra(id, 'ui'),
+      {
+        id,
+        kind: 'ui',
+        runs: [{ run: id, scope: 'summary', summary: baseExpected().runs[0].summary }],
+        assertions: [{ type: 'message', text: 'x' }],
+      },
+    ];
+    const sameAsRun = (id: string, target: string): [Scenario, Json] => [
+      extra(id, 'ui'),
+      { ...sameAs(id, 'ui'), runs: [{ run: id, scope: 'sameResultsAs', sameResultsAs: target }] },
     ];
     const in19: [Scenario, Json] = [
       extra('IN-19', 'engine'),
       { id: 'IN-19', kind: 'engine', runs: [{ run: 'IN-19', scope: 'blocked', validation: [] }] },
     ];
+    const RS = ['KY-01', 'UI-02', 'UI-04'];
+    const EX = ['KY-01', 'UI-01', 'UI-02', 'UI-03', 'UI-04'];
     const run = (rs08: string[] | undefined, ex07: string[] | undefined) => {
       const others: Array<[Scenario, Json]> = [
-        ui02,
-        ui01,
+        sameAsRun('UI-02', 'KY-01'),
+        sameAsRun('UI-04', 'UI-02'),
+        summaryOnly('UI-01'),
+        sameAsRun('UI-03', 'UI-01'),
         in19,
         [extra('RS-08', 'results-screen'), sameAs('RS-08', 'results-screen', rs08 ? { references: rs08 } : {})],
         [extra('EX-07', 'export'), sameAs('EX-07', 'export', ex07 ? { references: ex07 } : {})],
@@ -823,28 +839,40 @@ describe('checkTestData cross-file checks', () => {
         }),
       );
     };
+    const without = (list: string[], id: string) => list.filter((x) => x !== id);
 
-    it('accepts exactly the IDs with a full or sameResultsAs run', () => {
-      expect(run(['KY-01', 'UI-02'], ['UI-02', 'KY-01'])).toEqual([]);
+    it('accepts the lists the rules give', () => {
+      expect(run(RS, [...EX].reverse())).toEqual([]);
     });
 
-    it('reports a missing ID, naming the scenario and the ID', () => {
-      const p = run(['KY-01'], ['KY-01', 'UI-02']);
+    it('RS-08 follows a sameResultsAs chain to its end and requires it to end at a full run', () => {
+      const p = run(without(RS, 'UI-04'), EX);
       expect(p).toHaveLength(1);
-      expect(p[0]).toMatch(/^RS-08: .*references.*UI-02/);
-      const q = run(['KY-01', 'UI-02'], ['UI-02']);
+      expect(p[0]).toMatch(/^RS-08: .*references.*UI-04/);
+      // UI-03's chain ends at the summary-only UI-01: not allowed in RS-08, nor UI-01 itself.
+      const q = run([...RS, 'UI-03'], EX);
       expect(q).toHaveLength(1);
-      expect(q[0]).toMatch(/^EX-07: .*references.*KY-01/);
+      expect(q[0]).toMatch(/^RS-08: .*must not list.*UI-03/);
+      expect(run([...RS, 'UI-01'], EX)).toHaveLength(1);
     });
 
-    it('reports an ID without a results grid, and RS-08 or EX-07 referencing the other', () => {
-      expect(run(['KY-01', 'UI-02', 'UI-01'], ['KY-01', 'UI-02'])).toHaveLength(1);
-      expect(run(['KY-01', 'UI-02', 'IN-19'], ['KY-01', 'UI-02'])).toHaveLength(1);
-      expect(run(['KY-01', 'UI-02', 'EX-07'], ['KY-01', 'UI-02', 'RS-08'])).toHaveLength(2);
+    it('EX-07 requires the summary runs and every sameResultsAs run', () => {
+      for (const id of ['UI-01', 'UI-03', 'KY-01']) {
+        const p = run(RS, without(EX, id));
+        expect(p, id).toHaveLength(1);
+        expect(p[0]).toMatch(new RegExp(`^EX-07: .*references.*${id}`));
+      }
+    });
+
+    it('reports a blocked-only scenario, and RS-08 or EX-07 referencing the other', () => {
+      expect(run([...RS, 'IN-19'], EX)).toHaveLength(1);
+      expect(run(RS, [...EX, 'IN-19'])).toHaveLength(1);
+      expect(run([...RS, 'EX-07'], [...EX, 'RS-08'])).toHaveLength(2);
     });
 
     it('reports a missing references list', () => {
-      expect(run(undefined, ['KY-01', 'UI-02'])).toHaveLength(1);
+      expect(run(undefined, EX)).toHaveLength(1);
+      expect(run(RS, undefined)).toHaveLength(1);
     });
   });
 });

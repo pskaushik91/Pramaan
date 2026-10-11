@@ -96,6 +96,10 @@ function decodeCsv(buf: Buffer): string {
 
 type SheetLoad = { sheet: LoadedSheet } | { problem: string };
 
+/** JSON text of a string list with every non-ASCII character escaped, so a stray BOM or NBSP is visible. */
+const showStrings = (list: string[]): string =>
+  JSON.stringify(list).replace(/[^\x20-\x7e]/g, (c) => `\\u${c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')}`);
+
 interface LoadedBook {
   names: string[];
   book: XLSX.WorkBook;
@@ -426,7 +430,7 @@ class TestDataChecker {
     }
     const got = loaded.sheet.rawHeaders;
     if (got.length !== headers.length || !got.every((h, i) => h === headers[i])) {
-      this.problem(id, `${what} lists ${JSON.stringify(headers)} but row 1 of the generated file holds ${JSON.stringify(got)}`);
+      this.problem(id, `${what} lists ${showStrings(headers)} but row 1 of the generated file holds ${showStrings(got)}`);
     }
   }
 
@@ -436,8 +440,10 @@ class TestDataChecker {
    * Lists that must name every scenario of a kind, so they cannot go stale as scenarios are added:
    * - IN-01 must hold a workbookSheets assertion for Comparison.xlsx (its content is checked like any other).
    * - IN-22's `references` = every `engine` scenario ID except IN-22.
-   * - RS-08's and EX-07's `references` = every scenario ID, other than RS-08 and EX-07, whose expected file has a run
-   *   with scope `full` or `sameResultsAs` (every scenario that yields a results grid).
+   * - RS-08's `references` = every scenario ID, other than RS-08 and EX-07, with a run whose expected grid is known:
+   *   its expectation is `full`, or a `sameResultsAs` chain (followed to its end) that ends at a `full` expectation.
+   * - EX-07's `references` = every scenario ID, other than RS-08 and EX-07, with a run that produces a results grid:
+   *   its expectation is `full`, `sameResultsAs` (any target) or `summary`.
    * Each rule applies only when its scenario is a §13 ID in the registry.
    */
   private checkCrossFile(byId: Map<string, Scenario[]>, specSet: Set<string>): void {
@@ -466,15 +472,31 @@ class TestDataChecker {
       sameSet('IN-22', in22.references, engine);
     }
 
+    // Run name -> its expectation, over every expected file (run names are unique across the registry).
+    const byRun = new Map<string, RunExpectation>();
+    for (const exp of this.expectedById.values()) for (const r of exp.runs) byRun.set(r.run, r);
+    /** The scope at the end of a run's sameResultsAs chain (undefined if the chain breaks or loops). */
+    const finalScope = (r: RunExpectation): RunExpectation['scope'] | undefined => {
+      const seen = new Set<string>();
+      let cur: RunExpectation | undefined = r;
+      while (cur && cur.scope === 'sameResultsAs') {
+        if (seen.has(cur.run)) return undefined;
+        seen.add(cur.run);
+        cur = byRun.get(cur.sameResultsAs);
+      }
+      return cur?.scope;
+    };
+    const withExpectedGrid = new Set<string>();
     const withGrid = new Set<string>();
     for (const [sid, exp] of this.expectedById) {
       if (sid === 'RS-08' || sid === 'EX-07') continue;
-      if (exp.runs.some((r) => r.scope === 'full' || r.scope === 'sameResultsAs')) withGrid.add(sid);
+      if (exp.runs.some((r) => finalScope(r) === 'full')) withExpectedGrid.add(sid);
+      if (exp.runs.some((r) => r.scope === 'full' || r.scope === 'sameResultsAs' || r.scope === 'summary')) withGrid.add(sid);
     }
-    for (const owner of ['RS-08', 'EX-07']) {
-      const exp = this.expectedById.get(owner);
-      if (has(owner) && exp) sameSet(owner, exp.references, withGrid);
-    }
+    const rs08 = this.expectedById.get('RS-08');
+    if (has('RS-08') && rs08) sameSet('RS-08', rs08.references, withExpectedGrid);
+    const ex07 = this.expectedById.get('EX-07');
+    if (has('EX-07') && ex07) sameSet('EX-07', ex07.references, withGrid);
   }
 
   // ------------------------------------------------------------------ check 4

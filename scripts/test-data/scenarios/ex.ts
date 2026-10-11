@@ -181,11 +181,13 @@ export const exScenarios: Scenario[] = [
     uses: ['Comparison.xlsx', 'Reference.xlsx'],
     outcome:
       'For every scenario run that produces a results grid, the exported Results sheet has the same rows, in the same ' +
-      'order, the same columns and the same values as the on-screen grid, and both equal the `grid` of the expected file.',
+      'order, the same columns and the same values as that run\'s on-screen grid; where the run\'s expectation is `full`, ' +
+      'or its `sameResultsAs` chain ends at a `full` expectation, both also equal that expected `grid`.',
     notes:
-      `${MAIN_RUN('EX-07')} The referenced scenarios are those listed in \`expected/EX-07.json\`: the same list as RS-08 ` +
-      '(every scenario, other than RS-08 and EX-07, whose expected file has a `full` or `sameResultsAs` run), enforced by ' +
-      '`npm run check:test-data`.',
+      `${MAIN_RUN('EX-07')} The referenced scenarios are those listed in \`expected/EX-07.json\`: every scenario, other than ` +
+      'RS-08 and EX-07, with a run whose expectation is `full`, `sameResultsAs` (any target) or `summary`, enforced by ' +
+      '`npm run check:test-data`. Runs with only a summary expectation (or a chain ending at one) are checked against the ' +
+      'screen only.',
   },
   {
     id: 'EX-08',

@@ -97,6 +97,8 @@ const in04Reference = sheet('IN-04', [
 // decoding fails and the Windows-1252 fallback applies. All accented letters are precomposed (NFC).
 // `’` (U+2019) is byte 0x92, in the 0x80-0x9F block where Windows-1252 and ISO-8859-1 differ (ISO-8859-1
 // would decode it as the control character U+0092), so only a true Windows-1252 decode matches the Reference.
+// WHATWG `TextDecoder('iso-8859-1')` is itself Windows-1252, so the byte catches byte-wise Latin-1 decoders
+// (Node `Buffer` 'latin1', `String.fromCharCode` per byte, SheetJS codepage paths), not that label.
 const windows1252Rows: string[][] = [
   ['Trade ID', 'Counterparty', 'City', 'Notional'],
   ['T3001', 'Société Générale', 'Paris', '500000'],
@@ -398,7 +400,9 @@ export const inScenarios: Scenario[] = [
     notes:
       'Every accented letter is precomposed (NFC) in both files; `é` is byte 0xE9 and `ü` 0xFC in the CSV. The right single quotation ' +
       'mark in `Banque d\u2019Escompte` (U+2019) is byte 0x92, which Windows-1252 and ISO-8859-1 decode differently (ISO-8859-1 gives ' +
-      'the control character U+0092), so the T3003 Counterparty Match is TRUE only under a true Windows-1252 decode.',
+      'the control character U+0092), so the T3003 Counterparty Match is TRUE only under a true Windows-1252 decode. ' +
+      'WHATWG `TextDecoder(\'iso-8859-1\')` already decodes as Windows-1252, so the byte catches byte-wise Latin-1 ' +
+      'decoders (Node `Buffer` \'latin1\', `String.fromCharCode` per byte, SheetJS codepage paths), not that label.',
   },
   {
     id: 'IN-06',
