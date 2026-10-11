@@ -8,7 +8,7 @@ Pramaan is a static, browser-only web app that compares a **Reference** sheet wi
 
 **`SPEC.md` is the authoritative requirements document.** Read the relevant sections before changing behaviour. This file records only how to work here and the decisions the spec leaves open.
 
-Status: Phase 0 complete and signed off by the product owner (2026-10-11), including the scenarios and expected results; `test-data/` holds the files, Setups and hand-written expected results for all 149 §13 scenarios. Phase 1 (engine: reading and preparing data, plus the folder layer interface) is complete and signed off by the owner (2026-10-11; `docs/phase-1-report.md`). Phase 2 (engine: validation, duplicate handling, aggregation, comparison and the results model) is complete and signed off by the owner (2026-10-11; `docs/phase-2-report.md`). Phase 3 (setup screen, both folder modes, live key check, duplicate pop-up, Duplicate Review, placeholder results view) is complete and awaiting the owner's review (`docs/phase-3-report.md`). Phase 4 starts only after that review. Keep this file up to date (especially **Commands**) as phases land.
+Status: Phase 0 complete and signed off by the product owner (2026-10-11), including the scenarios and expected results; `test-data/` holds the files, Setups and hand-written expected results for all 149 §13 scenarios. Phase 1 (engine: reading and preparing data, plus the folder layer interface) is complete and signed off by the owner (2026-10-11; `docs/phase-1-report.md`). Phase 2 (engine: validation, duplicate handling, aggregation, comparison and the results model) is complete and signed off by the owner (2026-10-11; `docs/phase-2-report.md`). Phase 3 (setup screen, both folder modes, live key check, duplicate pop-up, Duplicate Review, placeholder results view) is complete and signed off by the owner (2026-10-11; `docs/phase-3-report.md`). Phase 4 is next. Keep this file up to date (especially **Commands**) as phases land.
 
 ## How work proceeds (SPEC §12)
 
@@ -64,7 +64,7 @@ Keep two forms of every value side by side:
 
 ## Owner rulings on points the spec leaves open
 
-Phase 0 conventions C1–C19 are in `test-data/README.md`, and rulings R1–R29 in `docs/phase-0-report.md`. Phase 1's decisions P1–P19 are in `docs/phase-1-report.md` §4. Phase 2's decisions (N1–N8, M1–M2, V1–V8, G1–G9) are in `docs/phase-2-report.md` §4; the owner signed them off as written. Phase 3's decisions D1–D27 are in `docs/phase-3-report.md` §4. The owner ruled on the following on 2026-10-11:
+Phase 0 conventions C1–C19 are in `test-data/README.md`, and rulings R1–R29 in `docs/phase-0-report.md`. Phase 1's decisions P1–P19 are in `docs/phase-1-report.md` §4. Phase 2's decisions (N1–N8, M1–M2, V1–V8, G1–G9) are in `docs/phase-2-report.md` §4; the owner signed them off as written. Phase 3's decisions D1–D27 are in `docs/phase-3-report.md` §4; the owner signed them off as written, and ruled that UI-07's Setup file, not its step text, is authoritative. The owner ruled on the following on 2026-10-11:
 
 - Trimming in text cleaning (§6.1, §8.1) and in the header matching rule removes line breaks (CR, LF, U+2028, U+2029) at both ends, as well as spaces. Line breaks inside a value are kept.
 - `N/A`, `NULL` and `nil` in a key column are ordinary text, not blank key parts.

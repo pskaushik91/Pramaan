@@ -4,7 +4,7 @@
 |---|---|
 | Date | 2026-10-11 |
 | Branch | `phase-3` (from `main` at `274dddd`) |
-| Status | **Complete, awaiting the product owner's review.** Every Phase 3 acceptance item is met (section 7). |
+| Status | **Complete. Signed off by the product owner on 2026-10-11.** Every Phase 3 acceptance item is met (section 7), and the decisions in section 4 stand as written. |
 
 This report is for the product owner. It covers what Phase 3 built, how it was tested, where it departs from the spec, and the spec-open points Phase 3 decided under the owner's delegation (section 4). **No expected result in `test-data/expected/` was changed.** One expected file's behaviour text does not reach its own Setup (UI-07, section 5); the Setup file was treated as authoritative.
 
@@ -121,7 +121,7 @@ No requirement was changed.
 
 ## 4. Decisions on points the spec leaves open
 
-These were decided under the owner's delegation. None changes an expected result.
+These were decided under the owner's delegation. None changes an expected result. **Owner sign-off, 2026-10-11:** every decision stands as written.
 
 ### 4.1 Wording
 
@@ -176,7 +176,7 @@ These were decided under the owner's delegation. None changes an expected result
 
 | # | Question | Where it matters |
 |---|---|---|
-| Q1 | **UI-07's steps don't reach its own Setup.** The behaviour text removes Notional, adds Currency, moves Rate to row 1, "giving Rate, Counterparty, Trade Date, Currency". From `Main.pramaan.json`'s order (Notional, Trade Date, Counterparty, Rate), those steps give Rate, **Trade Date, Counterparty**, Currency. `setups/UI-07.pramaan.json` and the summary use Rate, Counterparty, Trade Date, Currency. The tests make one extra move (Counterparty up) and check against the Setup file. The expected file was not changed. Should its text be corrected? | `expected/UI-07.json` text only; no result changes. |
+| Q1 | **UI-07's steps don't reach its own Setup.** The behaviour text removes Notional, adds Currency, moves Rate to row 1, "giving Rate, Counterparty, Trade Date, Currency". From `Main.pramaan.json`'s order (Notional, Trade Date, Counterparty, Rate), those steps give Rate, **Trade Date, Counterparty**, Currency. `setups/UI-07.pramaan.json` and the summary use Rate, Counterparty, Trade Date, Currency. The tests make one extra move (Counterparty up) and check against the Setup file. The expected file was not changed. **Owner ruling (2026-10-11): the Setup file is authoritative;** the tests keep the extra move and the expected file is left as it is. | `expected/UI-07.json` text only; no result changes. |
 | Q2 | **Bundle size.** The production bundle is about 1 MB (325 kB gzipped), mostly SheetJS. Vite warns above 500 kB. Code-splitting the reader is possible but not needed for a local tool. Accept, or split in Phase 5? | Build warning only. |
 | Q3 | **`npm audit`** still reports the 2 moderate `uuid` issues through ExcelJS that Phase 0 noted. Phase 3 added no audit findings. To review before Phase 5's export. | Tooling. |
 
@@ -206,4 +206,4 @@ Phase 0's Q1 (singular wording) and Q8 (preview rows) are now decided as D1 and 
 - [x] **Every earlier test still passes.** 951 of 951 under both time zones, including all 852 earlier tests; typecheck, lint, build, `check:deps` and `check:test-data` pass.
 - [x] End-to-end tests covering the setup flow against the test-data folder, in Chromium (live folder mode) and WebKit (read-only folder mode) (section 2.2).
 - [x] Unit tests for UI state logic: auto-fill, Swap, and saving and loading setups (section 2.1).
-- [ ] **The product owner has reviewed this report.** Phase 4 starts only after that.
+- [x] **The product owner has reviewed and signed off Phase 3** (2026-10-11).
