@@ -8,7 +8,7 @@ Pramaan is a static, browser-only web app that compares a **Reference** sheet wi
 
 **`SPEC.md` is the authoritative requirements document.** Read the relevant sections before changing behaviour. This file records only how to work here and the decisions the spec leaves open.
 
-Status: Phase 0 complete (2026-10-11), pending the product owner's review of `docs/phase-0-report.md`. The skeleton and tooling exist, and `test-data/` holds the files, Setups and hand-written expected results for all 149 §13 scenarios. No app logic yet. **Phase 1 does not start until the owner approves the Phase 0 scenarios and expected results.** Keep this file up to date (especially **Commands**) as phases land.
+Status: Phase 0 complete and signed off by the product owner (2026-10-11), including the scenarios and expected results. The skeleton and tooling exist, and `test-data/` holds the files, Setups and hand-written expected results for all 149 §13 scenarios. No app logic yet. Phase 1 is next. Keep this file up to date (especially **Commands**) as phases land.
 
 ## How work proceeds (SPEC §12)
 
@@ -80,7 +80,7 @@ The product owner left library choice to us. Prefer popular, well-supported libr
   - **Chromium** runs live folder mode. An init script replaces `showDirectoryPicker` with a function that returns a preloaded Origin Private File System folder. Denied write access is simulated by wrapping that folder handle.
   - **WebKit** runs read-only folder mode, using `setInputFiles` on the `webkitdirectory` input.
 
-The UI should be modern, slick and clean. Use a restrained Mantine theme, generous spacing, one accent colour and a clear visual hierarchy on the long single-page setup screen. The spec's highlight colours are the only fixed colours.
+The UI should be modern, slick, clean and intuitive. Use a restrained Mantine theme, generous spacing, one accent colour and a clear visual hierarchy on the long single-page setup screen. The spec's highlight colours are the only fixed colours.
 
 ## Commands
 
