@@ -128,9 +128,9 @@ export class TestFolder {
     });
   }
 
-  /** A file's current bytes in the folder. */
+  /** A file's current bytes in the folder (read-only folder mode: the temporary copy on disk the browser was given). */
   async read(name: string): Promise<Buffer> {
-    if (this.mode !== 'live') return this.files.get(name)!;
+    if (this.mode !== 'live') return this.dir ? readFileSync(path.join(this.dir, name)) : this.files.get(name)!;
     const base64 = await this.page.evaluate(async (fileName) => {
       const root = await navigator.storage.getDirectory();
       const dir = await root.getDirectoryHandle('test-data');

@@ -130,7 +130,8 @@ export async function saveSetupAs(page: Page, name: string, expectWhere: 'folder
 /** A table of the results screen as rendered: its column headers and, per row, each cell's text and background. */
 export interface ScreenTable {
   headers: string[];
-  rows: { texts: string[]; backgrounds: string[] }[];
+  /** `index` is the row's position in the table (AG Grid's `row-index`). */
+  rows: { index: number; texts: string[]; backgrounds: string[] }[];
 }
 
 /**
@@ -150,9 +151,10 @@ export async function readTable(page: Page, testId: string): Promise<ScreenTable
     }
     const rows = [...byRow.entries()]
       .sort(([a], [b]) => a - b)
-      .map(([, cells]) => {
+      .map(([index, cells]) => {
         const ordered = cells.sort((a, b) => colIndex(a) - colIndex(b));
         return {
+          index,
           texts: ordered.map((cell) => cell.textContent ?? ''),
           backgrounds: ordered.map((cell) => getComputedStyle(cell).backgroundColor),
         };
@@ -211,4 +213,43 @@ export async function runSetupToResults(page: Page, setupFile: string): Promise<
   if (await proceed.isVisible()) await proceed.click();
   await expect(results).toBeVisible();
   return lastRun(page);
+}
+
+/** Above this many rows a table scrolls in a fixed frame and AG Grid renders only the rows in view (Phase 4 E11). */
+const GROWS_TO_FIT = 100;
+
+/**
+ * The whole results grid as shown, however long: a table that scrolls in its frame is read in steps, scrolling its
+ * viewport from top to bottom and merging the rows rendered at each step.
+ */
+export async function readWholeResultsGrid(page: Page): Promise<ScreenTable> {
+  const count = page.getByTestId('grid-count');
+  await expect(count).toHaveText(/^Showing [\d,]+ of [\d,]+ rows?$/);
+  const shown = Number((await count.textContent())!.match(/^Showing ([\d,]+)/)![1]!.replace(/,/g, ''));
+  if (shown <= GROWS_TO_FIT) return readTableWithRows(page, 'results-grid', shown);
+  const viewport = page.getByTestId('results-grid').locator('.ag-grid-viewport').first();
+  await viewport.evaluate((el) => {
+    el.scrollTop = 0;
+  });
+  const rows = new Map<number, ScreenTable['rows'][number]>();
+  let headers: string[] = [];
+  for (let step = 0; step < 10_000; step++) {
+    await page.waitForTimeout(80);
+    const part = await readTable(page, 'results-grid');
+    headers = part.headers;
+    for (const row of part.rows) if (row.texts.length === headers.length) rows.set(row.index, row);
+    if (rows.size >= shown) break;
+    const moved = await viewport.evaluate((el) => {
+      const before = el.scrollTop;
+      el.scrollTop = before + Math.max(1, Math.floor(el.clientHeight * 0.75));
+      return el.scrollTop !== before;
+    });
+    if (!moved && step > 0) {
+      await page.waitForTimeout(200);
+      for (const row of (await readTable(page, 'results-grid')).rows) rows.set(row.index, row);
+      break;
+    }
+  }
+  expect(rows.size, 'rows read from the results grid').toBe(shown);
+  return { headers, rows: [...rows.values()].sort((a, b) => a.index - b.index) };
 }
