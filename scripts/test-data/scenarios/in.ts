@@ -95,17 +95,19 @@ const in04Reference = sheet('IN-04', [
 
 // IN-05: Windows-1252. `é` is byte 0xE9 and `ü` byte 0xFC, which are invalid UTF-8 here, so strict UTF-8
 // decoding fails and the Windows-1252 fallback applies. All accented letters are precomposed (NFC).
+// `’` (U+2019) is byte 0x92, in the 0x80-0x9F block where Windows-1252 and ISO-8859-1 differ (ISO-8859-1
+// would decode it as the control character U+0092), so only a true Windows-1252 decode matches the Reference.
 const windows1252Rows: string[][] = [
   ['Trade ID', 'Counterparty', 'City', 'Notional'],
   ['T3001', 'Société Générale', 'Paris', '500000'],
   ['T3002', 'Crédit Agricole', 'Paris', '250000'],
-  ['T3003', 'UBS', 'Zürich', '1000000'],
+  ['T3003', 'Banque d\u2019Escompte', 'Zürich', '1000000'],
 ];
 const in05Reference = sheet('IN-05', [
   ['Trade ID', 'Counterparty', 'City', 'Notional'],
   ['T3001', 'Société Générale', 'Paris', n(500000)],
   ['T3002', 'Crédit Agricole', 'Paris', n(250000)],
-  ['T3003', 'UBS', 'Zürich', n(1000000)],
+  ['T3003', 'Banque d\u2019Escompte', 'Zürich', n(1000000)],
 ]);
 
 // IN-06: UTF-8 with a BOM (the writer prepends EF BB BF). `Trade ID` is the first header and the Key Pair.
@@ -391,9 +393,12 @@ export const inScenarios: Scenario[] = [
       { name: 'IN-05', setup: setup(csvSide('Windows-1252.csv'), { file: 'Reference.xlsx', sheet: 'IN-05' }, ['Trade ID'], ['Counterparty', 'City', 'Notional']) },
     ],
     outcome:
-      'Strict UTF-8 decoding fails and the Windows-1252 fallback decodes `Société Générale`, `Crédit Agricole` and `Zürich` correctly; ' +
-      'they equal the Reference text, so all 3 keys are `Found` with every Match TRUE. No data issues.',
-    notes: 'Every accented letter is precomposed (NFC) in both files; `é` is byte 0xE9 and `ü` 0xFC in the CSV.',
+      'Strict UTF-8 decoding fails and the Windows-1252 fallback decodes `Société Générale`, `Crédit Agricole`, `Banque d\u2019Escompte` ' +
+      'and `Zürich` correctly; they equal the Reference text, so all 3 keys are `Found` with every Match TRUE. No data issues.',
+    notes:
+      'Every accented letter is precomposed (NFC) in both files; `é` is byte 0xE9 and `ü` 0xFC in the CSV. The right single quotation ' +
+      'mark in `Banque d\u2019Escompte` (U+2019) is byte 0x92, which Windows-1252 and ISO-8859-1 decode differently (ISO-8859-1 gives ' +
+      'the control character U+0092), so the T3003 Counterparty Match is TRUE only under a true Windows-1252 decode.',
   },
   {
     id: 'IN-06',
@@ -407,6 +412,10 @@ export const inScenarios: Scenario[] = [
     outcome:
       'The first header is `Trade ID` without the BOM, so the Key Pair `Trade ID` = `Trade ID` validates; all 3 keys `Found` with every ' +
       'Match TRUE (`Société Générale` decoded as UTF-8). No data issues.',
+    notes:
+      'Header matching trims, and JavaScript `trim()` also removes U+FEFF, so a BOM left in the first header would not show ' +
+      'in the results. `expected/IN-06.json` therefore also pins the raw header row with a `headers` assertion: after ' +
+      'exactly one BOM is stripped, the first header is exactly `Trade ID`.',
   },
   {
     id: 'IN-07',

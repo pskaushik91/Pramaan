@@ -136,7 +136,14 @@ interface Tweaks {
   rootFiles?: Record<string, Buffer>;
   /** Run the orphan-file check (off by default in these fixtures, which hold hand-written files). */
   orphans?: boolean;
+  /** Further SPEC section 13 IDs (besides KY-01) for the fixture's spec text. */
+  specIds?: string[];
+  /** Expected files of the extra scenarios, by scenario ID. */
+  extraExpected?: Record<string, Json>;
 }
+
+const specWith = (ids: string[]): string =>
+  [tinySpec.trimEnd(), ...ids.map((id) => `| ${id} | Scenario ${id} | Outcome. |`), ''].join('\n');
 
 const tempDirs: string[] = [];
 afterEach(() => {
@@ -163,19 +170,26 @@ function problemsFor(tweaks: Tweaks = {}): string[] {
   }
   const scenario = baseScenario();
   tweaks.scenario?.(scenario);
-  for (const run of scenario.runs) {
-    writeFileSync(join(root, 'setups', `${run.name}.pramaan.json`), JSON.stringify(run.setup, null, 2));
+  // The main scenario last, so its Setup wins when an extra scenario reuses its run name.
+  for (const s of [...(tweaks.extraScenarios ?? []), scenario]) {
+    for (const run of s.runs) {
+      writeFileSync(join(root, 'setups', `${run.name}.pramaan.json`), JSON.stringify(run.setup, null, 2));
+    }
   }
-  writeFileSync(join(root, 'SCENARIOS.md'), tweaks.skipHeading ? '# Scenarios\n' : '# Scenarios\n\n### KY-01 — Numeric key\n');
+  const headings = (tweaks.specIds ?? []).map((id) => `### ${id} — Scenario ${id}\n`).join('');
+  writeFileSync(join(root, 'SCENARIOS.md'), tweaks.skipHeading ? '# Scenarios\n' : `# Scenarios\n\n### KY-01 — Numeric key\n${headings}`);
   if (!tweaks.skipExpected) {
     const expected = baseExpected();
     tweaks.expected?.(expected);
     writeFileSync(join(root, 'expected', 'KY-01.json'), JSON.stringify(expected, null, 2));
   }
+  for (const [id, json] of Object.entries(tweaks.extraExpected ?? {})) {
+    writeFileSync(join(root, 'expected', `${id}.json`), JSON.stringify(json, null, 2));
+  }
   return checkTestData({
     root,
     scenarios: [scenario, ...(tweaks.extraScenarios ?? [])],
-    specText: tinySpec,
+    specText: tweaks.specIds ? specWith(tweaks.specIds) : tinySpec,
     checkOrphans: tweaks.orphans ?? false,
   });
 }
@@ -622,33 +636,224 @@ describe('checkTestData', () => {
   });
 });
 
+// ---------------------------------------------------------------- cross-file checks (Task 14)
+
+function bookBytes(sheets: Array<[string, unknown[][]]>): Buffer {
+  const wb = XLSX.utils.book_new();
+  for (const [name, aoa] of sheets) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa as never), name);
+  return XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }) as Buffer;
+}
+
+const BOM = Buffer.from([0xef, 0xbb, 0xbf]);
+
+describe('checkTestData cross-file checks', () => {
+  const assertions = (list: Json[]) => (e: Json) => (e.assertions = list);
+
+  describe('workbookSheets assertions', () => {
+    const sheetsOf = (file: string, sheets: string[], rootFiles: Record<string, Buffer> = {}) =>
+      problemsFor({ rootFiles, expected: assertions([{ type: 'workbookSheets', file, sheets }]) });
+
+    it('accepts the generated workbook sheet names, in order', () => {
+      expect(sheetsOf('Comparison.xlsx', ['KY-01'])).toEqual([]);
+      expect(sheetsOf('Two.xlsx', ['A', 'B'], { 'Two.xlsx': bookBytes([['A', [['x']]], ['B', [['y']]]]) })).toEqual([]);
+    });
+
+    it('reports a sheet list with an extra or a missing sheet', () => {
+      const extra = sheetsOf('Comparison.xlsx', ['KY-01', 'KY-02']);
+      expect(extra).toHaveLength(1);
+      expect(extra[0]).toMatch(/^KY-01: .*workbookSheets.*Comparison\.xlsx/);
+      expect(sheetsOf('Two.xlsx', ['A'], { 'Two.xlsx': bookBytes([['A', [['x']]], ['B', [['y']]]]) })).toHaveLength(1);
+    });
+
+    it('reports sheets listed in a different order', () => {
+      const p = sheetsOf('Two.xlsx', ['B', 'A'], { 'Two.xlsx': bookBytes([['A', [['x']]], ['B', [['y']]]]) });
+      expect(p).toHaveLength(1);
+      expect(p[0]).toContain('workbookSheets');
+    });
+
+    it('names a CSV sheet after the file (C2) and compares names after NFC', () => {
+      expect(sheetsOf('Société.csv', ['Société'], { 'Société.csv': Buffer.from('a,b\r\n1,2\r\n') })).toEqual([]);
+      const nfd = 'Société'.normalize('NFD');
+      expect(sheetsOf(`${nfd}.xlsx`, [nfd], { 'Société.xlsx': bookBytes([['Société', [['x']]]]) })).toEqual([]);
+    });
+
+    it('reports a file that does not exist', () => {
+      const p = sheetsOf('Missing.xlsx', ['A']);
+      expect(p).toHaveLength(1);
+      expect(p[0]).toContain('Missing.xlsx');
+    });
+  });
+
+  describe('headers assertions', () => {
+    const headersOf = (file: string, sheet: string, headers: string[], rootFiles: Record<string, Buffer> = {}) =>
+      problemsFor({ rootFiles, expected: assertions([{ type: 'headers', file, sheet, headers }]) });
+
+    it('accepts the exact row-1 header texts of a workbook sheet', () => {
+      expect(headersOf('Reference.xlsx', 'KY-01', ['Trade ID', 'Notional '])).toEqual([]);
+    });
+
+    it('compares code unit for code unit (no trim, no case folding)', () => {
+      expect(headersOf('Reference.xlsx', 'KY-01', ['Trade ID', 'Notional'])).toHaveLength(1);
+      const p = headersOf('Comparison.xlsx', 'KY-01', ['Trade ID', 'notional']);
+      expect(p).toHaveLength(1);
+      expect(p[0]).toMatch(/^KY-01: .*headers/);
+    });
+
+    it('reports a missing or an extra header', () => {
+      expect(headersOf('Comparison.xlsx', 'KY-01', ['Trade ID'])).toHaveLength(1);
+      expect(headersOf('Comparison.xlsx', 'KY-01', ['Trade ID', 'Notional', 'Book'])).toHaveLength(1);
+    });
+
+    it('accepts a CSV whose single BOM the decoder strips', () => {
+      const csv = Buffer.concat([BOM, Buffer.from('Trade ID,Book\r\nT1,FX\r\n')]);
+      expect(headersOf('Bom.csv', 'Bom', ['Trade ID', 'Book'], { 'Bom.csv': csv })).toEqual([]);
+    });
+
+    it('reports a BOM left in the first header (a doubled BOM)', () => {
+      const csv = Buffer.concat([BOM, BOM, Buffer.from('Trade ID,Book\r\nT1,FX\r\n')]);
+      const p = headersOf('Bom.csv', 'Bom', ['Trade ID', 'Book'], { 'Bom.csv': csv });
+      expect(p).toHaveLength(1);
+      expect(p[0]).toContain('Bom.csv');
+    });
+
+    it('reports a missing file or sheet', () => {
+      expect(headersOf('Missing.csv', 'Missing', ['a'])).toHaveLength(1);
+      expect(headersOf('Comparison.xlsx', 'Nope', ['a'])).toHaveLength(1);
+    });
+  });
+
+  // Further scenarios on the fixture's KY-01 sheets; each has one run named after it.
+  const extra = (id: string, kind: Scenario['kind']): Scenario => ({
+    id,
+    title: `Scenario ${id}`,
+    kind,
+    runs: [{ name: id, setup: baseSetup() }],
+    outcome: 'Outcome.',
+  });
+  const sameAs = (id: string, kind: string, extraFields: Json = {}): Json => ({
+    id,
+    kind,
+    runs: [{ run: id, scope: 'sameResultsAs', sameResultsAs: 'KY-01' }],
+    // a non-engine expected file needs an assertion or a reference
+    ...(kind === 'engine' ? {} : { assertions: [{ type: 'message', text: 'x' }] }),
+    ...extraFields,
+  });
+  const crossProblems = (p: string[]) => p.filter((x) => /references|workbookSheets/.test(x));
+
+  describe('IN-22 references every engine scenario', () => {
+    const run = (in22: Json, others: Array<[Scenario, Json]> = []) =>
+      crossProblems(
+        problemsFor({
+          specIds: ['IN-22', ...others.map(([s]) => s.id)],
+          extraScenarios: [extra('IN-22', 'engine'), ...others.map(([s]) => s)],
+          extraExpected: { 'IN-22': in22, ...Object.fromEntries(others.map(([s, e]) => [s.id, e])) },
+        }),
+      );
+    const ui01: [Scenario, Json] = [extra('UI-01', 'ui'), sameAs('UI-01', 'ui')];
+    const in19: [Scenario, Json] = [
+      extra('IN-19', 'engine'),
+      { id: 'IN-19', kind: 'engine', runs: [{ run: 'IN-19', scope: 'blocked', validation: [] }] },
+    ];
+
+    it('accepts exactly the engine scenario IDs other than IN-22', () => {
+      expect(run(sameAs('IN-22', 'engine', { references: ['KY-01', 'IN-19'] }), [ui01, in19])).toEqual([]);
+    });
+
+    it('reports a missing engine scenario, naming it', () => {
+      const p = run(sameAs('IN-22', 'engine', { references: ['KY-01'] }), [ui01, in19]);
+      expect(p).toHaveLength(1);
+      expect(p[0]).toMatch(/^IN-22: .*references.*IN-19/);
+    });
+
+    it('reports an extra ID (a non-engine scenario, or IN-22 itself)', () => {
+      expect(run(sameAs('IN-22', 'engine', { references: ['KY-01', 'IN-19', 'UI-01'] }), [ui01, in19])).toHaveLength(1);
+      expect(run(sameAs('IN-22', 'engine', { references: ['KY-01', 'IN-19', 'IN-22'] }), [ui01, in19])).toHaveLength(1);
+    });
+
+    it('reports an IN-22 without references', () => {
+      expect(run(sameAs('IN-22', 'engine'), [ui01, in19])).toHaveLength(1);
+    });
+  });
+
+  describe('IN-01 lists the sheets of Comparison.xlsx', () => {
+    const run = (in01: Json) =>
+      crossProblems(problemsFor({ specIds: ['IN-01'], extraScenarios: [extra('IN-01', 'ui')], extraExpected: { 'IN-01': in01 } }));
+
+    it('accepts a matching workbookSheets assertion for Comparison.xlsx', () => {
+      const ok = sameAs('IN-01', 'ui', { assertions: [{ type: 'workbookSheets', file: 'Comparison.xlsx', sheets: ['KY-01'] }] });
+      expect(run(ok)).toEqual([]);
+    });
+
+    it('reports an IN-01 without a workbookSheets assertion for Comparison.xlsx', () => {
+      const p = run(sameAs('IN-01', 'ui', { assertions: [{ type: 'workbookSheets', file: 'Reference.xlsx', sheets: ['KY-01'] }] }));
+      expect(p).toHaveLength(1);
+      expect(p[0]).toMatch(/^IN-01: .*workbookSheets.*Comparison\.xlsx/);
+    });
+
+    it('reports a stale list', () => {
+      const stale = sameAs('IN-01', 'ui', { assertions: [{ type: 'workbookSheets', file: 'Comparison.xlsx', sheets: ['Main', 'KY-01'] }] });
+      expect(run(stale)).toHaveLength(1);
+    });
+  });
+
+  describe('RS-08 and EX-07 reference every scenario with a results grid', () => {
+    // KY-01 (full), UI-02 (sameResultsAs) count; UI-01 (summary only) and IN-19 (blocked) do not; RS-08 and EX-07 never.
+    const ui02: [Scenario, Json] = [extra('UI-02', 'ui'), sameAs('UI-02', 'ui')];
+    const ui01: [Scenario, Json] = [
+      extra('UI-01', 'ui'),
+      { id: 'UI-01', kind: 'ui', runs: [{ run: 'UI-01', scope: 'summary', summary: baseExpected().runs[0].summary }] },
+    ];
+    const in19: [Scenario, Json] = [
+      extra('IN-19', 'engine'),
+      { id: 'IN-19', kind: 'engine', runs: [{ run: 'IN-19', scope: 'blocked', validation: [] }] },
+    ];
+    const run = (rs08: string[] | undefined, ex07: string[] | undefined) => {
+      const others: Array<[Scenario, Json]> = [
+        ui02,
+        ui01,
+        in19,
+        [extra('RS-08', 'results-screen'), sameAs('RS-08', 'results-screen', rs08 ? { references: rs08 } : {})],
+        [extra('EX-07', 'export'), sameAs('EX-07', 'export', ex07 ? { references: ex07 } : {})],
+      ];
+      return crossProblems(
+        problemsFor({
+          specIds: others.map(([s]) => s.id),
+          extraScenarios: others.map(([s]) => s),
+          extraExpected: Object.fromEntries(others.map(([s, e]) => [s.id, e])),
+        }),
+      );
+    };
+
+    it('accepts exactly the IDs with a full or sameResultsAs run', () => {
+      expect(run(['KY-01', 'UI-02'], ['UI-02', 'KY-01'])).toEqual([]);
+    });
+
+    it('reports a missing ID, naming the scenario and the ID', () => {
+      const p = run(['KY-01'], ['KY-01', 'UI-02']);
+      expect(p).toHaveLength(1);
+      expect(p[0]).toMatch(/^RS-08: .*references.*UI-02/);
+      const q = run(['KY-01', 'UI-02'], ['UI-02']);
+      expect(q).toHaveLength(1);
+      expect(q[0]).toMatch(/^EX-07: .*references.*KY-01/);
+    });
+
+    it('reports an ID without a results grid, and RS-08 or EX-07 referencing the other', () => {
+      expect(run(['KY-01', 'UI-02', 'UI-01'], ['KY-01', 'UI-02'])).toHaveLength(1);
+      expect(run(['KY-01', 'UI-02', 'IN-19'], ['KY-01', 'UI-02'])).toHaveLength(1);
+      expect(run(['KY-01', 'UI-02', 'EX-07'], ['KY-01', 'UI-02', 'RS-08'])).toHaveLength(2);
+    });
+
+    it('reports a missing references list', () => {
+      expect(run(undefined, ['KY-01', 'UI-02'])).toHaveLength(1);
+    });
+  });
+});
+
 // ---------------------------------------------------------------- real coverage
 
-/**
- * Scenario IDs whose files, setup and expected results have not been authored yet.
- * Each authoring task removes its IDs from this list.
- */
-const NOT_YET_COVERED: string[] = [];
-
-const problemId = (problem: string): string => problem.split(':')[0];
-
 describe('test-data coverage of SPEC section 13', () => {
-  const problems = checkTestData({ root: join(repoRoot, 'test-data'), scenarios, specText });
-
-  it('lists only real scenario IDs in NOT_YET_COVERED, without repeats', () => {
-    const ids = specScenarioIds(specText);
-    expect(NOT_YET_COVERED.filter((id) => !ids.includes(id))).toEqual([]);
-    expect(new Set(NOT_YET_COVERED).size).toBe(NOT_YET_COVERED.length);
-  });
-
-  it('has no problems beyond the IDs still listed in NOT_YET_COVERED', () => {
-    const remaining = problems.filter((p) => !NOT_YET_COVERED.includes(problemId(p)));
-    expect(remaining).toEqual([]);
-  });
-
-  it('keeps no stale entry in NOT_YET_COVERED (each listed ID still lacks something)', () => {
-    const withProblems = new Set(problems.map(problemId));
-    const stale = NOT_YET_COVERED.filter((id) => !withProblems.has(id));
-    expect(stale).toEqual([]);
+  it('covers every scenario ID with files, a Setup and expected results, and reports no problems', () => {
+    // Every problem counts, including the orphan-file problems, which carry no scenario ID.
+    expect(checkTestData({ root: join(repoRoot, 'test-data'), scenarios, specText })).toEqual([]);
   });
 });

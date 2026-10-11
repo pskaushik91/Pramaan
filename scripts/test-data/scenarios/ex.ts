@@ -182,7 +182,10 @@ export const exScenarios: Scenario[] = [
     outcome:
       'For every scenario run that produces a results grid, the exported Results sheet has the same rows, in the same ' +
       'order, the same columns and the same values as the on-screen grid, and both equal the `grid` of the expected file.',
-    notes: `${MAIN_RUN('EX-07')} The referenced scenarios are those listed in \`expected/EX-07.json\`.`,
+    notes:
+      `${MAIN_RUN('EX-07')} The referenced scenarios are those listed in \`expected/EX-07.json\`: the same list as RS-08 ` +
+      '(every scenario, other than RS-08 and EX-07, whose expected file has a `full` or `sameResultsAs` run), enforced by ' +
+      '`npm run check:test-data`.',
   },
   {
     id: 'EX-08',
@@ -205,7 +208,10 @@ export const exScenarios: Scenario[] = [
       'row being shown"), as for the Duplicates sheet; (2) the sheet keeps the source row numbers: sheet row n holds ' +
       'source row n (header row 1), so a skipped empty row stays in place with every cell blank; (3) a ' +
       '`Duplicate (not used)` or `Duplicate (excluded)` row\'s `Duplicate Note`, `<Column>_Reference` and ' +
-      '`<Column>_Match` cells are not asserted (SPEC leaves them open). Trade IDs are 5 characters and Books 6 on every ' +
+      '`<Column>_Match` cells are not asserted (SPEC leaves them open); (4) the row used for a key (`Found` or ' +
+      '`Only in Comparison`) carries the grid\'s Duplicate Note for that key, even when the note is about the other side ' +
+      '(the Annotated Comparison of run `DU-06`, asserted in `expected/EX-08.json`: row 6 `T8603`, a key that repeats only ' +
+      'in Reference, has the Duplicate Note `Reference: first of 2 rows used`). Trade IDs are 5 characters and Books 6 on every ' +
       'row, so no Key Pair is padded. The sheet also gives RS-06 a run with an exception and data issues of two types ' +
       'on both sides.',
   },

@@ -154,11 +154,11 @@ The delimiter `;` is detected and every record splits into 4 columns, including 
 
 **Expected outcome**
 
-Strict UTF-8 decoding fails and the Windows-1252 fallback decodes `Société Générale`, `Crédit Agricole` and `Zürich` correctly; they equal the Reference text, so all 3 keys are `Found` with every Match TRUE. No data issues.
+Strict UTF-8 decoding fails and the Windows-1252 fallback decodes `Société Générale`, `Crédit Agricole`, `Banque d’Escompte` and `Zürich` correctly; they equal the Reference text, so all 3 keys are `Found` with every Match TRUE. No data issues.
 
 **Notes**
 
-Every accented letter is precomposed (NFC) in both files; `é` is byte 0xE9 and `ü` 0xFC in the CSV.
+Every accented letter is precomposed (NFC) in both files; `é` is byte 0xE9 and `ü` 0xFC in the CSV. The right single quotation mark in `Banque d’Escompte` (U+2019) is byte 0x92, which Windows-1252 and ISO-8859-1 decode differently (ISO-8859-1 gives the control character U+0092), so the T3003 Counterparty Match is TRUE only under a true Windows-1252 decode.
 
 ### IN-06 — UTF-8 CSV with a BOM
 
@@ -176,6 +176,10 @@ Every accented letter is precomposed (NFC) in both files; `é` is byte 0xE9 and 
 **Expected outcome**
 
 The first header is `Trade ID` without the BOM, so the Key Pair `Trade ID` = `Trade ID` validates; all 3 keys `Found` with every Match TRUE (`Société Générale` decoded as UTF-8). No data issues.
+
+**Notes**
+
+Header matching trims, and JavaScript `trim()` also removes U+FEFF, so a BOM left in the first header would not show in the results. `expected/IN-06.json` therefore also pins the raw header row with a `headers` assertion: after exactly one BOM is stripped, the first header is exactly `Trade ID`.
 
 ### IN-07 — CSV containing `00123` and `03/04/2027`
 
@@ -1031,7 +1035,7 @@ Ruling (applies to every AG scenario): on an aggregated side, `prepared.rows` li
 
 **Expected outcome**
 
-Comparison is aggregated with Count on `Leg ID` (text) and on `Notional` (numeric); validation does not block the text column. Count counts non-blank values of any type (§7). `T0202` (rows 3-6): Leg ID count 4 (`L1` to `L4`); Notional count 3: the number 500000, the text `TBC` and the lone `-` (row 6, which is 0) are counted, the empty cell of row 5 is not; both TRUE against the Reference counts 4 and 3. `T0203` (rows 7-8): Notional count 2: the date cell 15/03/2027 (row 7) and the error cell `#N/A` (row 8) are both counted (the first-error rule applies only to Sum/Min/Max/Avg, C10), TRUE against Reference 2; Leg ID count 2 against Reference 3, FALSE. Control `T0201`: counts 1 and 1, TRUE. `TBC`, `-` and the date raise no data issue in a Count column (C8); the `#N/A` cell raises one `Excel error value` issue (Comparison, row 8, Notional). 3 keys `Found`, 1 Leg ID mismatch.
+Comparison is aggregated with Count on `Leg ID` (text) and on `Notional` (mixed: numbers, text, a date, an error and an empty cell); validation does not block either column, since Count needs no numbers. Count counts non-blank values of any type (§7). `T0202` (rows 3-6): Leg ID count 4 (`L1` to `L4`); Notional count 3: the number 500000, the text `TBC` and the lone `-` (row 6, which is 0) are counted, the empty cell of row 5 is not; both TRUE against the Reference counts 4 and 3. `T0203` (rows 7-8): Notional count 2: the date cell 15/03/2027 (row 7) and the error cell `#N/A` (row 8) are both counted (the first-error rule applies only to Sum/Min/Max/Avg, C10), TRUE against Reference 2; Leg ID count 2 against Reference 3, FALSE. Control `T0201`: counts 1 and 1, TRUE. `TBC`, `-` and the date raise no data issue in a Count column (C8); the `#N/A` cell raises one `Excel error value` issue (Comparison, row 8, Notional). 3 keys `Found`, 1 Leg ID mismatch.
 
 **Notes**
 
@@ -2788,7 +2792,7 @@ Run `RS-06` reuses the EX-08 Setup (its data has an exception and data issues of
 
 **Expected outcome**
 
-After run `RS-07` (the DU-12 Setup), clicking `T9203` (the second key) in the Duplicates section opens the Duplicate Review screen with `T9203` selected: Comparison rows 5, 6 and Reference row 5 stacked, every column in the Same line. Going back and clicking `T9201` opens it with `T9201` selected: Comparison rows 2, 3 and Reference rows 2, 3, as described in `expected/DU-12.json`.
+After run `RS-07` (the DU-12 Setup), clicking the key `T9203` (found by its text; the list order is not asserted) in the Duplicates section opens the Duplicate Review screen with `T9203` selected: Comparison rows 5, 6 and Reference row 5 stacked, every column in the Same line. Going back and clicking `T9201` opens it with `T9201` selected: Comparison rows 2, 3 and Reference rows 2, 3, as described in `expected/DU-12.json`.
 
 **Notes**
 
@@ -2810,11 +2814,11 @@ Run `RS-07` reuses the DU-12 Setup, because every scenario needs a run. `T9201` 
 
 **Expected outcome**
 
-For every scenario run whose expected file has a `full` result, or a `sameResultsAs` pointing at one, the rendered grid equals the expected `grid`: the same rows in C4 order, and for each row the key, Key Status, Duplicate Note, All Match, and each column's Reference value, Comparison value and Match, shown as displayed text.
+For every scenario run whose expected file has a `full` result, or a `sameResultsAs` pointing at one, the rendered grid equals the expected `grid`: the same rows in C4 order, and for each row the key, Key Status, Duplicate Note, All Match, and each column's Reference value, Comparison value and Match, shown as displayed text. Where a `sameResultsAs` chain ends at a summary-only run (`RS-07` and `EX-09` name `DU-12`, `UI-13` names `DU-09-aggregated`), the rendered grid equals the rendered grid of the run it names.
 
 **Notes**
 
-Run `RS-08` reuses the `Main` Setup, because every scenario needs a run. The referenced scenarios are those listed in `expected/RS-08.json`.
+Run `RS-08` reuses the `Main` Setup, because every scenario needs a run. The referenced scenarios are those listed in `expected/RS-08.json`: every scenario, other than RS-08 and EX-07, whose expected file has a `full` or `sameResultsAs` run. `npm run check:test-data` enforces the list.
 
 ### EX-01 — Export to the folder
 
@@ -2968,7 +2972,7 @@ For every scenario run that produces a results grid, the exported Results sheet 
 
 **Notes**
 
-Run `EX-07` reuses the `Main` Setup, because every scenario needs a run. The referenced scenarios are those listed in `expected/EX-07.json`.
+Run `EX-07` reuses the `Main` Setup, because every scenario needs a run. The referenced scenarios are those listed in `expected/EX-07.json`: the same list as RS-08 (every scenario, other than RS-08 and EX-07, whose expected file has a `full` or `sameResultsAs` run), enforced by `npm run check:test-data`.
 
 ### EX-08 — Annotated Comparison
 
@@ -2989,7 +2993,7 @@ The Annotated Comparison sheet of run `EX-08` has the header row `Key`, `Key Sta
 
 **Notes**
 
-Rulings (for owner confirmation): (1) the Annotated Comparison `Key` is the displayed key of that row (§6.2 "the row being shown"), as for the Duplicates sheet; (2) the sheet keeps the source row numbers: sheet row n holds source row n (header row 1), so a skipped empty row stays in place with every cell blank; (3) a `Duplicate (not used)` or `Duplicate (excluded)` row's `Duplicate Note`, `<Column>_Reference` and `<Column>_Match` cells are not asserted (SPEC leaves them open). Trade IDs are 5 characters and Books 6 on every row, so no Key Pair is padded. The sheet also gives RS-06 a run with an exception and data issues of two types on both sides.
+Rulings (for owner confirmation): (1) the Annotated Comparison `Key` is the displayed key of that row (§6.2 "the row being shown"), as for the Duplicates sheet; (2) the sheet keeps the source row numbers: sheet row n holds source row n (header row 1), so a skipped empty row stays in place with every cell blank; (3) a `Duplicate (not used)` or `Duplicate (excluded)` row's `Duplicate Note`, `<Column>_Reference` and `<Column>_Match` cells are not asserted (SPEC leaves them open); (4) the row used for a key (`Found` or `Only in Comparison`) carries the grid's Duplicate Note for that key, even when the note is about the other side (the Annotated Comparison of run `DU-06`, asserted in `expected/EX-08.json`: row 6 `T8603`, a key that repeats only in Reference, has the Duplicate Note `Reference: first of 2 rows used`). Trade IDs are 5 characters and Books 6 on every row, so no Key Pair is padded. The sheet also gives RS-06 a run with an exception and data issues of two types on both sides.
 
 ### EX-09 — Duplicates sheet
 

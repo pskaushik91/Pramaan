@@ -36,6 +36,8 @@ const isBlankText = (s: string): boolean => s.replace(/[ \t ]/g, '') === '';
 interface LoadedSheet {
   /** Normalised row-1 headers. */
   headers: Set<string>;
+  /** Row-1 cell texts exactly as read, left to right up to the last non-empty cell (an empty cell is ''). */
+  rawHeaders: string[];
   /** Physical (1-based) row numbers that hold at least one non-blank cell, after unmerging. */
   nonEmptyRows: Set<number>;
 }
@@ -68,31 +70,50 @@ function loadWorksheet(ws: XLSX.WorkSheet): LoadedSheet {
     if (cellIsBlank(data[m.s.r]?.[m.s.c])) continue;
     for (let r = m.s.r; r <= m.e.r; r++) nonEmptyRows.add(r + 1);
   }
+  const rawHeaders: string[] = [];
   for (const cell of data[0] ?? []) {
     const text = cellText(cell);
+    rawHeaders.push(text);
     if (text.trim() !== '') headers.add(normaliseHeader(text));
   }
-  return { headers, nonEmptyRows };
+  while (rawHeaders.length > 0 && rawHeaders[rawHeaders.length - 1] === '') rawHeaders.pop();
+  return { headers, rawHeaders, nonEmptyRows };
 }
 
+/**
+ * Decodes a CSV as the app does: strict UTF-8, else Windows-1252; then strips exactly one BOM. `ignoreBOM: true`
+ * stops TextDecoder from stripping one itself, so a doubled BOM leaves one U+FEFF in the text.
+ */
 function decodeCsv(buf: Buffer): string {
   let text: string;
   try {
-    text = new TextDecoder('utf-8', { fatal: true }).decode(buf);
+    text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(buf);
   } catch {
     text = new TextDecoder('windows-1252').decode(buf);
   }
-  return text.replace(/^﻿/, '');
+  return text.replace(/^\uFEFF/, '');
 }
 
 type SheetLoad = { sheet: LoadedSheet } | { problem: string };
 
+interface LoadedBook {
+  names: string[];
+  book: XLSX.WorkBook;
+  /**
+   * CSV only: the U+FEFF characters left at the start of the text after decoding (which strips exactly one BOM).
+   * SheetJS drops a leading BOM itself, so they are put back into the first raw header (`headers` assertions).
+   */
+  leadingBoms?: string;
+}
+
 class TestDataChecker {
   private readonly problems: string[] = [];
   private readonly listing = new Map<string, string>(); // NFC name -> actual name
-  private readonly bookCache = new Map<string, { names: string[]; book: XLSX.WorkBook } | { error: string }>();
+  private readonly bookCache = new Map<string, LoadedBook | { error: string }>();
   private readonly sheetCache = new Map<string, SheetLoad>();
   private readonly exempt: Set<string>;
+  /** Parsed expected files, by scenario ID, for the cross-file checks. */
+  private readonly expectedById = new Map<string, ExpectedFile>();
 
   constructor(private readonly opts: CheckOptions) {
     this.exempt = this.unreadableByDesign();
@@ -124,6 +145,7 @@ class TestDataChecker {
       const scenario = found[0];
       if (scenario) this.checkScenario(scenario, byId);
     }
+    this.checkCrossFile(byId, specSet);
     if (this.opts.checkOrphans !== false) this.checkOrphans();
     return this.problems;
   }
@@ -132,7 +154,7 @@ class TestDataChecker {
    * The generator never deletes, so a renamed or removed scenario, run or file leaves its old output
    * behind. Every file under `root` must be one the generator (or the author) produces: the files of
    * `buildFiles`, every run's Setup, SCENARIOS.md, README.md, and `expected/<ID>.json` per scenario.
-   * Reported without a scenario ID so a NOT_YET_COVERED filter cannot hide it.
+   * Reported without a scenario ID (prefix `test-data:`), since it belongs to no scenario.
    */
   private checkOrphans(): void {
     const { root, scenarios } = this.opts;
@@ -253,20 +275,21 @@ class TestDataChecker {
 
   // ------------------------------------------------------------------ workbooks
 
-  private loadBook(actualName: string): { names: string[]; book: XLSX.WorkBook } | { error: string } {
+  private loadBook(actualName: string): LoadedBook | { error: string } {
     const cached = this.bookCache.get(actualName);
     if (cached) return cached;
-    let entry: { names: string[]; book: XLSX.WorkBook } | { error: string };
+    let entry: LoadedBook | { error: string };
     try {
       const buf = readFileSync(join(this.opts.root, actualName));
       if (extname(actualName).toLowerCase() === '.csv') {
-        const book = XLSX.read(decodeCsv(buf), { type: 'string', raw: true, dense: true });
+        const text = decodeCsv(buf);
+        const book = XLSX.read(text, { type: 'string', raw: true, dense: true });
         // C2: the CSV sheet is named after the file (without extension).
         const name = basename(actualName, extname(actualName));
         const first = book.SheetNames[0];
         book.Sheets = { [name]: book.Sheets[first] };
         book.SheetNames = [name];
-        entry = { names: [name], book };
+        entry = { names: [name], book, leadingBoms: /^\uFEFF*/.exec(text)?.[0] ?? '' };
       } else {
         const book = XLSX.read(buf, { type: 'buffer', dense: true });
         entry = { names: book.SheetNames, book };
@@ -292,6 +315,10 @@ class TestDataChecker {
         realName === undefined
           ? { problem: `sheet "${sheetName}" does not exist in "${actualName}" (sheets: ${book.names.join(', ')})` }
           : { sheet: loadWorksheet(book.book.Sheets[realName]) };
+      if ('sheet' in result && book.leadingBoms) {
+        const raw = result.sheet.rawHeaders;
+        raw[0] = book.leadingBoms + (raw[0] ?? '').replace(/^\uFEFF+/, '');
+      }
     }
     this.sheetCache.set(key, result);
     return result;
@@ -336,8 +363,13 @@ class TestDataChecker {
     for (const name of this.namedRuns(expected)) {
       if (!known.has(name)) this.problem(id, `expected file names run "${name}", which no run of the Scenario (or of a referenced Scenario) defines`);
     }
+    this.expectedById.set(id, expected);
     for (const exp of expected.runs) {
       if (exp.scope === 'full') this.checkFullRun(id, exp, setups.get(exp.run));
+    }
+    for (const a of expected.assertions ?? []) {
+      if (a.type === 'workbookSheets') this.checkWorkbookSheets(id, a.file, a.sheets);
+      if (a.type === 'headers') this.checkHeaders(id, a.file, a.sheet, a.headers);
     }
     if (scenario.kind === 'engine') {
       const named = new Set(expected.runs.map((r) => r.run));
@@ -357,6 +389,92 @@ class TestDataChecker {
       if ('run' in a) names.push(a.run);
     }
     return names;
+  }
+
+  // ------------------------------------------------------------------ assertions checked against generated files
+
+  private checkWorkbookSheets(id: string, file: string, sheets: string[]): void {
+    const what = `workbookSheets assertion for "${file}"`;
+    const actual = this.listing.get(nfc(file));
+    if (actual === undefined) {
+      this.problem(id, `${what}: the file does not exist in test-data`);
+      return;
+    }
+    const book = this.loadBook(actual);
+    if ('error' in book) {
+      this.problem(id, `${what}: the file cannot be read (${book.error})`);
+      return;
+    }
+    const got = book.names.map(nfc);
+    const want = sheets.map(nfc);
+    if (got.length !== want.length || !got.every((n, i) => n === want[i])) {
+      this.problem(id, `${what} lists [${sheets.join(', ')}] but the generated file has [${book.names.join(', ')}] (same sheets, same order required)`);
+    }
+  }
+
+  private checkHeaders(id: string, file: string, sheet: string, headers: string[]): void {
+    const what = `headers assertion for "${file}" sheet "${sheet}"`;
+    const actual = this.listing.get(nfc(file));
+    if (actual === undefined) {
+      this.problem(id, `${what}: the file does not exist in test-data`);
+      return;
+    }
+    const loaded = this.loadSheet(actual, sheet);
+    if ('problem' in loaded) {
+      this.problem(id, `${what}: ${loaded.problem}`);
+      return;
+    }
+    const got = loaded.sheet.rawHeaders;
+    if (got.length !== headers.length || !got.every((h, i) => h === headers[i])) {
+      this.problem(id, `${what} lists ${JSON.stringify(headers)} but row 1 of the generated file holds ${JSON.stringify(got)}`);
+    }
+  }
+
+  // ------------------------------------------------------------------ cross-file checks
+
+  /**
+   * Lists that must name every scenario of a kind, so they cannot go stale as scenarios are added:
+   * - IN-01 must hold a workbookSheets assertion for Comparison.xlsx (its content is checked like any other).
+   * - IN-22's `references` = every `engine` scenario ID except IN-22.
+   * - RS-08's and EX-07's `references` = every scenario ID, other than RS-08 and EX-07, whose expected file has a run
+   *   with scope `full` or `sameResultsAs` (every scenario that yields a results grid).
+   * Each rule applies only when its scenario is a §13 ID in the registry.
+   */
+  private checkCrossFile(byId: Map<string, Scenario[]>, specSet: Set<string>): void {
+    const has = (id: string): boolean => specSet.has(id) && byId.has(id);
+    const sameSet = (owner: string, listed: string[] | undefined, required: Set<string>): void => {
+      if (listed === undefined) {
+        this.problem(owner, `references is missing; it must list [${[...required].sort().join(', ')}]`);
+        return;
+      }
+      const got = new Set(listed);
+      const missing = [...required].filter((x) => !got.has(x)).sort();
+      const extra = [...got].filter((x) => !required.has(x)).sort();
+      if (missing.length > 0) this.problem(owner, `references lacks [${missing.join(', ')}]`);
+      if (extra.length > 0) this.problem(owner, `references must not list [${extra.join(', ')}]`);
+    };
+
+    const in01 = this.expectedById.get('IN-01');
+    if (has('IN-01') && in01) {
+      const found = (in01.assertions ?? []).some((a) => a.type === 'workbookSheets' && nfc(a.file) === 'Comparison.xlsx');
+      if (!found) this.problem('IN-01', 'has no workbookSheets assertion for "Comparison.xlsx"');
+    }
+
+    const in22 = this.expectedById.get('IN-22');
+    if (has('IN-22') && in22) {
+      const engine = new Set([...byId.values()].flat().filter((s) => s.kind === 'engine' && s.id !== 'IN-22').map((s) => s.id));
+      sameSet('IN-22', in22.references, engine);
+    }
+
+    const withGrid = new Set<string>();
+    for (const [sid, exp] of this.expectedById) {
+      if (sid === 'RS-08' || sid === 'EX-07') continue;
+      if (exp.runs.some((r) => r.scope === 'full' || r.scope === 'sameResultsAs')) withGrid.add(sid);
+    }
+    for (const owner of ['RS-08', 'EX-07']) {
+      const exp = this.expectedById.get(owner);
+      if (has(owner) && exp) sameSet(owner, exp.references, withGrid);
+    }
   }
 
   // ------------------------------------------------------------------ check 4
