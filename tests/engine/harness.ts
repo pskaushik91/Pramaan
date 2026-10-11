@@ -21,6 +21,7 @@ import {
   type Results,
   type ResultsSide,
   type Setup,
+  type Sheet,
   type ValidationFailure,
   type Value,
 } from '../../src/engine';
@@ -196,14 +197,20 @@ export function sideHeaders(setup: Setup, side: 'comparison' | 'reference'): str
 
 export type FullRunOutcome =
   | { kind: 'blocked'; failures: ValidationFailure[] }
-  | { kind: 'results'; setup: Setup; results: Results; duplicateCounts: DuplicateCounts };
+  | { kind: 'results'; setup: Setup; results: Results; duplicateCounts: DuplicateCounts; sheets: { comparison: Sheet; reference: Sheet } };
 
 /** A whole run as the app does it: re-read, validate, prepare, then (duplicates confirmed) handle, aggregate, compare. */
 export function runFull(run: string): FullRunOutcome {
   const setup = loadSetup(run);
   const started = startRun(setup, runFiles(setup));
   if (!started.ok) return { kind: 'blocked', failures: started.failures };
-  return { kind: 'results', setup, results: finishRun(setup, started.prepared), duplicateCounts: started.duplicateCounts };
+  return {
+    kind: 'results',
+    setup,
+    results: finishRun(setup, started.prepared),
+    duplicateCounts: started.duplicateCounts,
+    sheets: started.sheets,
+  };
 }
 
 type FullExpectation = Extract<RunExpectation, { scope: 'full' }>;

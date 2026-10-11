@@ -31,6 +31,7 @@ import {
   type FolderChooser,
   type FolderSupport,
 } from '../folder';
+import { exportBaseName, freeExportName, numberedExportName } from '../export/file-name';
 import { parseSetupFile, serialiseSetupFile } from '../setup/setup-file';
 import { duplicatePopupText } from './state/messages';
 import * as transitions from './state/setup';
@@ -91,6 +92,10 @@ export interface AppState {
   /** The duplicate confirmation pop-up (SPEC §6.5), with the prepared run waiting for Proceed. */
   popup: { text: string; setup: Setup; prepared: PreparedData; sheets: RunSheets; ranAt: number } | null;
   results: FinishedRun | null;
+  /** Export to Excel is writing the workbook. */
+  exporting: boolean;
+  /** Where the last export went, or why it failed. */
+  exportNotice: Notice | null;
   screen: 'setup' | 'results';
   /**
    * The Duplicate Review screen (SPEC §6.7). From the live key check it opens on the first key that repeats on
@@ -125,7 +130,12 @@ export interface AppState {
   openRunReview(compositeKey: string): void;
   closeReview(): void;
   backToSetup(): void;
+  /** Export to Excel (SPEC §9.4): writes the workbook to the folder, or saves it as a download. */
+  exportResults(): Promise<void>;
+  dismissExportNotice(): void;
 }
+
+const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 /** File bytes read at the last scan, by file key. Cached per scan; Run reads the files again (SPEC §3). */
 let bytesByKey = new Map<string, Uint8Array>();
@@ -235,7 +245,7 @@ export const useAppStore = create<AppState>()((set, get) => {
   /** Run was clicked at `ranAt`; the duplicate pop-up may have paused the run in between. */
   const finish = (setup: Setup, prepared: PreparedData, sheets: RunSheets, ranAt: number) => {
     const results: FinishedRun = { setup, results: finishRun(setup, prepared), ranAt, sheets };
-    set({ results, screen: 'results', popup: null, running: false, review: null });
+    set({ results, screen: 'results', popup: null, running: false, review: null, exportNotice: null });
     publishForTests(results);
   };
 
@@ -255,6 +265,8 @@ export const useAppStore = create<AppState>()((set, get) => {
     running: false,
     popup: null,
     results: null,
+    exporting: false,
+    exportNotice: null,
     screen: 'setup',
     review: null,
 
@@ -409,6 +421,37 @@ export const useAppStore = create<AppState>()((set, get) => {
     openReview: (side) => set({ review: { source: 'setup', side } }),
     openRunReview: (compositeKey) => set({ review: { source: 'results', compositeKey } }),
     closeReview: () => set({ review: null }),
-    backToSetup: () => set({ screen: 'setup', review: null }),
+    backToSetup: () => set({ screen: 'setup', review: null, exportNotice: null }),
+
+    async exportResults() {
+      const { folder, results: run } = get();
+      if (!folder || !run || get().exporting) return;
+      set({ exporting: true, exportNotice: null });
+      try {
+        // The name carries the local date and time at which Export to Excel was clicked.
+        const now = new Date();
+        const base = exportBaseName(run.setup.comparison.file, run.setup.reference.file, {
+          year: now.getFullYear(),
+          month: now.getMonth() + 1,
+          day: now.getDate(),
+          hours: now.getHours(),
+          minutes: now.getMinutes(),
+        });
+        // Asked first, while the click still counts as the user's: the browser may prompt for write access.
+        const canWrite = await folder.checkWritePermission();
+        const name = canWrite ? await freeExportName(base, (candidate) => folder.exists(candidate)) : numberedExportName(base, 1);
+        // ExcelJS is loaded only when the first export is made.
+        const { buildExportWorkbook } = await import('../export/workbook');
+        const bytes = await buildExportWorkbook(run);
+        const outcome = await folder.write(name, bytes, XLSX_MIME);
+        set({ exportNotice: { tone: 'info', title: outcome === 'folder' ? `Exported ${name} to the folder.` : `Exported ${name} as a download.` } });
+      } catch {
+        set({ exportNotice: { tone: 'error', title: 'The workbook could not be exported. Try again.' } });
+      } finally {
+        set({ exporting: false });
+      }
+    },
+
+    dismissExportNotice: () => set({ exportNotice: null }),
   };
 });

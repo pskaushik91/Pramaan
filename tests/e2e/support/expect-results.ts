@@ -91,3 +91,18 @@ export function runsWithExpectedGrid(id: string): string[] {
     })
     .map((run) => run.run);
 }
+
+/**
+ * The runs of a scenario that produce a results grid (EX-07): every run whose expectation, or the end of its
+ * `sameResultsAs` chain, is `full` or `summary`.
+ */
+export function runsWithGrid(id: string): string[] {
+  return loadExpected(id)
+    .runs.filter((run) => {
+      if (run.scope === 'full' || run.scope === 'summary') return true;
+      if (run.scope !== 'sameResultsAs') return false;
+      const end = findRunExpectation(run.sameResultsAs, expectedFiles).scope;
+      return end === 'full' || end === 'summary';
+    })
+    .map((run) => run.run);
+}

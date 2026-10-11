@@ -1,0 +1,149 @@
+# Pramaan
+
+Pramaan compares a **Reference** sheet with a **Comparison** sheet (Excel or CSV) row by row, matching rows on a composite key built from one or more columns. For each compare column it shows the Reference value, the Comparison value and a TRUE/FALSE match result. Either side can be aggregated by key first, duplicate keys are found before the run and handled per side, and the results can be exported to an Excel workbook. A Setup (files, sheets, pairs and settings) can be saved and loaded again for repeat runs.
+
+It is a static web app that runs entirely in the browser. There is no backend: file contents are read, compared and exported on your computer and never sent over the network.
+
+`SPEC.md` is the full requirements document.
+
+## Supported browsers
+
+| Browser | Windows | macOS | Folder mode |
+|---|---|---|---|
+| Chrome | Supported | Supported | Live folder mode |
+| Edge | Supported | Supported | Live folder mode |
+| Safari | Not available (Apple does not make Safari for Windows) | Supported | Read-only folder mode |
+
+"Supported" means the current and previous major version. The app picks the folder mode by checking what the browser can do, never by its name. Other browsers may work in one of the two modes but are not tested. In a browser with neither, the app says: "Pramaan needs a current version of Chrome, Edge or Safari."
+
+### Live folder mode (Chrome, Edge)
+
+The app opens the folder you choose with read and write access. **Rescan** and **Run** read the folder's current contents, so edits you save to a file are picked up. **Export to Excel** and **Save setup** write into the folder. If you refuse write access, both are saved as browser downloads instead.
+
+### Read-only folder mode (Safari)
+
+Safari gives the app read-only copies of the folder's files. Some browsers word this step as an upload, but nothing leaves your computer. What changes:
+
+- Only files at the top level of the folder are used; subfolders are ignored.
+- The app can't see edits made after you chose the folder. To pick them up, click **Choose folder again**. If a file changes under the app, the run stops with "A file has changed since you chose the folder. Choose the folder again."
+- The export workbook and setup files are saved to your **Downloads** folder, not to the chosen folder. Their names are the same as in live folder mode, but because the app can't see earlier downloads, a second export in the same minute is not given a `_2` suffix by the app (the browser may add its own).
+
+The folder panel shows a short note saying so.
+
+## What the app reads and writes
+
+- **Inputs:** `.xlsx`, `.xlsm` and `.xls` (each worksheet can be chosen) and `.csv` (one sheet named after the file; comma, semicolon or tab; UTF-8 with or without BOM, or Windows-1252). Excel lock files (`~$…`) and hidden files (`.…`) are ignored. Password-protected or damaged files are listed as "Can't read this file".
+- **Source files are never modified.** The only files the app writes are:
+  - the export workbook, `<ComparisonFileName>_vs_<ReferenceFileName>_YYYYMMDD_HHMM.xlsx` (local date and time of the export; `_2`, `_3` and so on are added when that name is already in the folder), with the sheets Summary, Results, Annotated Comparison (only when the Comparison side is not aggregated), Duplicates, Exceptions and Data Issues;
+  - setup files, `<name>.pramaan.json`.
+
+## Install
+
+You need [Node.js](https://nodejs.org/) 22.13 or later, or 24 (with npm). Then, in this folder:
+
+```bash
+npm install
+```
+
+SheetJS, which reads every input format, is installed from the SheetJS CDN tarball listed in `package.json` (`https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz`). **Never install `xlsx` from the npm registry**: that package is frozen at 0.18.5 and has known vulnerabilities. `npm run check:deps` fails if any `xlsx` package in `package-lock.json` comes from anywhere else.
+
+## Run the app locally
+
+The app must be served from a secure context, such as `localhost` or an HTTPS static host. Opening `index.html` from the file system does not work.
+
+**Development server** (with hot reload):
+
+```bash
+npm run dev
+```
+
+Then open http://localhost:5173.
+
+**The built app on a static server:**
+
+```bash
+npm run build
+```
+
+```bash
+npm run preview
+```
+
+Then open http://localhost:4173. `npm run build` type-checks and writes the static app to `dist/`; any static web server on `localhost` or HTTPS can serve that folder. At run time the app loads only its own files: every library and font is bundled, and there are no analytics.
+
+## Tests
+
+**Unit and scenario tests** (Vitest, in Node). Every test runs twice, under `TZ=Asia/Kolkata` and under `TZ=UTC`:
+
+```bash
+npm test
+```
+
+They cover the comparison engine against the hand-written expected results in `test-data/expected/`, the setup and results view logic, the export workbook (opened with ExcelJS and checked cell by cell), the test data's coverage and the dependency check. They need the Python environment described under "Test data" for the test-data determinism tests.
+
+To run one file or one test:
+
+```bash
+TZ=UTC npx vitest run tests/export/export-scenarios.test.ts -t "EX-08"
+```
+
+**End-to-end tests** (Playwright, in Chromium and WebKit). Install the browsers once:
+
+```bash
+npx playwright install chromium webkit
+```
+
+```bash
+npm run test:e2e
+```
+
+Playwright starts the dev server on port 5173, and builds the app and serves it on port 4173 for the network test. Chromium runs live folder mode against a folder in the browser's Origin Private File System filled from `test-data/`; WebKit runs read-only folder mode by giving a copy of the folder to the folder input. Playwright's WebKit is close to Safari but not identical, so it does not replace the manual Safari check in `docs/manual-test-checklist.md`.
+
+**Other checks:**
+
+```bash
+npm run typecheck
+```
+
+```bash
+npm run lint
+```
+
+```bash
+npm run check:deps
+```
+
+## Test data
+
+`test-data/` holds the files, Setups and expected results for every test scenario in SPEC §13; `test-data/README.md` explains it. The files are generated by a script and committed. The expected results in `test-data/expected/` are written by hand from the spec and are never generated.
+
+The password-protected test workbook needs Python's `msoffcrypto-tool`. Set it up once:
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r scripts/test-data/requirements.txt
+```
+
+Regenerate the test data (everything except `expected/` and `test-data/README.md`), then check it:
+
+```bash
+npm run gen:test-data
+```
+
+```bash
+npm run check:test-data
+```
+
+After regenerating, `git status` should show no changes.
+
+## Project layout
+
+| Folder | What it holds |
+|---|---|
+| `src/engine/` | The comparison engine: pure TypeScript with no DOM code. It reads file bytes, prepares and validates the data, handles duplicates, aggregates and compares, and returns the results model. |
+| `src/folder/` | Folder access: one small interface with the live folder mode and read-only folder mode implementations. |
+| `src/export/` | The Excel export workbook (ExcelJS) and its file name. |
+| `src/setup/` | The setup file format. |
+| `src/ui/` | The React user interface. |
+| `tests/` | Engine, export, UI-logic and end-to-end tests. |
+| `test-data/` | Test files, Setups and expected results. |
+| `docs/` | Phase reports and the manual test checklist. |
