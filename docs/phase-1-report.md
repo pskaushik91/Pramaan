@@ -4,7 +4,7 @@
 |---|---|
 | Date | 2026-10-11 |
 | Branch | `phase-1` (from `main` at `73bc677`) |
-| Status | **Built and tested.** The owner ruled on Q1–Q3 and delegated P1–P19 on 2026-10-11 (section 4); the code follows those rulings. Phase 2 starts after the owner's review (SPEC §12). |
+| Status | **Complete. Signed off by the product owner on 2026-10-11.** The owner ruled on Q1–Q3 and delegated P1–P19 (section 4); the code follows those rulings. |
 
 This report is for the product owner. It covers what Phase 1 built, how it was tested, where it departs from the spec, and the points the spec leaves open that Phase 1 had to decide. Each decision says what changes if the owner rules otherwise. No expected result in `test-data/expected/` was changed.
 
@@ -206,3 +206,4 @@ Phase 0's open question Q4 (`\|` escaping) is answered: the escape is unit-teste
 - [x] **Preparing 1,000 rows per side takes under 1 second in Node.** `tests/engine/performance.test.ts`: 1,204 and 1,198 rows read and prepared in about 20–40 ms.
 - [x] Unit tests for every reading and normalisation rule: each CSV dialect and encoding, merged-cell filling, each key normalisation step, padding, `|` escaping and the displayed key (section 2.1).
 - [x] Every Phase 0 test still passes.
+- [x] **The product owner has reviewed and signed off Phase 1** (2026-10-11).
