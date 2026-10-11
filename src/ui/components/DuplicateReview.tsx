@@ -9,14 +9,30 @@ import { useAppStore } from '../store';
  * The Duplicate Review screen (SPEC §6.7). Read-only: it explains why a key repeats. Left, the duplicate keys with
  * their row counts; right, every row of the selected key from both files, stacked, with the columns that stay the
  * same collapsed into one line and the columns that differ shown in full and highlighted.
+ *
+ * Opened from the live key check, it reviews the setup on screen with the sheets read at selection. Opened from the
+ * results' Duplicates section, it reviews the run: its Setup and the sheets it read.
  */
 export function DuplicateReview() {
   const review = useAppStore((state) => state.review);
   const close = useAppStore((state) => state.closeReview);
   const setup = useAppStore((state) => state.setup);
+  const run = useAppStore((state) => state.results);
   const sides = useCheckSides();
   const model = useMemo(() => {
-    if (!review || !sides) return null;
+    if (!review) return null;
+    if (review.source === 'results') {
+      if (!run) return null;
+      const { setup: runSetup, sheets } = run;
+      return duplicateReview({
+        comparison: { sheet: sheets.comparison, aggregation: runSetup.comparison.aggregation, duplicateHandling: runSetup.comparison.duplicateHandling },
+        reference: { sheet: sheets.reference, aggregation: runSetup.reference.aggregation, duplicateHandling: runSetup.reference.duplicateHandling },
+        keyPairs: runSetup.keyPairs,
+        comparePairs: runSetup.comparePairs,
+        settings: { threshold: runSetup.threshold, ignoreSign: runSetup.ignoreSign },
+      });
+    }
+    if (!sides) return null;
     const engine = toEngineSetup(setup);
     const threshold = parseThreshold(setup.threshold);
     return duplicateReview({
@@ -26,12 +42,21 @@ export function DuplicateReview() {
       // An invalid Threshold field (Run reports it) is read as 0 here.
       settings: { threshold: Number.isNaN(threshold) || threshold < 0 ? 0 : threshold, ignoreSign: setup.ignoreSign },
     });
-  }, [review, sides, setup]);
+  }, [review, sides, setup, run]);
+
+  const initial = (keys: Review['keys']): number => {
+    if (!review) return 0;
+    const index =
+      review.source === 'results'
+        ? keys.findIndex((key) => key.compositeKey === review.compositeKey)
+        : keys.findIndex((key) => key.repeatsOn.includes(review.side));
+    return Math.max(0, index);
+  };
 
   return (
     <Modal opened={review !== null} onClose={close} title="Duplicate Review" size="95%" centered>
       {model && review ? (
-        <ReviewBody key={review.side} model={model} focus={review.side} />
+        <ReviewBody key={review.source === 'results' ? `run:${review.compositeKey}` : `setup:${review.side}`} model={model} initial={initial(model.keys)} />
       ) : (
         <Text size="sm" c="dimmed">
           No duplicate keys to review.
@@ -41,8 +66,7 @@ export function DuplicateReview() {
   );
 }
 
-function ReviewBody({ model, focus }: { model: Review; focus: 'Comparison' | 'Reference' }) {
-  const initial = Math.max(0, model.keys.findIndex((key) => key.repeatsOn.includes(focus)));
+function ReviewBody({ model, initial }: { model: Review; initial: number }) {
   const [selected, setSelected] = useState(initial);
   const key = model.keys[selected];
 

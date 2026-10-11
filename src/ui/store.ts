@@ -59,6 +59,20 @@ export interface Notice {
   items?: string[];
 }
 
+/** The sheets a run read, kept for the Duplicate Review screen opened from its results. */
+export interface RunSheets {
+  comparison: Sheet;
+  reference: Sheet;
+}
+
+/** A finished run: its Setup, its results, when Run was clicked (ms since the epoch) and the sheets it read. */
+export interface FinishedRun {
+  setup: Setup;
+  results: Results;
+  ranAt: number;
+  sheets: RunSheets;
+}
+
 export type SaveResult = { status: 'saved' } | { status: 'exists'; fileName: string } | { status: 'invalid'; message: string };
 
 export interface AppState {
@@ -75,11 +89,14 @@ export interface AppState {
   runFailures: string[] | null;
   running: boolean;
   /** The duplicate confirmation pop-up (SPEC §6.5), with the prepared run waiting for Proceed. */
-  popup: { text: string; setup: Setup; prepared: PreparedData } | null;
-  results: { setup: Setup; results: Results; ranAt: number } | null;
+  popup: { text: string; setup: Setup; prepared: PreparedData; sheets: RunSheets; ranAt: number } | null;
+  results: FinishedRun | null;
   screen: 'setup' | 'results';
-  /** The Duplicate Review screen (SPEC §6.7), opened on the first key that repeats on `side`. */
-  review: { side: 'Comparison' | 'Reference' } | null;
+  /**
+   * The Duplicate Review screen (SPEC §6.7). From the live key check it opens on the first key that repeats on
+   * `side`, for the setup on screen; from the results' Duplicates section it opens on `compositeKey`, for the run.
+   */
+  review: { source: 'setup'; side: 'Comparison' | 'Reference' } | { source: 'results'; compositeKey: string } | null;
 
   chooseFolder(): Promise<void>;
   /** Rescan (live folder mode) or Choose folder again (read-only folder mode). */
@@ -104,6 +121,8 @@ export interface AppState {
   proceed(): void;
   cancelPopup(): void;
   openReview(side: 'Comparison' | 'Reference'): void;
+  /** Opens Duplicate Review from the results' Duplicates section, on one key. */
+  openRunReview(compositeKey: string): void;
   closeReview(): void;
   backToSetup(): void;
 }
@@ -158,9 +177,9 @@ async function scanFolder(folder: Folder): Promise<{ listing: Listing; bytes: Ma
 }
 
 /** Exposes the last run to the end-to-end tests, when a test has asked for it before the app loaded. */
-function publishForTests(run: AppState['results']): void {
+function publishForTests(run: FinishedRun): void {
   const hook = (window as unknown as { __PRAMAAN_E2E__?: { lastRun?: unknown } }).__PRAMAAN_E2E__;
-  if (hook) hook.lastRun = run;
+  if (hook) hook.lastRun = { setup: run.setup, results: run.results, ranAt: run.ranAt };
 }
 
 let chooser: FolderChooser | null = null;
@@ -213,9 +232,10 @@ export const useAppStore = create<AppState>()((set, get) => {
     }
   };
 
-  const finish = (setup: Setup, prepared: PreparedData) => {
-    const results = { setup, results: finishRun(setup, prepared), ranAt: Date.now() };
-    set({ results, screen: 'results', popup: null, running: false });
+  /** Run was clicked at `ranAt`; the duplicate pop-up may have paused the run in between. */
+  const finish = (setup: Setup, prepared: PreparedData, sheets: RunSheets, ranAt: number) => {
+    const results: FinishedRun = { setup, results: finishRun(setup, prepared), ranAt, sheets };
+    set({ results, screen: 'results', popup: null, running: false, review: null });
     publishForTests(results);
   };
 
@@ -346,6 +366,7 @@ export const useAppStore = create<AppState>()((set, get) => {
       const { folder } = get();
       if (!folder || get().running) return;
       set({ running: true, runFailures: null });
+      const ranAt = Date.now();
       const setup = transitions.toEngineSetup(get().setup);
       const read = new Map<string, Uint8Array | null>();
       const sourceFile = async (name: string): Promise<SourceFile> => {
@@ -373,20 +394,21 @@ export const useAppStore = create<AppState>()((set, get) => {
         return;
       }
       if (started.duplicateCounts.total > 0) {
-        set({ popup: { text: duplicatePopupText(started.duplicateCounts), setup, prepared: started.prepared } });
+        set({ popup: { text: duplicatePopupText(started.duplicateCounts), setup, prepared: started.prepared, sheets: started.sheets, ranAt } });
         return;
       }
-      finish(setup, started.prepared);
+      finish(setup, started.prepared, started.sheets, ranAt);
     },
 
     proceed() {
       const { popup } = get();
-      if (popup) finish(popup.setup, popup.prepared);
+      if (popup) finish(popup.setup, popup.prepared, popup.sheets, popup.ranAt);
     },
 
     cancelPopup: () => set({ popup: null, running: false }),
-    openReview: (side) => set({ review: { side } }),
+    openReview: (side) => set({ review: { source: 'setup', side } }),
+    openRunReview: (compositeKey) => set({ review: { source: 'results', compositeKey } }),
     closeReview: () => set({ review: null }),
-    backToSetup: () => set({ screen: 'setup' }),
+    backToSetup: () => set({ screen: 'setup', review: null }),
   };
 });
