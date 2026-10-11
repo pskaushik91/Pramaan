@@ -1,6 +1,6 @@
 /** Values the setup screen derives from the store: the selected sheets, their headers and the live key check. */
 import { useMemo } from 'react';
-import { keyCheck, type CheckSide, type KeyCheck } from '../engine';
+import { keyCheck, type CheckSide, type KeyCheck, type KeyPair } from '../engine';
 import { headerOptions, type SideKey } from './state/setup';
 import { selectedSheet, useAppStore, type SheetEntry } from './store';
 
@@ -37,5 +37,20 @@ export function useCheckSides(): { comparison: CheckSide; reference: CheckSide }
 export function useKeyCheck(): KeyCheck | null {
   const sides = useCheckSides();
   const keyPairs = useAppStore((state) => state.setup.keyPairs);
-  return useMemo(() => (sides ? keyCheck(sides, keyPairs) : null), [sides, keyPairs]);
+  return useMemo(() => (sides ? cachedKeyCheck(sides, keyPairs) : null), [sides, keyPairs]);
+}
+
+/**
+ * The last key check, shared by every component that shows part of it (the key check, the example key and the
+ * Aggregation section), so a change is checked once, not once per component.
+ */
+let lastCheck: { inputs: unknown[]; check: KeyCheck | null } | null = null;
+
+function cachedKeyCheck(sides: { comparison: CheckSide; reference: CheckSide }, keyPairs: readonly KeyPair[]): KeyCheck | null {
+  const { comparison: c, reference: r } = sides;
+  const inputs = [c.sheet, c.aggregation, c.duplicateHandling, r.sheet, r.aggregation, r.duplicateHandling, keyPairs];
+  if (lastCheck && lastCheck.inputs.every((input, i) => input === inputs[i])) return lastCheck.check;
+  const check = keyCheck(sides, keyPairs);
+  lastCheck = { inputs, check };
+  return check;
 }
