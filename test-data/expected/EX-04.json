@@ -1,0 +1,33 @@
+{
+  "id": "EX-04",
+  "kind": "export",
+  "runs": [
+    {
+      "run": "EX-04",
+      "scope": "sameResultsAs",
+      "sameResultsAs": "Main"
+    }
+  ],
+  "references": ["IN-02", "AG-01", "UI-12", "EX-08"],
+  "assertions": [
+    {
+      "type": "exportSheets",
+      "run": "EX-04",
+      "sheets": ["Summary", "Results", "Annotated Comparison", "Duplicates", "Exceptions", "Data Issues"]
+    },
+    {
+      "type": "exportSheets",
+      "run": "UI-12-reference-aggregated",
+      "sheets": ["Summary", "Results", "Annotated Comparison", "Duplicates", "Exceptions", "Data Issues"]
+    },
+    {
+      "type": "exportSheets",
+      "run": "AG-01",
+      "sheets": ["Summary", "Results", "Duplicates", "Exceptions", "Data Issues"]
+    },
+    {
+      "type": "behaviour",
+      "description": "The workbook holds exactly the listed sheets, in that order, and no other. Run EX-04 (the Main Setup, neither side aggregated): six sheets. Run UI-12-reference-aggregated (only the Reference side aggregated; the Comparison side is not): six sheets, Annotated Comparison included. Run AG-01 (the Comparison side aggregated): five sheets, no Annotated Comparison. A sheet with nothing to list still exists with its header row: in run EX-04 the Duplicates and Data Issues sheets hold only their header row. Sheet contents, run EX-04: Summary holds the Summary panel's contents including the run settings, with the same values as RS-01 (for example Found 18, Only in Comparison 2, Only in Reference 2, All Match FALSE 5, files Comparison.xlsx / Main and Reference.xlsx / Main, Threshold 0); Results holds the grid (EX-07); Exceptions has the header row Key, Source Row, Notional, Trade Date, Counterparty, Rate (Reference compare values labelled with the Comparison headers, C14) and two rows: T1015|IR-LDN, 15, 1800000, 2027-03-17, JPMorgan, 0.0475 and T1021|FX-LDN, 21, 2000000, 2027-03-25, Goldman Sachs, 0.0425 (number cells keep #,##0.00 and 0.00%, date cells dd/mm/yyyy). Duplicates has the header row Side, Source Row, Key, Key Status, Handling Applied, Differing Columns followed by the SPEC 6.7 layout columns (EX-09). Data Issues has the header row Side, Source Row, Column, Original Value, Issue Type. Run EX-08: Exceptions holds one row, E0805|, 5, the text #DIV/0!, BNP Paribas; Data Issues holds three rows: Comparison, 5, Counterparty, the text #N/A, Excel error value; Reference, 5, Book, an empty cell, Partly blank key; Reference, 5, Notional, the text #DIV/0!, Excel error value (tests compare the Data Issues rows order-insensitively). Source Row is a number cell. Not asserted (unruled): the Summary sheet's layout, and how a Source Row holding several rows (a group or a merged range) is written."
+    }
+  ]
+}

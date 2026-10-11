@@ -2639,3 +2639,420 @@ WebKit only. The Setup is UI-14's (every choice away from its default). Steps th
 **Notes**
 
 The Setup file's own name is NFC. Headers are ASCII: SPEC applies NFC to file and sheet names only (§4.9). Both sides use the same file with different sheets, so the same-sheet warning does not apply.
+
+### RS-01 — Summary panel
+
+- **Kind:** results-screen
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Reference.xlsx`
+
+**Setup `RS-01`** (`setups/RS-01.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+The Summary panel shows every §9.1 item. Run `RS-01` (the `Main` Setup): Comparison 20 source rows, 20 compared, 0 duplicate keys and rows; Reference the same; 18 `Found`, 2 `Only in Comparison`, 2 `Only in Reference`, 0 keys `Duplicate (excluded)`, 0 rows `Duplicate (not used)`; mismatches Notional 2, Trade Date 1, Counterparty 1, Rate 2; All Match FALSE 5; no data issues; and every run setting (files and sheets, Key Pairs, Compare Pairs with functions, aggregation and duplicate handling per side, Threshold, Ignore sign, date and time of the run). The other referenced runs (DU-06, DU-04, AG-01, EX-08, IN-13) show their expected summaries, including duplicate, aggregated and data issue counts and the note that hidden and filtered rows were included.
+
+**Notes**
+
+Run `RS-01` reuses the `Main` Setup, because every scenario needs a run. Not asserted (unruled): the layout and wording of the panel beyond the values, the date and time format, and whether the hidden-rows note also shows when no row is hidden.
+
+### RS-02 — Results grid
+
+- **Kind:** results-screen
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Reference.xlsx`
+
+**Setup `RS-02`** (`setups/RS-02.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+The grid of run `RS-02` (the `Main` Setup) has the columns `Key`, `Key Status`, `Duplicate Note`, `All Match`, then for each Compare Pair in table order `<Column>_Reference`, `<Column>_Comparison`, `<Column>_Match`, named after the Comparison header (`Notional_Reference`, not `Notional Amt_Reference`); 20 rows in C4 order; original values as displayed in the file (`1,250,000.00`, `01/03/2027`, `4.25%`, Reference text `2500000`, `DEUTSCHE BANK`).
+
+**Notes**
+
+Run `RS-02` reuses the `Main` Setup, because every scenario needs a run.
+
+### RS-03 — Highlighting
+
+- **Kind:** results-screen
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Reference.xlsx`
+
+**Setup `RS-03`** (`setups/RS-03.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Run `RS-03` (the `Main` Setup): the 6 FALSE Match cells (T1005 Notional, T1008 Trade Date, T1010 Counterparty, T1012 Rate, T1014 Notional and Rate) and the 5 FALSE All Match cells are light red `#FFC7CE`; the cells showing `Only in Comparison` (Key Status and All Match of `T1011|FX-LDN` and `T1015|IR-NYC`) are light amber `#FFEB9C`; no other cell of those rows with a FALSE, and no cell of the 13 rows with All Match TRUE, is highlighted.
+
+**Notes**
+
+Run `RS-03` reuses the `Main` Setup, because every scenario needs a run. Not asserted (unruled): whether the other cells of an `Only in Comparison` row are also tinted.
+
+### RS-04 — Filters
+
+- **Kind:** results-screen
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Reference.xlsx`
+
+**Setup `RS-04`** (`setups/RS-04.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Run `RS-04` (the `Main` Setup). All Match = FALSE shows exactly `T1005|IR-NYC`, `T1008|CR-LDN`, `T1010|EQ-HKG`, `T1012|FX-LDN`, `T1014|IR-NYC`. `Only in Comparison` shows exactly `T1011|FX-LDN`, `T1015|IR-NYC`. Mismatches in Notional: `T1005|IR-NYC`, `T1014|IR-NYC`; Trade Date: `T1008|CR-LDN`; Counterparty: `T1010|EQ-HKG`; Rate: `T1012|FX-LDN`, `T1014|IR-NYC`. Key search `T101`: the 10 keys `T1010|EQ-HKG` to `T1019|EQ-HKG`; `T1021` (Only in Reference): no rows. Clearing the filter shows all 20 rows.
+
+**Notes**
+
+Run `RS-04` reuses the `Main` Setup, because every scenario needs a run. The search texts use the keys' own case and match the start of the key, so the result is the same whether the search is case-sensitive or not and whether it matches anywhere or only at the start. Combining filters is not asserted.
+
+### RS-05 — Duplicate Note
+
+- **Kind:** results-screen
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Reference.xlsx`
+
+**Setup `RS-05`** (`setups/RS-05.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `DU-06`; aggregation None; duplicate handling First occurrence
+- Reference: file `Reference.xlsx`, sheet `DU-06`; aggregation None; duplicate handling First occurrence
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Run `RS-05` (the DU-06 Setup, First occurrence on both sides): Duplicate Note `T8601` blank; `T8602` `Comparison: first of 3 rows used`; `T8603` `Reference: first of 2 rows used`; `T8604` `Comparison: first of 2 rows used; Reference: first of 2 rows used`. Run `DU-07` (Last occurrence): `T8702` `Comparison: last of 3 rows used`, `T8703` `Reference: last of 2 rows used`, `T8704` `Comparison: last of 2 rows used; Reference: last of 2 rows used`. Run `DU-08`: `T8803` `Comparison: first of 2 rows used`. The values shown are those of the row used.
+
+**Notes**
+
+Run `RS-05` reuses the DU-06 Setup, because every scenario needs a run.
+
+### RS-06 — Duplicates, Exceptions and Data issues sections
+
+- **Kind:** results-screen
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Reference.xlsx`
+
+**Setup `RS-06`** (`setups/RS-06.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `EX-08`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `EX-08`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Duplicates section: every duplicate key with its sides, row counts per side and handling (DU-06: `T8602` Comparison 3 / Reference 1, First row used; `T8603` 1 / 2; `T8604` 2 / 2 on both sides; DU-08: `T8802` both sides, `Excluded`; DU-04: `T8402`, `T8405` `Excluded`). Exceptions section: run `RS-06` (the EX-08 Setup) lists `E0805|` with Reference row 5, Notional `#DIV/0!`, Counterparty `BNP Paribas`; `Main` lists `T1015|IR-LDN` (row 15) and `T1021|FX-LDN` (row 21). Data issues section of run `RS-06`: 3 issues; filtering by type `Excel error value` leaves Comparison row 5 Counterparty `#N/A` and Reference row 5 Notional `#DIV/0!`; by type `Partly blank key` leaves Reference row 5 Book; by side Comparison leaves the first; by side Reference leaves the other two.
+
+**Notes**
+
+Run `RS-06` reuses the EX-08 Setup (its data has an exception and data issues of two types on both sides), because every scenario needs a run. Not asserted (unruled): how a row count of 0 is shown, and the order of the lists.
+
+### RS-07 — Duplicate Review opened from the Duplicates section
+
+- **Kind:** results-screen
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Reference.xlsx`
+
+**Setup `RS-07`** (`setups/RS-07.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `DU-12`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `DU-12`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Quantity` = Reference `Quantity`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+After run `RS-07` (the DU-12 Setup), clicking `T9203` (the second key) in the Duplicates section opens the Duplicate Review screen with `T9203` selected: Comparison rows 5, 6 and Reference row 5 stacked, every column in the Same line. Going back and clicking `T9201` opens it with `T9201` selected: Comparison rows 2, 3 and Reference rows 2, 3, as described in `expected/DU-12.json`.
+
+**Notes**
+
+Run `RS-07` reuses the DU-12 Setup, because every scenario needs a run. `T9201` repeats on both sides, so the duplicate pop-up total is unruled; the test clicks **Proceed** without checking the pop-up text.
+
+### RS-08 — Grid against expected results
+
+- **Kind:** results-screen
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Reference.xlsx`
+
+**Setup `RS-08`** (`setups/RS-08.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+For every scenario run whose expected file has a `full` result, or a `sameResultsAs` pointing at one, the rendered grid equals the expected `grid`: the same rows in C4 order, and for each row the key, Key Status, Duplicate Note, All Match, and each column's Reference value, Comparison value and Match, shown as displayed text.
+
+**Notes**
+
+Run `RS-08` reuses the `Main` Setup, because every scenario needs a run. The referenced scenarios are those listed in `expected/RS-08.json`.
+
+### EX-01 — Export to the folder
+
+- **Kind:** export
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Reference.xlsx`
+
+**Setup `EX-01`** (`setups/EX-01.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+In live folder mode (Chromium), **Export to Excel** after run `EX-01` (the `Main` Setup) writes `Comparison_vs_Reference_YYYYMMDD_HHMM.xlsx` into the chosen folder (C15: file names without extension), e.g. `Comparison_vs_Reference_20270401_0930.xlsx` at 09:30 on 1 April 2027; no download is offered and the source files are unchanged.
+
+**Notes**
+
+Run `EX-01` reuses the `Main` Setup, because every scenario needs a run. The e2e test fixes the browser clock and time zone (for example 2027-04-01 09:30 in Asia/Kolkata), so the time stamp in the file name is known. Ruling (for owner confirmation): `YYYYMMDD_HHMM` is the local date and time at which **Export to Excel** is clicked.
+
+### EX-02 — Second export within the same minute
+
+- **Kind:** export
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Reference.xlsx`
+
+**Setup `EX-02`** (`setups/EX-02.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Exporting run `EX-02` (the `Main` Setup) twice within the same minute writes `Comparison_vs_Reference_<stamp>.xlsx` and then `Comparison_vs_Reference_<stamp>_2.xlsx`; a third export in that minute writes `…_3.xlsx`. The first file is not overwritten.
+
+**Notes**
+
+Run `EX-02` reuses the `Main` Setup, because every scenario needs a run. The e2e test fixes the browser clock and time zone (for example 2027-04-01 09:30 in Asia/Kolkata), so the time stamp in the file name is known. Live folder mode (Chromium) only: in read-only folder mode the app cannot see earlier downloads.
+
+### EX-03 — Write access denied
+
+- **Kind:** export
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Reference.xlsx`
+
+**Setup `EX-03`** (`setups/EX-03.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+In live folder mode with write access to the folder denied, **Export to Excel** after run `EX-03` (the `Main` Setup) offers the workbook as a browser download named `Comparison_vs_Reference_YYYYMMDD_HHMM.xlsx`; nothing is written to the folder and no error stops the app.
+
+**Notes**
+
+Run `EX-03` reuses the `Main` Setup, because every scenario needs a run. The e2e test fixes the browser clock and time zone (for example 2027-04-01 09:30 in Asia/Kolkata), so the time stamp in the file name is known. Write denial is simulated as in UI-16 (the OPFS folder handle is wrapped).
+
+### EX-04 — Sheets
+
+- **Kind:** export
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Reference.xlsx`
+
+**Setup `EX-04`** (`setups/EX-04.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Run `EX-04` (the `Main` Setup, neither side aggregated) exports six sheets in §9.4 order: `Summary`, `Results`, `Annotated Comparison`, `Duplicates`, `Exceptions`, `Data Issues` (sheets with no rows keep their header row). Run `UI-12-reference-aggregated` (only the Reference side aggregated) also has all six. Run `AG-01` (Comparison side aggregated) has five: no `Annotated Comparison`. The Exceptions and Data Issues sheets of run `EX-08` hold its exception and its three data issues.
+
+**Notes**
+
+Run `EX-04` reuses the `Main` Setup, because every scenario needs a run.
+
+### EX-05 — Values and types
+
+- **Kind:** export
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Reference.xlsx`
+
+**Setup `EX-05`** (`setups/EX-05.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Cells hold original values with original types: number cells as numbers with their number format (`Main`: `#,##0.00`, `0.00%`), text as text (`Main` T1004 Reference `Notional Amt` stays the text `2500000`), date cells as dates formatted `dd/mm/yyyy`, booleans as booleans (TX-05), Excel error values as the text of the code (BL-06 `#N/A`, `#REF!`); Match and All Match as booleans, except `Only in Comparison`, which is text; aggregated results as numbers (AG-01).
+
+**Notes**
+
+Run `EX-05` reuses the `Main` Setup, because every scenario needs a run. Not asserted (unruled): the number format of an aggregated result, and how a date cell with a time part is exported (DT-05 is not used).
+
+### EX-06 — Formatting
+
+- **Kind:** export
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Reference.xlsx`
+
+**Setup `EX-06`** (`setups/EX-06.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Results sheet of run `EX-06` (the `Main` Setup): the 6 FALSE Match cells and the 5 FALSE All Match cells are filled light red `#FFC7CE`; the `Only in Comparison` Key Status and All Match cells of `T1011|FX-LDN` and `T1015|IR-NYC` light amber `#FFEB9C`. Annotated Comparison: the 6 FALSE Match cells light red. On every sheet the header row is bold, frozen and has a filter.
+
+**Notes**
+
+Run `EX-06` reuses the `Main` Setup, because every scenario needs a run. Ruling (for owner confirmation): §9.4 asks only for light red FALSE cells on the Annotated Comparison sheet, so whether its `Only in Comparison` Key Status cells are amber is not asserted.
+
+### EX-07 — Results sheet against the screen
+
+- **Kind:** export
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Reference.xlsx`
+
+**Setup `EX-07`** (`setups/EX-07.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+For every scenario run that produces a results grid, the exported Results sheet has the same rows, in the same order, the same columns and the same values as the on-screen grid, and both equal the `grid` of the expected file.
+
+**Notes**
+
+Run `EX-07` reuses the `Main` Setup, because every scenario needs a run. The referenced scenarios are those listed in `expected/EX-07.json`.
+
+### EX-08 — Annotated Comparison
+
+- **Kind:** export
+- **Files and sheets:** `Comparison.xlsx` sheets `EX-08`; `Reference.xlsx` sheets `EX-08`
+
+**Setup `EX-08`** (`setups/EX-08.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `EX-08`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `EX-08`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+The Annotated Comparison sheet of run `EX-08` has the header row `Key`, `Key Status`, `Duplicate Note`, `Trade ID`, `Book`, `Notional`, `Notional_Reference (2)`, `Notional_Match`, `Notional_Reference`, `Counterparty`, `Counterparty_Reference`, `Counterparty_Match`, `Currency`: the sheet already has `Notional_Reference`, so the inserted header gets ` (2)`. Every source row is included in source row order: rows 2, 3, 5 `Found` (E0802 `Notional_Reference (2)` 2500000, `Notional_Match` FALSE, while the existing `Notional_Reference` keeps 2400000; E0803 `Counterparty` `#N/A`, `Counterparty_Match` FALSE), row 4 (empty, skipped) with blank added columns, row 6 `Only in Comparison` with blank `_Reference` and `_Match` cells. Engine results: 3 keys `Found`, 1 `Only in Comparison` (`E0804|CR-LDN`), 1 `Only in Reference` (`E0805|`, a partly blank key); mismatches Notional 1, Counterparty 1; All Match FALSE 2; data issues: 2 `Excel error value`, 1 `Partly blank key`.
+
+**Notes**
+
+Rulings (for owner confirmation): (1) the Annotated Comparison `Key` is the displayed key of that row (§6.2 "the row being shown"), as for the Duplicates sheet; (2) the sheet keeps the source row numbers: sheet row n holds source row n (header row 1), so a skipped empty row stays in place with every cell blank; (3) a `Duplicate (not used)` or `Duplicate (excluded)` row's `Duplicate Note`, `<Column>_Reference` and `<Column>_Match` cells are not asserted (SPEC leaves them open). Trade IDs are 5 characters and Books 6 on every row, so no Key Pair is padded. The sheet also gives RS-06 a run with an exception and data issues of two types on both sides.
+
+### EX-09 — Duplicates sheet
+
+- **Kind:** export
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Reference.xlsx`
+
+**Setup `EX-09`** (`setups/EX-09.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `DU-12`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `DU-12`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Quantity` = Reference `Quantity`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+The Duplicates sheet of run `EX-09` (the DU-12 Setup) has the columns `Side`, `Source Row`, `Key`, `Key Status`, `Handling Applied`, `Differing Columns`, then the §6.7 layout `Trade ID`, `Notional / Notional Amt`, `Quantity`, `Counterparty`, `Book`, `Trader`, `Region`, `Status`, and 7 rows: `T9201` Comparison rows 2, 3 and Reference rows 2, 3 (Differing Columns `Notional / Notional Amt, Trader, Status`), then `T9203` Comparison rows 5, 6 and Reference row 5 (Differing Columns blank); every row `Duplicate (excluded)`, `Excluded`, with original values.
+
+**Notes**
+
+Rulings (for owner confirmation): (1) `Differing Columns` lists the differing column headers of the key in layout order, joined with `, ` (as the Same line of §6.7), on every row of the key, and is blank when nothing differs; (2) the Duplicates sheet shows every layout column in full (it does not collapse the same columns); (3) the `Key` column is the displayed key of that row (§6.2 "the row being shown"); (4) the single Reference row of `T9203` is included, because it is a row of a duplicate key ("every row of every duplicate key, from both sides"); (5) rows are ordered by key (C19) and, within a key, Comparison rows then Reference rows in source order (as the Duplicate Review stack); tests compare rows order-insensitively.
+
+### EX-10 — Network
+
+- **Kind:** export
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Reference.xlsx`
+
+**Setup `EX-10`** (`setups/EX-10.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+From page load through choosing the folder, run `EX-10` (the `Main` Setup), the results screens and **Export to Excel**, the browser makes no request other than for the app's own files on its own origin: no CDN, font host, analytics or other host. The source files are unchanged (IN-23).
+
+**Notes**
+
+Run `EX-10` reuses the `Main` Setup, because every scenario needs a run.
+
+### EX-11 — Export in read-only folder mode (WebKit)
+
+- **Kind:** export
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Reference.xlsx`
+
+**Setup `EX-11`** (`setups/EX-11.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional Amt`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+In WebKit (read-only folder mode), **Export to Excel** after run `EX-11` (the `Main` Setup) saves the workbook as a download named `Comparison_vs_Reference_YYYYMMDD_HHMM.xlsx`, the same name as live folder mode, with the same sheets and the same cells (values, types, number formats and fills) as the live folder mode export of the same run at the same clock time.
+
+**Notes**
+
+Run `EX-11` reuses the `Main` Setup, because every scenario needs a run. The e2e test fixes the browser clock and time zone (for example 2027-04-01 09:30 in Asia/Kolkata), so the time stamp in the file name is known. The workbooks are compared cell by cell, not byte by byte.

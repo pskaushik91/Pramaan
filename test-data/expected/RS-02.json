@@ -1,0 +1,22 @@
+{
+  "id": "RS-02",
+  "kind": "results-screen",
+  "runs": [
+    {
+      "run": "RS-02",
+      "scope": "sameResultsAs",
+      "sameResultsAs": "Main"
+    }
+  ],
+  "references": ["IN-02", "AG-01"],
+  "assertions": [
+    {
+      "type": "behaviour",
+      "description": "Run RS-02 (the Main Setup). The results grid's columns, left to right, are exactly: Key, Key Status, Duplicate Note, All Match, Notional_Reference, Notional_Comparison, Notional_Match, Trade Date_Reference, Trade Date_Comparison, Trade Date_Match, Counterparty_Reference, Counterparty_Comparison, Counterparty_Match, Rate_Reference, Rate_Comparison, Rate_Match (SPEC 9.2: one triple per Compare Pair in table order, named after the Comparison header, so the Reference column Notional Amt appears as Notional_Reference). The grid has 20 rows, one per Comparison key with status Found or Only in Comparison, in the order of the grid of run Main in expected/IN-02.json (Comparison source order: T1001|FX-LDN first, T1020|FX-LDN last); the Only in Reference keys T1015|IR-LDN and T1021|FX-LDN are not in it. Values are original values as displayed in the source file: row T1001|FX-LDN shows Notional_Reference and Notional_Comparison 1,250,000.00, Trade Date_Reference and Trade Date_Comparison 01/03/2027, Counterparty Barclays, Rate 4.25%, every Match TRUE, All Match TRUE, Duplicate Note blank; row T1004|IR-LDN shows Notional_Reference 2500000 (the Reference text cell as stored) and Notional_Comparison 2,500,000.00, Notional_Match TRUE; row T1003|IR-LDN shows Counterparty_Reference DEUTSCHE BANK and Counterparty_Comparison Deutsche Bank, TRUE; row T1005|IR-NYC shows Notional_Reference 3,000,500.00, Notional_Comparison 3,000,000.00, Notional_Match FALSE, All Match FALSE; row T1011|FX-LDN shows Key Status Only in Comparison, All Match Only in Comparison, every _Reference and _Match cell blank, and the Comparison values (Notional_Comparison 1,250,000.00, Trade Date_Comparison 12/03/2027, Counterparty_Comparison Goldman Sachs, Rate_Comparison 4.25%). Every other cell equals the grid of run Main shown as display text (C18)."
+    },
+    {
+      "type": "behaviour",
+      "description": "On an aggregated side the grid shows the aggregated result. Run AG-01 (Comparison side Aggregate by key, Sum on Notional): columns Key, Key Status, Duplicate Note, All Match, Notional_Reference, Notional_Comparison, Notional_Match; rows T0101 (Notional_Comparison 1000000), T0102 (Notional_Comparison 400000, the sum of Comparison rows 3, 4 and 6), T0103 (Notional_Comparison 500000, the sum of rows 5 and 7, against Notional_Reference 600000, Notional_Match FALSE), as in expected/AG-01.json."
+    }
+  ]
+}

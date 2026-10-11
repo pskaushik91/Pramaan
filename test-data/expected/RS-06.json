@@ -1,0 +1,26 @@
+{
+  "id": "RS-06",
+  "kind": "results-screen",
+  "runs": [
+    {
+      "run": "RS-06",
+      "scope": "sameResultsAs",
+      "sameResultsAs": "EX-08"
+    }
+  ],
+  "references": ["EX-08", "IN-02", "DU-04", "DU-06", "DU-08", "BL-06"],
+  "assertions": [
+    {
+      "type": "behaviour",
+      "description": "Duplicates section: it lists every duplicate key of the run's expected file, each with the side or sides on which it repeats, the row count on each side and the handling applied, and each key links to the Duplicate Review screen (RS-07). Run DU-06: T8602 repeats on Comparison, Comparison 3 rows, Reference 1, First row used; T8603 repeats on Reference, Comparison 1, Reference 2, First row used; T8604 repeats on Comparison and Reference, 2 and 2, First row used on both. Run DU-08: T8802 repeats on Comparison and Reference, 2 and 2, Excluded (on both sides, although Comparison is set to First occurrence); T8803 repeats on Comparison, 2 and 1, First row used. Run DU-04: T8402 repeats on Comparison, 2 and 1, Excluded; T8405 repeats on Comparison, Comparison 2 rows and no Reference row, Excluded. Run RS-06 (the EX-08 Setup) has no duplicate keys: the section is empty."
+    },
+    {
+      "type": "behaviour",
+      "description": "Exceptions section: it lists the keys with status Only in Reference from the run's expected exceptions, each with its Reference source row and its Reference compare values labelled by the Compare Pair's Comparison header (C14). Run RS-06 (the EX-08 Setup): exactly E0805| (a partly blank key), Reference row 5, Notional #DIV/0!, Counterparty BNP Paribas. Run Main: exactly T1015|IR-LDN, row 15, Notional 1,800,000.00 (labelled Notional, not Notional Amt), Trade Date 17/03/2027, Counterparty JPMorgan, Rate 4.75%; and T1021|FX-LDN, row 21, Notional 2,000,000.00, Trade Date 25/03/2027, Counterparty Goldman Sachs, Rate 4.25%. Run DU-04: exactly T8404, row 4, Notional 750000, Counterparty Nomura (the duplicate T8402, which is also on Reference, is not an exception)."
+    },
+    {
+      "type": "behaviour",
+      "description": "Data issues section, run RS-06 (the EX-08 Setup): it lists exactly the 3 data issues of run EX-08, each with side, source row, column, original value and issue type: Comparison, row 5, Counterparty, #N/A, Excel error value; Reference, row 5, Book, blank, Partly blank key; Reference, row 5, Notional, #DIV/0!, Excel error value. Filter by issue type Excel error value: the two Excel error value rows only. Filter by issue type Partly blank key: the Reference row 5 Book row only. Filter by side Comparison: the Comparison row 5 Counterparty row only. Filter by side Reference: the two Reference rows only. Clearing the filters shows all 3. Run BL-06: 3 Excel error value issues; filter by side Comparison leaves rows 2 and 3 (#N/A), by side Reference leaves row 2 (#REF!), and filtering by any other issue type leaves none. Not asserted: the order of the lists, and how a row count of 0 is shown."
+    }
+  ]
+}
