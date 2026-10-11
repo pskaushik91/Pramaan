@@ -4,20 +4,22 @@
  */
 
 /** Non-breaking spaces (no-break, narrow no-break, figure space) and tabs are treated as ordinary spaces. */
-const SPACE_LIKE = /[   \t]/g;
+const SPACE_LIKE = /[\u00A0\u202F\u2007\t]/g;
 /** Zero-width characters are removed: zero-width space, non-joiner, joiner, word joiner and the BOM. */
-const ZERO_WIDTH = /[​‌‍⁠﻿]/g;
-const EDGE_SPACES = /^ +| +$/g;
+const ZERO_WIDTH = /[\u200B\u200C\u200D\u2060\uFEFF]/g;
+/** Trimmed from both ends: spaces, and line breaks (an Alt+Enter at the end of a cell). Owner ruling, Phase 1 Q1. */
+const EDGE_SPACES = /^[ \r\n\u2028\u2029]+|[ \r\n\u2028\u2029]+$/g;
 
 /**
  * Cleans text for matching and comparing (SPEC §8.1): non-breaking spaces and tabs become spaces, zero-width
- * characters are removed, and leading and trailing spaces are trimmed. Internal spaces are kept exactly.
+ * characters are removed, and leading and trailing spaces and line breaks are trimmed. Internal spaces and line
+ * breaks are kept exactly.
  */
 export function cleanText(text: string): string {
   return text.replace(SPACE_LIKE, ' ').replace(ZERO_WIDTH, '').replace(EDGE_SPACES, '');
 }
 
-/** True when text is blank after cleaning: empty, or holding only spaces (SPEC §3 "Empty rows", §8 rule 2). */
+/** True when text is blank after cleaning: empty, or holding only spaces and line breaks (SPEC §3 "Empty rows", §8 rule 2). */
 export function isBlankText(text: string): boolean {
   return cleanText(text) === '';
 }

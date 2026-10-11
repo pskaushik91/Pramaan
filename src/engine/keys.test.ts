@@ -63,10 +63,15 @@ describe('keyText: step 1, convert to text (SPEC §6.1)', () => {
 
 describe('keyText: step 2, clean whitespace (SPEC §6.1, KY-05, KY-12)', () => {
   it('treats non-breaking spaces and tabs as spaces, removes zero-width characters and trims', () => {
-    expect(keyText(text('T9801 '))).toBe('T9801');
-    expect(keyText(text('T98​02'))).toBe('T9802');
-    expect(keyText(text(' T9803​'))).toBe('T9803');
+    expect(keyText(text('T9801\u00A0'))).toBe('T9801');
+    expect(keyText(text('T98\u200B02'))).toBe('T9802');
+    expect(keyText(text('\u00A0T9803\u200B'))).toBe('T9803');
     expect(keyText(text('\tFX-LDN '))).toBe('FX-LDN');
+    expect(keyText(text('T123\r\n'))).toBe('T123');
+  });
+
+  it('keeps placeholders in key columns as ordinary text (owner ruling, Phase 1 Q2)', () => {
+    for (const placeholder of ['N/A', 'NULL', 'nil']) expect(keyText(text(placeholder))).toBe(placeholder);
   });
 
   it('keeps case: matching is case-insensitive later', () => {
@@ -146,7 +151,7 @@ describe('displayed key (SPEC §6.2, KY-13)', () => {
 
   it('keeps original text exactly, including spaces and invisible characters (KY-05, KY-12)', () => {
     expect(displayedKey([text('T9202 '), text('FX-LDN')], ['T9202', 'FX-LDN'])).toBe('T9202 |FX-LDN');
-    expect(displayedKey([text('T98​02')], ['T9802'])).toBe('T98​02');
+    expect(displayedKey([text('T98\u200B02')], ['T9802'])).toBe('T98\u200B02');
   });
 
   it('shows a | inside a value as it is (KY-07)', () => {

@@ -3,20 +3,30 @@ import { cleanText, codePointLength, findHeaderColumns, headersMatch, isBlankTex
 
 describe('cleanText (SPEC §8.1, §6.1 step 2)', () => {
   it('treats non-breaking spaces and tabs as ordinary spaces', () => {
-    expect(cleanText('New York')).toBe('New York');
+    expect(cleanText('New\u00A0York')).toBe('New York');
     expect(cleanText('New\tYork')).toBe('New York');
-    expect(cleanText('1 000')).toBe('1 000');
+    expect(cleanText('1\u202F000')).toBe('1 000');
   });
 
   it('removes zero-width characters', () => {
-    expect(cleanText('T98​02')).toBe('T9802');
-    expect(cleanText('‌A‍B⁠C﻿')).toBe('ABC');
+    expect(cleanText('T98\u200B02')).toBe('T9802');
+    expect(cleanText('\u200CA\u200DB\u2060C\uFEFF')).toBe('ABC');
   });
 
   it('trims leading and trailing spaces, including ones that were non-breaking spaces or tabs', () => {
     expect(cleanText('  T9202 ')).toBe('T9202');
-    expect(cleanText(' T9803​')).toBe('T9803');
+    expect(cleanText('\u00A0T9803\u200B')).toBe('T9803');
     expect(cleanText('\tFX-LDN\t')).toBe('FX-LDN');
+  });
+
+  it('trims line breaks at either end, such as an Alt+Enter after a value (owner ruling, Phase 1 Q1)', () => {
+    expect(cleanText('T123\n')).toBe('T123');
+    expect(cleanText('\r\nT123 \r\n ')).toBe('T123');
+    expect(cleanText(' \nNew York\t\n')).toBe('New York');
+  });
+
+  it('keeps line breaks inside the value', () => {
+    expect(cleanText('Line 1\nLine 2')).toBe('Line 1\nLine 2');
   });
 
   it('keeps internal spaces exactly; repeated spaces are not collapsed', () => {
@@ -29,7 +39,7 @@ describe('cleanText (SPEC §8.1, §6.1 step 2)', () => {
 });
 
 describe('isBlankText (SPEC §3: a cell holding only spaces counts as blank)', () => {
-  it.each(['', ' ', '   ', ' ', '\t', '​', '  \t '])('%j is blank', (text) => {
+  it.each(['', ' ', '   ', '\n', ' \r\n ', '\u00A0', '\t', '\u200B', ' \u00A0\t '])('%j is blank', (text) => {
     expect(isBlankText(text)).toBe(true);
   });
 
@@ -41,9 +51,10 @@ describe('isBlankText (SPEC §3: a cell holding only spaces counts as blank)', (
 describe('header matching rule (SPEC §4.2)', () => {
   it('trims, treats non-breaking spaces and tabs as spaces, and ignores case', () => {
     expect(headersMatch('Notional ', 'notional')).toBe(true);
-    expect(headersMatch(' Trade\tID', 'trade id')).toBe(true);
+    expect(headersMatch('\u00A0Trade\tID', 'trade id')).toBe(true);
     expect(headersMatch('TRADE ID', 'Trade ID')).toBe(true);
-    expect(normaliseHeader('  Notional Amt ')).toBe('notional amt');
+    expect(headersMatch('Notional\n', 'notional')).toBe(true);
+    expect(normaliseHeader('  Notional Amt\u00A0')).toBe('notional amt');
   });
 
   it('keeps internal spaces', () => {

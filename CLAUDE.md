@@ -62,6 +62,15 @@ Keep two forms of every value side by side:
 - **Network.** At run time the app makes no requests other than for its own files. Bundle every library and font (use `@fontsource/*`, never Google Fonts or a CDN), and add no analytics (EX-10).
 - **Writes.** Source files are never modified. The only files the app writes are the export workbook and `<name>.pramaan.json` setup files. Compare file and sheet names after Unicode NFC normalisation.
 
+## Owner rulings on points the spec leaves open
+
+Phase 0 conventions C1–C19 are in `test-data/README.md`, and rulings R1–R29 in `docs/phase-0-report.md`. Phase 1's decisions P1–P19 are in `docs/phase-1-report.md` §4. The owner ruled on these on 2026-10-11:
+
+- Trimming in text cleaning (§6.1, §8.1) and in the header matching rule removes line breaks (CR, LF, U+2028, U+2029) at both ends, as well as spaces. Line breaks inside a value are kept.
+- `N/A`, `NULL` and `nil` in a key column are ordinary text, not blank key parts.
+- A text date followed by any time-shaped text, even an impossible time such as `15/03/2027 25:00`, is date-like. The time is never checked.
+- The owner delegates small spec-open decisions to the developer. Decide them, then list each call in the phase report.
+
 ## Stack decisions
 
 The product owner left library choice to us. Prefer popular, well-supported libraries over hand-rolled code, and keep the implementation conventional. These were chosen in October 2026. Before using them, check the current API docs: through context7 when it's available, otherwise the library's own docs. These libraries change their APIs between major versions.
