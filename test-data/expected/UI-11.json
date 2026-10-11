@@ -1,0 +1,76 @@
+{
+  "id": "UI-11",
+  "kind": "ui",
+  "runs": [
+    {
+      "run": "UI-11",
+      "scope": "sameResultsAs",
+      "sameResultsAs": "Main"
+    }
+  ],
+  "references": ["IN-02", "DU-09", "DU-10", "KY-11"],
+  "assertions": [
+    {
+      "type": "liveKeyCheck",
+      "run": "UI-11",
+      "lines": ["✓ Key is unique in both files (20 and 20 rows)"]
+    },
+    {
+      "type": "liveKeyCheck",
+      "run": "DU-09",
+      "lines": ["⚠ 2 keys repeat in Comparison (5 rows). Handling: Exclude."]
+    },
+    {
+      "type": "liveKeyCheck",
+      "run": "DU-10",
+      "lines": [
+        "⚠ 3 keys repeat in Comparison (6 rows). Handling: First occurrence.",
+        "⚠ 2 keys repeat in Reference (4 rows). Handling: Exclude."
+      ]
+    },
+    {
+      "type": "liveKeyCheck",
+      "run": "DU-09-aggregated",
+      "lines": ["Comparison: 7 rows → 4 groups after aggregation"]
+    },
+    {
+      "type": "liveKeyCheck",
+      "run": "KY-11",
+      "lines": ["⚠ Trade ID holds numbers longer than 15 digits. Excel may already have changed their last digits."]
+    },
+    {
+      "type": "liveKeyCheck",
+      "run": "UI-11-sheet",
+      "lines": ["✓ Key is unique in both files (4 and 20 rows)"]
+    },
+    {
+      "type": "liveKeyCheck",
+      "run": "UI-11-files",
+      "lines": ["✓ Key is unique in both files (20 and 1,198 rows)"]
+    },
+    {
+      "type": "liveKeyCheck",
+      "run": "UI-11-book-key",
+      "lines": [
+        "⚠ 5 keys repeat in Comparison (20 rows). Handling: Exclude.",
+        "⚠ 5 keys repeat in Reference (20 rows). Handling: Exclude."
+      ]
+    },
+    {
+      "type": "liveKeyCheck",
+      "run": "UI-11-aggregated",
+      "lines": [
+        "⚠ 5 keys repeat in Comparison (20 rows). Handling: First occurrence.",
+        "Reference: 20 rows → 5 groups after aggregation"
+      ]
+    },
+    {
+      "type": "behaviour",
+      "description": "Each duplicate line (DU-09, DU-10, UI-11-book-key, UI-11-aggregated) carries the buttons [Review] and [Aggregate this side]; [Review] opens the Duplicate Review screen (DU-12) and [Aggregate this side] sets that side to Aggregate by key (DU-09). The live key check sits directly under the Key Pairs table and never disables Run. The listed lines must appear; other lines may also be shown."
+    },
+    {
+      "type": "behaviour",
+      "description": "Refresh on every change listed in SPEC 6.4, in one session, each step starting from the state the previous step left: (1) Load Main.pramaan.json: the unique line (20 and 20 rows). (2) Sheet: change the Comparison sheet to IN-17 (Comparison.xlsx): the line becomes the unique line (4 and 20 rows), as for run UI-11-sheet. (3) Sheet back to Main, then file: change the Reference file to Large Reference.xlsx and its sheet to Trades: the line becomes (20 and 1,198 rows), as for run UI-11-files. (4) Load Main.pramaan.json again, then Key Pairs: remove Key Pair row 1 (Trade ID): the unique line is replaced by the two lines of run UI-11-book-key. (5) Duplicate handling: set Comparison duplicate handling to First occurrence: the Comparison line now ends Handling: First occurrence. (6) Aggregation: set the Reference side to Aggregate by key: the Reference duplicate line is replaced by Reference: 20 rows → 5 groups after aggregation (with step 5 this is the line set of run UI-11-aggregated). (7) Set the Reference side back to None: the Reference duplicate line returns. (8) Add Key Pair Trade ID back and move it to row 1: the unique line (20 and 20 rows) returns. No step needs Run or any other click to refresh the line."
+    }
+  ]
+}

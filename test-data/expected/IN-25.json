@@ -1,0 +1,24 @@
+{
+  "id": "IN-25",
+  "kind": "ui",
+  "runs": [
+    {
+      "run": "IN-25",
+      "scope": "sameResultsAs",
+      "sameResultsAs": "Main"
+    }
+  ],
+  "references": ["IN-02"],
+  "assertions": [
+    {
+      "type": "folderListing",
+      "listed": ["Comparison.xlsx", "Reference.xlsx"],
+      "notListed": [".DS_Store", "._Comparison.xlsx", "Archive/Old Comparison.xlsx"],
+      "unreadable": []
+    },
+    {
+      "type": "behaviour",
+      "description": "In live folder mode and in read-only folder mode, .DS_Store and ._Comparison.xlsx (hidden files, names starting with a dot) are not shown in the folder list or the file dropdowns, not even marked Can't read this file. Neither the subfolder Archive nor its file Old Comparison.xlsx is listed: live folder mode scans the top level only, and in read-only folder mode the browser also passes Archive/Old Comparison.xlsx, which the app ignores. Run IN-25 (the Main Setup) gives the same results as run Main."
+    }
+  ]
+}

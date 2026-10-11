@@ -1,0 +1,24 @@
+{
+  "id": "IN-10",
+  "kind": "ui",
+  "runs": [
+    {
+      "run": "IN-10",
+      "scope": "sameResultsAs",
+      "sameResultsAs": "Main"
+    }
+  ],
+  "references": ["IN-02"],
+  "assertions": [
+    {
+      "type": "folderListing",
+      "listed": ["Comparison.xlsx", "Reference.xlsx"],
+      "notListed": ["~$Comparison.xlsx"],
+      "unreadable": []
+    },
+    {
+      "type": "behaviour",
+      "description": "In live folder mode and in read-only folder mode, the Excel lock file ~$Comparison.xlsx is not shown anywhere in the folder list or the file dropdowns (not even marked Can't read this file), while Comparison.xlsx is listed and selectable. Run IN-10 (the Main Setup) gives the same results as run Main."
+    }
+  ]
+}

@@ -1,0 +1,133 @@
+{
+  "id": "DU-08",
+  "kind": "engine",
+  "runs": [
+    {
+      "run": "DU-08",
+      "scope": "full",
+      "prepared": {
+        "comparison": {
+          "sourceRows": 5,
+          "skippedEmptyRows": [],
+          "rows": [
+            {
+              "row": 2, "keyParts": ["T8801"], "displayedKey": "T8801", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 1000000, "display": "1000000" },
+                "Counterparty": { "type": "text", "text": "Barclays" }
+              }
+            },
+            {
+              "row": 3, "keyParts": ["T8802"], "displayedKey": "T8802", "status": "Duplicate (excluded)",
+              "values": {
+                "Notional": { "type": "number", "number": 2000000, "display": "2000000" },
+                "Counterparty": { "type": "text", "text": "HSBC" }
+              }
+            },
+            {
+              "row": 4, "keyParts": ["T8802"], "displayedKey": "T8802", "status": "Duplicate (excluded)",
+              "values": {
+                "Notional": { "type": "number", "number": 2400000, "display": "2400000" },
+                "Counterparty": { "type": "text", "text": "HSBC" }
+              }
+            },
+            {
+              "row": 5, "keyParts": ["T8803"], "displayedKey": "T8803", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 500000, "display": "500000" },
+                "Counterparty": { "type": "text", "text": "UBS" }
+              }
+            },
+            {
+              "row": 6, "keyParts": ["T8803"], "displayedKey": "T8803", "status": "Duplicate (not used)",
+              "values": {
+                "Notional": { "type": "number", "number": 600000, "display": "600000" },
+                "Counterparty": { "type": "text", "text": "UBS" }
+              }
+            }
+          ]
+        },
+        "reference": {
+          "sourceRows": 4,
+          "skippedEmptyRows": [],
+          "rows": [
+            {
+              "row": 2, "keyParts": ["T8801"], "displayedKey": "T8801", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 1000000, "display": "1000000" },
+                "Counterparty": { "type": "text", "text": "Barclays" }
+              }
+            },
+            {
+              "row": 3, "keyParts": ["T8802"], "displayedKey": "T8802", "status": "Duplicate (excluded)",
+              "values": {
+                "Notional": { "type": "number", "number": 2000000, "display": "2000000" },
+                "Counterparty": { "type": "text", "text": "HSBC" }
+              }
+            },
+            {
+              "row": 4, "keyParts": ["T8802"], "displayedKey": "T8802", "status": "Duplicate (excluded)",
+              "values": {
+                "Notional": { "type": "number", "number": 2400000, "display": "2400000" },
+                "Counterparty": { "type": "text", "text": "HSBC" }
+              }
+            },
+            {
+              "row": 5, "keyParts": ["T8803"], "displayedKey": "T8803", "status": "Found",
+              "values": {
+                "Notional": { "type": "number", "number": 500000, "display": "500000" },
+                "Counterparty": { "type": "text", "text": "UBS" }
+              }
+            }
+          ]
+        }
+      },
+      "dataIssues": [],
+      "duplicates": [
+        {
+          "displayedKey": "T8802",
+          "repeatsOn": ["Comparison", "Reference"],
+          "rows": { "comparison": [3, 4], "reference": [3, 4] },
+          "handling": { "comparison": "Excluded", "reference": "Excluded" }
+        },
+        {
+          "displayedKey": "T8803",
+          "repeatsOn": ["Comparison"],
+          "rows": { "comparison": [5, 6], "reference": [5] },
+          "handling": { "comparison": "First row used" }
+        }
+      ],
+      "grid": [
+        {
+          "key": "T8801", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 1000000, "display": "1000000" }, "comparison": { "type": "number", "number": 1000000, "display": "1000000" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "Barclays" }, "comparison": { "type": "text", "text": "Barclays" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [2], "reference": [2] }
+        },
+        {
+          "key": "T8803", "keyStatus": "Found", "duplicateNote": "Comparison: first of 2 rows used", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 500000, "display": "500000" }, "comparison": { "type": "number", "number": 500000, "display": "500000" }, "match": true },
+            { "column": "Counterparty", "reference": { "type": "text", "text": "UBS" }, "comparison": { "type": "text", "text": "UBS" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [5], "reference": [5] }
+        }
+      ],
+      "exceptions": [],
+      "summary": {
+        "comparison": { "sourceRows": 5, "comparedRows": 2, "duplicateKeys": 2, "duplicateRows": 4 },
+        "reference": { "sourceRows": 4, "comparedRows": 2, "duplicateKeys": 1, "duplicateRows": 2 },
+        "found": 2,
+        "onlyInComparison": 0,
+        "onlyInReference": 0,
+        "duplicateExcludedKeys": 1,
+        "duplicateNotUsedRows": 1,
+        "mismatchesByColumn": { "Notional": 0, "Counterparty": 0 },
+        "allMatchFalse": 0,
+        "dataIssuesByType": {}
+      }
+    }
+  ]
+}

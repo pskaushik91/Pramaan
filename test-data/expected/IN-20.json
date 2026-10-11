@@ -1,0 +1,18 @@
+{
+  "id": "IN-20",
+  "kind": "engine",
+  "runs": [
+    {
+      "run": "IN-20",
+      "scope": "blocked",
+      "validation": [
+        {
+          "problem": "row1-merged",
+          "table": "Comparison sheet",
+          "message": "Row 1 of IN-20 has merged cells (B1:D1). Row 1 must be a single row of column headers.",
+          "mustMention": ["IN-20", "B1:D1"]
+        }
+      ]
+    }
+  ]
+}

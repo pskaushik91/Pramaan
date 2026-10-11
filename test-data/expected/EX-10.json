@@ -1,0 +1,22 @@
+{
+  "id": "EX-10",
+  "kind": "export",
+  "runs": [
+    {
+      "run": "EX-10",
+      "scope": "sameResultsAs",
+      "sameResultsAs": "Main"
+    }
+  ],
+  "references": ["IN-02", "IN-23"],
+  "assertions": [
+    {
+      "type": "sourceFilesUnchanged",
+      "files": ["Comparison.xlsx", "Reference.xlsx"]
+    },
+    {
+      "type": "behaviour",
+      "description": "In Chromium (live folder mode) and WebKit (read-only folder mode), serve the built app (npm run build, then npm run preview on localhost) and record every request the page makes (Playwright request events for the page and any worker), from the first page load through: choosing the folder, loading the Setup of run EX-10 (the Main Setup), Run (with the Summary panel, results grid, Duplicates, Exceptions and Data issues sections rendered), and Export to Excel. Every recorded request is to the app's own origin (the preview server's scheme, host and port) for one of the app's own built files (HTML, JavaScript, CSS, fonts, icons, worker scripts); blob: and data: URLs created by the page are allowed. There is no request to any other host: no CDN, no font service such as Google Fonts, no analytics or telemetry, and no request that carries file contents. The test also blocks every request to another origin (route abort) and checks that none was attempted. The source files are unchanged (as IN-23)."
+    }
+  ]
+}

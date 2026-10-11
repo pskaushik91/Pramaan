@@ -1,0 +1,23 @@
+{
+  "id": "EX-02",
+  "kind": "export",
+  "runs": [
+    {
+      "run": "EX-02",
+      "scope": "sameResultsAs",
+      "sameResultsAs": "Main"
+    }
+  ],
+  "references": ["IN-02"],
+  "assertions": [
+    {
+      "type": "exportFileName",
+      "run": "EX-02",
+      "pattern": "^Comparison_vs_Reference_\\d{8}_\\d{4}_2\\.xlsx$"
+    },
+    {
+      "type": "behaviour",
+      "description": "Live folder mode (Chromium), on a temporary copy of test-data/ with write access granted. The test fixes the browser time zone to Asia/Kolkata and the clock to 2027-04-01 09:30 local time, so every export below falls in the same minute. Load the Setup of run EX-02 (the Main Setup), Run, and click Export to Excel: the folder gets Comparison_vs_Reference_20270401_0930.xlsx. Click Export to Excel again: the folder gets Comparison_vs_Reference_20270401_0930_2.xlsx (the exportFileName pattern above is this second name), and the first file is unchanged (same bytes as before the second export). A third export in the same minute writes Comparison_vs_Reference_20270401_0930_3.xlsx. The same suffix is added when a file of that name is already in the folder for any other reason: with an existing file named Comparison_vs_Reference_20270401_0930.xlsx placed in a fresh copy of the folder before the first export, the first export is written as Comparison_vs_Reference_20270401_0930_2.xlsx. Read-only folder mode is not tested here (the app cannot see earlier downloads)."
+    }
+  ]
+}

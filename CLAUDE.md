@@ -8,7 +8,7 @@ Pramaan is a static, browser-only web app that compares a **Reference** sheet wi
 
 **`SPEC.md` is the authoritative requirements document.** Read the relevant sections before changing behaviour. This file records only how to work here and the decisions the spec leaves open.
 
-Status: greenfield. As of 2026-10-10 the repo holds only `SPEC.md`, and Phase 0 has not started. Keep this file up to date (especially **Commands**) as phases land.
+Status: Phase 0 complete and signed off by the product owner (2026-10-11), including the scenarios and expected results. The skeleton and tooling exist, and `test-data/` holds the files, Setups and hand-written expected results for all 149 §13 scenarios. No app logic yet. Phase 1 is next. Keep this file up to date (especially **Commands**) as phases land.
 
 ## How work proceeds (SPEC §12)
 
@@ -80,18 +80,21 @@ The product owner left library choice to us. Prefer popular, well-supported libr
   - **Chromium** runs live folder mode. An init script replaces `showDirectoryPicker` with a function that returns a preloaded Origin Private File System folder. Denied write access is simulated by wrapping that folder handle.
   - **WebKit** runs read-only folder mode, using `setInputFiles` on the `webkitdirectory` input.
 
-The UI should be modern, slick and clean. Use a restrained Mantine theme, generous spacing, one accent colour and a clear visual hierarchy on the long single-page setup screen. The spec's highlight colours are the only fixed colours.
+The UI should be modern, slick, clean and intuitive. Use a restrained Mantine theme, generous spacing, one accent colour and a clear visual hierarchy on the long single-page setup screen. The spec's highlight colours are the only fixed colours.
 
 ## Commands
 
-No scripts exist yet. Phase 0 creates them; keep this list in sync with `package.json`. Use `cross-env` for the `TZ` variables so the scripts also run on Windows.
+These match `package.json`; keep the two in sync. Scripts use `cross-env` for the `TZ` variables so they also run on Windows.
 
 - `npm run dev` starts the Vite dev server. `localhost` is a secure context, which the File System Access API requires.
-- `npm run build`, then `npm run preview`, serves the built app from a static server on localhost.
-- `npm test` runs Vitest twice, under `TZ=Asia/Kolkata` and under `TZ=UTC`.
-- `npm run test:e2e` runs Playwright in Chromium and WebKit.
-- `npm run typecheck` and `npm run lint` check types and lint rules.
-- `npm run gen:test-data` regenerates `test-data/`.
+- `npm run build` type-checks, then builds. `npm run preview` serves the built app from a static server on localhost.
+- `npm test` runs Vitest twice, under `TZ=Asia/Kolkata` and under `TZ=UTC`. It covers `src/**/*.test.ts`, `tests/test-data/**/*.test.ts`, `tests/lint/**/*.test.ts` (the engine lint-restriction self-test) and `tests/tooling/**/*.test.ts` (check:deps).
+- `npm run test:e2e` runs Playwright in Chromium and WebKit (starts the dev server on port 5173; first run needs `npx playwright install chromium webkit`).
+- `npm run typecheck` type-checks the three tsconfigs (`tsconfig.app.json`, `tsconfig.engine.json` without the DOM lib, `tsconfig.node.json`). `npm run lint` runs ESLint, including the engine restrictions.
+- `npm run check:deps` fails unless `package-lock.json` has at least one `xlsx` package and every one (found by path, or by `name` for an npm alias) comes from `cdn.sheetjs.com`. `npm test` runs the same check (`tests/tooling/check-deps.test.ts`).
+- `npm run gen:test-data` regenerates `test-data/` except `expected/` and `README.md` (`tsx scripts/test-data/generate.ts`). Afterwards `git status` must show no changes.
+- `npm run check:test-data` checks coverage and consistency of `test-data/` (every §13 ID has files, Setups and expected results; see `test-data/README.md`). The same check runs inside `npm test`.
+- Python tooling lives in `.venv` (`python3 -m venv .venv && .venv/bin/pip install -r scripts/test-data/requirements.txt`, which pins `msoffcrypto-tool==6.0.0`), used to encrypt and decrypt the password-protected test workbook. `npm run gen:test-data` and `npm test` (determinism tests) need it.
 
 To run a single test:
 
@@ -102,6 +105,7 @@ To run a single test:
 
 - A script generates `test-data/`, and the generated files are committed. So are `test-data/SCENARIOS.md`, with one entry per §13 scenario ID, and the machine-readable `test-data/expected/`. A check confirms that every scenario ID has files, a setup and expected results.
 - ExcelJS can't write `.xls`, so generate the `.xls` copy with SheetJS.
-- The password-protected workbook needs Python's `msoffcrypto-tool`, which isn't installed on this machine yet. Install it with `python3 -m venv .venv && .venv/bin/pip install msoffcrypto-tool`.
-- The generator must give the same output every time it runs, so pin each workbook's created and modified metadata. Encryption uses a random salt, so the encrypted file can't be byte-identical between runs. Agree with the owner how the determinism check should treat it.
+- The password-protected workbook needs Python's `msoffcrypto-tool` in `.venv` (see **Commands**).
+- The generator gives the same output every time it runs: each workbook's created and modified metadata is pinned. Encryption uses a random salt, so (owner decision, 2026-10-10) `Protected.xlsx` is re-encrypted only when its decrypted content changes, and the determinism check compares decrypted content.
+- Never re-save `Comparison.xlsx` from Excel: Excel would cache IN-12's uncached formula results. Regenerate instead.
 - `test-data/` deliberately holds a `.DS_Store` file, a `~$` lock file, a `._` file, a corrupt file and a subfolder (IN-08 to IN-10, IN-25). `.gitignore` is written to keep them. Check `git status` after regenerating to confirm they're tracked.

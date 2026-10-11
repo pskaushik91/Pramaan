@@ -1,0 +1,59 @@
+{
+  "id": "NU-10",
+  "kind": "engine",
+  "runs": [
+    {
+      "run": "NU-10",
+      "scope": "full",
+      "prepared": {
+        "comparison": {
+          "sourceRows": 2,
+          "skippedEmptyRows": [],
+          "rows": [
+            { "row": 2, "keyParts": ["N1001"], "displayedKey": "N1001", "status": "Found", "values": { "Notional": { "type": "number", "number": 100, "display": "100" } } },
+            { "row": 3, "keyParts": ["N1002"], "displayedKey": "N1002", "status": "Found", "values": { "Notional": { "type": "number", "number": 100, "display": "100" } } }
+          ]
+        },
+        "reference": {
+          "sourceRows": 2,
+          "skippedEmptyRows": [],
+          "rows": [
+            { "row": 2, "keyParts": ["N1001"], "displayedKey": "N1001", "status": "Found", "values": { "Notional": { "type": "number", "number": 100, "display": "100" } } },
+            { "row": 3, "keyParts": ["N1002"], "displayedKey": "N1002", "status": "Found", "values": { "Notional": { "type": "number", "number": 100.01, "display": "100.01" } } }
+          ]
+        }
+      },
+      "dataIssues": [],
+      "duplicates": [],
+      "grid": [
+        {
+          "key": "N1001", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 100, "display": "100" }, "comparison": { "type": "number", "number": 100, "display": "100" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [2], "reference": [2] }
+        },
+        {
+          "key": "N1002", "keyStatus": "Found", "duplicateNote": "", "allMatch": false,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 100.01, "display": "100.01" }, "comparison": { "type": "number", "number": 100, "display": "100" }, "match": false }
+          ],
+          "sourceRows": { "comparison": [3], "reference": [3] }
+        }
+      ],
+      "exceptions": [],
+      "summary": {
+        "comparison": { "sourceRows": 2, "comparedRows": 2, "duplicateKeys": 0, "duplicateRows": 0 },
+        "reference": { "sourceRows": 2, "comparedRows": 2, "duplicateKeys": 0, "duplicateRows": 0 },
+        "found": 2,
+        "onlyInComparison": 0,
+        "onlyInReference": 0,
+        "duplicateExcludedKeys": 0,
+        "duplicateNotUsedRows": 0,
+        "mismatchesByColumn": { "Notional": 1 },
+        "allMatchFalse": 1,
+        "dataIssuesByType": {}
+      }
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "UI-24",
+  "kind": "ui",
+  "runs": [],
+  "assertions": [
+    {
+      "type": "behaviour",
+      "description": "WebKit (read-only folder mode) only. Choose test-data/ and build on screen the Setup of run UI-24 (the same choices as UI-14: Comparison Main with duplicate handling Last occurrence; Reference Main aggregated with First occurrence; Key Pairs Book then Trade ID; Compare Pairs Rate (Avg), Notional = Notional Amt (Sum), Counterparty (Count), Trade Date (Count); Threshold 0.01; Ignore sign on). Click Save setup with the name UI-24 Saved: the file is saved as a browser download named UI-24 Saved.pramaan.json, equal as JSON to test-data/setups/UI-24.pramaan.json; nothing is written to the folder. Reload the page and choose the folder again with the test-data/ files plus the downloaded UI-24 Saved.pramaan.json at the top level: Saved setups lists UI-24 Saved.pramaan.json (with Main.pramaan.json and the other top-level setups). Load it: every choice above is restored, with no message about anything not restored."
+    }
+  ]
+}

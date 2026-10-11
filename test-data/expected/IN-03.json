@@ -1,0 +1,24 @@
+{
+  "id": "IN-03",
+  "kind": "engine",
+  "runs": [
+    {
+      "run": "Main-csv",
+      "scope": "sameResultsAs",
+      "sameResultsAs": "Main"
+    }
+  ],
+  "references": ["IN-02"],
+  "assertions": [
+    {
+      "type": "workbookSheets",
+      "file": "Comparison.csv",
+      "sheets": ["Comparison"]
+    },
+    {
+      "type": "workbookSheets",
+      "file": "Reference.csv",
+      "sheets": ["Reference"]
+    }
+  ]
+}

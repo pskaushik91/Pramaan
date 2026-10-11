@@ -1,0 +1,3 @@
+# Python tooling for the test-data generator (encrypts and decrypts test-data/Protected.xlsx).
+# Install: python3 -m venv .venv && .venv/bin/pip install -r scripts/test-data/requirements.txt
+msoffcrypto-tool==6.0.0

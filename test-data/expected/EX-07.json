@@ -1,0 +1,35 @@
+{
+  "id": "EX-07",
+  "kind": "export",
+  "runs": [
+    {
+      "run": "EX-07",
+      "scope": "sameResultsAs",
+      "sameResultsAs": "Main"
+    }
+  ],
+  "references": [
+    "IN-01", "IN-02", "IN-03", "IN-04", "IN-05", "IN-06", "IN-07", "IN-08", "IN-09", "IN-10", "IN-11", "IN-12",
+    "IN-13", "IN-14", "IN-15", "IN-16", "IN-17", "IN-18", "IN-22", "IN-23", "IN-24", "IN-25",
+    "KY-01", "KY-02", "KY-03", "KY-04", "KY-05", "KY-06", "KY-07", "KY-08", "KY-09", "KY-10", "KY-11", "KY-12", "KY-13",
+    "DU-01", "DU-02", "DU-03", "DU-04", "DU-05", "DU-06", "DU-07", "DU-08", "DU-09", "DU-10", "DU-11", "DU-12",
+    "AG-01", "AG-02", "AG-03", "AG-04", "AG-05", "AG-06", "AG-07", "AG-08", "AG-09", "AG-10", "AG-11",
+    "AG-13", "AG-14", "AG-15", "AG-16",
+    "NU-01", "NU-02", "NU-03", "NU-04", "NU-05", "NU-06", "NU-07", "NU-08", "NU-09", "NU-10", "NU-11", "NU-12",
+    "NU-13", "NU-14",
+    "TX-01", "TX-02", "TX-03", "TX-04", "TX-05", "TX-06",
+    "DT-01", "DT-02", "DT-03", "DT-04", "DT-05", "DT-06", "DT-07", "DT-08", "DT-09", "DT-10",
+    "BL-01", "BL-02", "BL-03", "BL-04", "BL-05", "BL-06", "BL-07",
+    "ST-01", "ST-02",
+    "UI-02", "UI-04", "UI-05", "UI-06", "UI-07", "UI-09", "UI-11", "UI-12", "UI-13", "UI-16", "UI-17", "UI-18",
+    "UI-19", "UI-21", "UI-22", "UI-25",
+    "RS-01", "RS-02", "RS-03", "RS-04", "RS-05", "RS-06", "RS-07",
+    "EX-01", "EX-02", "EX-03", "EX-04", "EX-05", "EX-06", "EX-08", "EX-09", "EX-10", "EX-11"
+  ],
+  "assertions": [
+    {
+      "type": "behaviour",
+      "description": "Which runs: in each referenced scenario, every run that produces a results grid: its expectation is full, sameResultsAs (any target) or summary. The references list every scenario, other than RS-08 and EX-07, with such a run (npm run check:test-data enforces this); blocked runs and runs with no expectation are not included. For each such run, in an e2e test in Chromium: load the run's Setup as in RS-08, run it (clicking Proceed at the duplicate pop-up when one appears), export, and open the workbook with ExcelJS. The Results sheet is identical to the same run's on-screen grid (SPEC section 13 EX-07): its header row equals the on-screen grid's column headers in the same order (Key, Key Status, Duplicate Note, All Match, then <Column>_Reference, <Column>_Comparison, <Column>_Match per Compare Pair in table order), and its data rows equal the on-screen grid row for row, in the same order: the same Key, Key Status, Duplicate Note, All Match and per-column values and Matches, each written with its type as in EX-05 (Match and All Match booleans except the text Only in Comparison; error values as the text of their code; blank as an empty cell). The fills match the on-screen highlighting (light red #FFC7CE on every FALSE Match and All Match cell, light amber #FFEB9C on the Only in Comparison Key Status and All Match cells). In addition, where the run's expectation is full, or its sameResultsAs chain ends at a full expectation (the runs RS-08 checks), the sheet also equals that expected grid, compared as display text as in RS-08 (a number cell is compared by its value and number format, a date cell by its date). Where the run has only a summary expectation, or its chain ends at one (for example DU-12, UI-19, RS-07, EX-09, UI-13), no expected grid exists and the sheet is checked against the screen only. Any difference fails the scenario and names the run, row and column."
+    }
+  ]
+}

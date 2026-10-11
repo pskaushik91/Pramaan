@@ -1,0 +1,59 @@
+{
+  "id": "DT-01",
+  "kind": "engine",
+  "runs": [
+    {
+      "run": "DT-01",
+      "scope": "full",
+      "prepared": {
+        "comparison": {
+          "sourceRows": 2,
+          "skippedEmptyRows": [],
+          "rows": [
+            { "row": 2, "keyParts": ["D0101"], "displayedKey": "D0101", "status": "Found", "values": { "Trade Date": { "type": "text", "text": "15/03/2027" } } },
+            { "row": 3, "keyParts": ["D0102"], "displayedKey": "D0102", "status": "Found", "values": { "Trade Date": { "type": "date", "date": "2027-06-30", "display": "30/06/2027" } } }
+          ]
+        },
+        "reference": {
+          "sourceRows": 2,
+          "skippedEmptyRows": [],
+          "rows": [
+            { "row": 2, "keyParts": ["D0101"], "displayedKey": "D0101", "status": "Found", "values": { "Trade Date": { "type": "date", "date": "2027-03-15", "display": "15/03/2027" } } },
+            { "row": 3, "keyParts": ["D0102"], "displayedKey": "D0102", "status": "Found", "values": { "Trade Date": { "type": "date", "date": "2027-06-30", "display": "30/06/2027" } } }
+          ]
+        }
+      },
+      "dataIssues": [],
+      "duplicates": [],
+      "grid": [
+        {
+          "key": "D0101", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Trade Date", "reference": { "type": "date", "date": "2027-03-15", "display": "15/03/2027" }, "comparison": { "type": "text", "text": "15/03/2027" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [2], "reference": [2] }
+        },
+        {
+          "key": "D0102", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Trade Date", "reference": { "type": "date", "date": "2027-06-30", "display": "30/06/2027" }, "comparison": { "type": "date", "date": "2027-06-30", "display": "30/06/2027" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [3], "reference": [3] }
+        }
+      ],
+      "exceptions": [],
+      "summary": {
+        "comparison": { "sourceRows": 2, "comparedRows": 2, "duplicateKeys": 0, "duplicateRows": 0 },
+        "reference": { "sourceRows": 2, "comparedRows": 2, "duplicateKeys": 0, "duplicateRows": 0 },
+        "found": 2,
+        "onlyInComparison": 0,
+        "onlyInReference": 0,
+        "duplicateExcludedKeys": 0,
+        "duplicateNotUsedRows": 0,
+        "mismatchesByColumn": { "Trade Date": 0 },
+        "allMatchFalse": 0,
+        "dataIssuesByType": {}
+      }
+    }
+  ]
+}

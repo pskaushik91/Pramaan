@@ -1,0 +1,41 @@
+{
+  "format": "pramaan-setup",
+  "formatVersion": 1,
+  "comparison": {
+    "file": "UTF-8 BOM.csv",
+    "sheet": "UTF-8 BOM",
+    "aggregation": "None",
+    "duplicateHandling": "Exclude"
+  },
+  "reference": {
+    "file": "Reference.xlsx",
+    "sheet": "IN-06",
+    "aggregation": "None",
+    "duplicateHandling": "Exclude"
+  },
+  "keyPairs": [
+    {
+      "comparison": "Trade ID",
+      "reference": "Trade ID"
+    }
+  ],
+  "comparePairs": [
+    {
+      "comparison": "Book",
+      "reference": "Book",
+      "function": null
+    },
+    {
+      "comparison": "Counterparty",
+      "reference": "Counterparty",
+      "function": null
+    },
+    {
+      "comparison": "Notional",
+      "reference": "Notional",
+      "function": null
+    }
+  ],
+  "threshold": 0,
+  "ignoreSign": false
+}

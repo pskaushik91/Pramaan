@@ -1,0 +1,77 @@
+{
+  "id": "DT-05",
+  "kind": "engine",
+  "runs": [
+    {
+      "run": "DT-05",
+      "scope": "full",
+      "prepared": {
+        "comparison": {
+          "sourceRows": 4,
+          "skippedEmptyRows": [],
+          "rows": [
+            { "row": 2, "keyParts": ["D0501"], "displayedKey": "D0501", "status": "Found", "values": { "Trade Date": { "type": "text", "text": "15/03/2027 14:30" } } },
+            { "row": 3, "keyParts": ["D0502"], "displayedKey": "D0502", "status": "Found", "values": { "Trade Date": { "type": "text", "text": "2027-03-15T14:30:00" } } },
+            { "row": 4, "keyParts": ["D0503"], "displayedKey": "D0503", "status": "Found", "values": { "Trade Date": { "type": "date", "date": "2027-03-15", "time": "18:00", "display": "15/03/2027 18:00" } } },
+            { "row": 5, "keyParts": ["D0504"], "displayedKey": "D0504", "status": "Found", "values": { "Trade Date": { "type": "date", "date": "2027-06-30", "display": "30/06/2027" } } }
+          ]
+        },
+        "reference": {
+          "sourceRows": 4,
+          "skippedEmptyRows": [],
+          "rows": [
+            { "row": 2, "keyParts": ["D0501"], "displayedKey": "D0501", "status": "Found", "values": { "Trade Date": { "type": "date", "date": "2027-03-15", "display": "15/03/2027" } } },
+            { "row": 3, "keyParts": ["D0502"], "displayedKey": "D0502", "status": "Found", "values": { "Trade Date": { "type": "date", "date": "2027-03-15", "display": "15/03/2027" } } },
+            { "row": 4, "keyParts": ["D0503"], "displayedKey": "D0503", "status": "Found", "values": { "Trade Date": { "type": "date", "date": "2027-03-15", "display": "15/03/2027" } } },
+            { "row": 5, "keyParts": ["D0504"], "displayedKey": "D0504", "status": "Found", "values": { "Trade Date": { "type": "date", "date": "2027-06-30", "display": "30/06/2027" } } }
+          ]
+        }
+      },
+      "dataIssues": [],
+      "duplicates": [],
+      "grid": [
+        {
+          "key": "D0501", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Trade Date", "reference": { "type": "date", "date": "2027-03-15", "display": "15/03/2027" }, "comparison": { "type": "text", "text": "15/03/2027 14:30" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [2], "reference": [2] }
+        },
+        {
+          "key": "D0502", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Trade Date", "reference": { "type": "date", "date": "2027-03-15", "display": "15/03/2027" }, "comparison": { "type": "text", "text": "2027-03-15T14:30:00" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [3], "reference": [3] }
+        },
+        {
+          "key": "D0503", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Trade Date", "reference": { "type": "date", "date": "2027-03-15", "display": "15/03/2027" }, "comparison": { "type": "date", "date": "2027-03-15", "time": "18:00", "display": "15/03/2027 18:00" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [4], "reference": [4] }
+        },
+        {
+          "key": "D0504", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Trade Date", "reference": { "type": "date", "date": "2027-06-30", "display": "30/06/2027" }, "comparison": { "type": "date", "date": "2027-06-30", "display": "30/06/2027" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [5], "reference": [5] }
+        }
+      ],
+      "exceptions": [],
+      "summary": {
+        "comparison": { "sourceRows": 4, "comparedRows": 4, "duplicateKeys": 0, "duplicateRows": 0 },
+        "reference": { "sourceRows": 4, "comparedRows": 4, "duplicateKeys": 0, "duplicateRows": 0 },
+        "found": 4,
+        "onlyInComparison": 0,
+        "onlyInReference": 0,
+        "duplicateExcludedKeys": 0,
+        "duplicateNotUsedRows": 0,
+        "mismatchesByColumn": { "Trade Date": 0 },
+        "allMatchFalse": 0,
+        "dataIssuesByType": {}
+      }
+    }
+  ]
+}

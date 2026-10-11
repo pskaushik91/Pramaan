@@ -1,0 +1,116 @@
+{
+  "id": "IN-15",
+  "kind": "engine",
+  "runs": [
+    {
+      "run": "IN-15",
+      "scope": "full",
+      "prepared": {
+        "comparison": {
+          "sourceRows": 3,
+          "skippedEmptyRows": [],
+          "rows": [
+            {
+              "row": 2, "keyParts": ["T8301"], "displayedKey": "T8301", "status": "Found",
+              "values": {
+                "Trade Date": { "type": "date", "date": "2027-03-15", "display": "15/03/2027" },
+                "Settlement Date": { "type": "date", "date": "2027-03-17", "display": "17/03/2027" },
+                "Notional": { "type": "number", "number": 1000000, "display": "1000000" }
+              }
+            },
+            {
+              "row": 3, "keyParts": ["T8302"], "displayedKey": "T8302", "status": "Found",
+              "values": {
+                "Trade Date": { "type": "date", "date": "2028-02-29", "display": "29/02/2028" },
+                "Settlement Date": { "type": "date", "date": "2028-03-02", "display": "02/03/2028" },
+                "Notional": { "type": "number", "number": 2000000, "display": "2000000" }
+              }
+            },
+            {
+              "row": 4, "keyParts": ["T8303"], "displayedKey": "T8303", "status": "Found",
+              "values": {
+                "Trade Date": { "type": "date", "date": "2027-12-31", "display": "31/12/2027" },
+                "Settlement Date": { "type": "date", "date": "2028-01-04", "display": "04/01/2028" },
+                "Notional": { "type": "number", "number": 500000, "display": "500000" }
+              }
+            }
+          ]
+        },
+        "reference": {
+          "sourceRows": 3,
+          "skippedEmptyRows": [],
+          "rows": [
+            {
+              "row": 2, "keyParts": ["T8301"], "displayedKey": "T8301", "status": "Found",
+              "values": {
+                "Trade Date": { "type": "date", "date": "2027-03-15", "display": "15/03/2027" },
+                "Settlement Date": { "type": "date", "date": "2027-03-17", "display": "17/03/2027" },
+                "Notional": { "type": "number", "number": 1000000, "display": "1000000" }
+              }
+            },
+            {
+              "row": 3, "keyParts": ["T8302"], "displayedKey": "T8302", "status": "Found",
+              "values": {
+                "Trade Date": { "type": "date", "date": "2028-02-29", "display": "29/02/2028" },
+                "Settlement Date": { "type": "date", "date": "2028-03-02", "display": "02/03/2028" },
+                "Notional": { "type": "number", "number": 2000000, "display": "2000000" }
+              }
+            },
+            {
+              "row": 4, "keyParts": ["T8303"], "displayedKey": "T8303", "status": "Found",
+              "values": {
+                "Trade Date": { "type": "date", "date": "2027-12-31", "display": "31/12/2027" },
+                "Settlement Date": { "type": "date", "date": "2028-01-04", "display": "04/01/2028" },
+                "Notional": { "type": "number", "number": 500000, "display": "500000" }
+              }
+            }
+          ]
+        }
+      },
+      "dataIssues": [],
+      "duplicates": [],
+      "grid": [
+        {
+          "key": "T8301", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Trade Date", "reference": { "type": "date", "date": "2027-03-15", "display": "15/03/2027" }, "comparison": { "type": "date", "date": "2027-03-15", "display": "15/03/2027" }, "match": true },
+            { "column": "Settlement Date", "reference": { "type": "date", "date": "2027-03-17", "display": "17/03/2027" }, "comparison": { "type": "date", "date": "2027-03-17", "display": "17/03/2027" }, "match": true },
+            { "column": "Notional", "reference": { "type": "number", "number": 1000000, "display": "1000000" }, "comparison": { "type": "number", "number": 1000000, "display": "1000000" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [2], "reference": [2] }
+        },
+        {
+          "key": "T8302", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Trade Date", "reference": { "type": "date", "date": "2028-02-29", "display": "29/02/2028" }, "comparison": { "type": "date", "date": "2028-02-29", "display": "29/02/2028" }, "match": true },
+            { "column": "Settlement Date", "reference": { "type": "date", "date": "2028-03-02", "display": "02/03/2028" }, "comparison": { "type": "date", "date": "2028-03-02", "display": "02/03/2028" }, "match": true },
+            { "column": "Notional", "reference": { "type": "number", "number": 2000000, "display": "2000000" }, "comparison": { "type": "number", "number": 2000000, "display": "2000000" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [3], "reference": [3] }
+        },
+        {
+          "key": "T8303", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Trade Date", "reference": { "type": "date", "date": "2027-12-31", "display": "31/12/2027" }, "comparison": { "type": "date", "date": "2027-12-31", "display": "31/12/2027" }, "match": true },
+            { "column": "Settlement Date", "reference": { "type": "date", "date": "2028-01-04", "display": "04/01/2028" }, "comparison": { "type": "date", "date": "2028-01-04", "display": "04/01/2028" }, "match": true },
+            { "column": "Notional", "reference": { "type": "number", "number": 500000, "display": "500000" }, "comparison": { "type": "number", "number": 500000, "display": "500000" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [4], "reference": [4] }
+        }
+      ],
+      "exceptions": [],
+      "summary": {
+        "comparison": { "sourceRows": 3, "comparedRows": 3, "duplicateKeys": 0, "duplicateRows": 0 },
+        "reference": { "sourceRows": 3, "comparedRows": 3, "duplicateKeys": 0, "duplicateRows": 0 },
+        "found": 3,
+        "onlyInComparison": 0,
+        "onlyInReference": 0,
+        "duplicateExcludedKeys": 0,
+        "duplicateNotUsedRows": 0,
+        "mismatchesByColumn": { "Trade Date": 0, "Settlement Date": 0, "Notional": 0 },
+        "allMatchFalse": 0,
+        "dataIssuesByType": {}
+      }
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "id": "IN-23",
+  "kind": "export",
+  "runs": [
+    {
+      "run": "IN-23",
+      "scope": "sameResultsAs",
+      "sameResultsAs": "Main"
+    }
+  ],
+  "references": ["IN-02"],
+  "assertions": [
+    {
+      "type": "sourceFilesUnchanged",
+      "files": ["Comparison.xlsx", "Reference.xlsx"]
+    },
+    {
+      "type": "behaviour",
+      "description": "Hash Comparison.xlsx and Reference.xlsx, run IN-23 (the Main Setup) to completion and, from Phase 5, export the results; the hashes taken afterwards equal the hashes taken before."
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "id": "UI-02",
+  "kind": "ui",
+  "runs": [
+    {
+      "run": "UI-02",
+      "scope": "sameResultsAs",
+      "sameResultsAs": "Main"
+    }
+  ],
+  "references": ["IN-01", "IN-02"],
+  "assertions": [
+    {
+      "type": "folderListing",
+      "listed": [
+        "Comparison.xlsx", "Reference.xlsx", "Comparison.xls", "Reference.xls", "Comparison.csv", "Reference.csv",
+        "Dates 1904.xlsx", "Large Comparison.xlsx", "Large Reference.xlsx"
+      ],
+      "notListed": [],
+      "unreadable": ["Corrupt.xlsx", "Protected.xlsx"],
+      "savedSetups": ["Main.pramaan.json", "UI-15 Renamed header.pramaan.json", "UI-25 Soci\u00e9t\u00e9.pramaan.json"]
+    },
+    {
+      "type": "workbookSheets",
+      "file": "Large Reference.xlsx",
+      "sheets": ["Trades"]
+    },
+    {
+      "type": "behaviour",
+      "description": "Work on a temporary copy of test-data/ from which Large Reference.xlsx has been left out. Choose the folder: every supported top-level file is listed with its sheets (Comparison.xlsx with exactly the sheets of the IN-01 workbookSheets assertion, in workbook order), the unreadable files are marked Can't read this file, and the Saved setups list shows Main.pramaan.json, UI-15 Renamed header.pramaan.json and UI-25 Soci\u00e9t\u00e9.pramaan.json; Large Reference.xlsx is not listed. Then add Large Reference.xlsx to the folder (copy it from test-data/). Live folder mode (Chromium): write it into the OPFS folder and click Rescan. Read-only folder mode (WebKit): the button is labelled Choose folder again; click it and give the input the file list now including Large Reference.xlsx. After that, Large Reference.xlsx is listed and selectable and its sheet dropdown shows exactly Trades; the other files are still listed. The folderListing assertion above is the state after the Rescan. Run UI-02 (the Main Setup) gives the same results as run Main."
+    }
+  ]
+}

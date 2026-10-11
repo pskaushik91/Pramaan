@@ -1,0 +1,68 @@
+{
+  "id": "TX-01",
+  "kind": "engine",
+  "runs": [
+    {
+      "run": "TX-01",
+      "scope": "full",
+      "prepared": {
+        "comparison": {
+          "sourceRows": 3,
+          "skippedEmptyRows": [],
+          "rows": [
+            { "row": 2, "keyParts": ["X0101"], "displayedKey": "X0101", "status": "Found", "values": { "Counterparty": { "type": "text", "text": "BARCLAYS" } } },
+            { "row": 3, "keyParts": ["X0102"], "displayedKey": "X0102", "status": "Found", "values": { "Counterparty": { "type": "text", "text": "hsbc" } } },
+            { "row": 4, "keyParts": ["X0103"], "displayedKey": "X0103", "status": "Found", "values": { "Counterparty": { "type": "text", "text": "UBS" } } }
+          ]
+        },
+        "reference": {
+          "sourceRows": 3,
+          "skippedEmptyRows": [],
+          "rows": [
+            { "row": 2, "keyParts": ["X0101"], "displayedKey": "X0101", "status": "Found", "values": { "Counterparty": { "type": "text", "text": "Barclays" } } },
+            { "row": 3, "keyParts": ["X0102"], "displayedKey": "X0102", "status": "Found", "values": { "Counterparty": { "type": "text", "text": "HSBC" } } },
+            { "row": 4, "keyParts": ["X0103"], "displayedKey": "X0103", "status": "Found", "values": { "Counterparty": { "type": "text", "text": "UBS" } } }
+          ]
+        }
+      },
+      "dataIssues": [],
+      "duplicates": [],
+      "grid": [
+        {
+          "key": "X0101", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Counterparty", "reference": { "type": "text", "text": "Barclays" }, "comparison": { "type": "text", "text": "BARCLAYS" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [2], "reference": [2] }
+        },
+        {
+          "key": "X0102", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Counterparty", "reference": { "type": "text", "text": "HSBC" }, "comparison": { "type": "text", "text": "hsbc" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [3], "reference": [3] }
+        },
+        {
+          "key": "X0103", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Counterparty", "reference": { "type": "text", "text": "UBS" }, "comparison": { "type": "text", "text": "UBS" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [4], "reference": [4] }
+        }
+      ],
+      "exceptions": [],
+      "summary": {
+        "comparison": { "sourceRows": 3, "comparedRows": 3, "duplicateKeys": 0, "duplicateRows": 0 },
+        "reference": { "sourceRows": 3, "comparedRows": 3, "duplicateKeys": 0, "duplicateRows": 0 },
+        "found": 3,
+        "onlyInComparison": 0,
+        "onlyInReference": 0,
+        "duplicateExcludedKeys": 0,
+        "duplicateNotUsedRows": 0,
+        "mismatchesByColumn": { "Counterparty": 0 },
+        "allMatchFalse": 0,
+        "dataIssuesByType": {}
+      }
+    }
+  ]
+}

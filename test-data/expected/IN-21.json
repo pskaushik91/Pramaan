@@ -1,0 +1,19 @@
+{
+  "id": "IN-21",
+  "kind": "engine",
+  "runs": [
+    {
+      "run": "IN-21",
+      "scope": "blocked",
+      "validation": [
+        {
+          "problem": "header-ambiguous",
+          "table": "Compare Pairs",
+          "row": 1,
+          "header": "Notional",
+          "mustMention": ["Compare Pairs", "row 1", "IN-21", "Notional"]
+        }
+      ]
+    }
+  ]
+}

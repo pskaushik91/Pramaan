@@ -1,0 +1,28 @@
+{
+  "id": "UI-21",
+  "kind": "ui",
+  "runs": [
+    {
+      "run": "UI-21",
+      "scope": "sameResultsAs",
+      "sameResultsAs": "Main"
+    }
+  ],
+  "references": ["IN-02"],
+  "assertions": [
+    {
+      "type": "folderListing",
+      "listed": ["Comparison.xlsx", "Reference.xlsx", "Comparison.xls", "Reference.xls", "Comparison.csv", "Reference.csv"],
+      "notListed": ["Archive/Old Comparison.xlsx", "Old Comparison.xlsx"],
+      "unreadable": []
+    },
+    {
+      "type": "message",
+      "text": "Read-only folder access in this browser. Exports and setups go to your Downloads folder. To pick up changes to files, choose the folder again."
+    },
+    {
+      "type": "behaviour",
+      "description": "WebKit (read-only folder mode) only. Choose test-data/, giving the webkitdirectory input every file of the folder including Archive/Old Comparison.xlsx (and the setups/ and expected/ subfolders). The top-level files are listed; no file from a subfolder appears in the folder list, the file dropdowns or Saved setups (Old Comparison.xlsx is not listed under any name, and setups/*.pramaan.json are not Saved setups). The folder panel shows the read-only note above, word for word. Run UI-21 (the Main Setup) gives the same results as run Main."
+    }
+  ]
+}

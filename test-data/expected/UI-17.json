@@ -1,0 +1,34 @@
+{
+  "id": "UI-17",
+  "kind": "ui",
+  "runs": [
+    {
+      "run": "UI-17",
+      "scope": "sameResultsAs",
+      "sameResultsAs": "Main-csv"
+    },
+    {
+      "run": "UI-17-edited",
+      "scope": "summary",
+      "summary": {
+        "comparison": { "sourceRows": 20, "comparedRows": 20, "duplicateKeys": 0, "duplicateRows": 0 },
+        "reference": { "sourceRows": 20, "comparedRows": 20, "duplicateKeys": 0, "duplicateRows": 0 },
+        "found": 18,
+        "onlyInComparison": 2,
+        "onlyInReference": 2,
+        "duplicateExcludedKeys": 0,
+        "duplicateNotUsedRows": 0,
+        "mismatchesByColumn": { "Notional": 1, "Trade Date": 1, "Counterparty": 1, "Rate": 2 },
+        "allMatchFalse": 4,
+        "dataIssuesByType": {}
+      }
+    }
+  ],
+  "references": ["IN-03"],
+  "assertions": [
+    {
+      "type": "behaviour",
+      "description": "Live folder mode (Chromium), on a temporary copy of test-data/: choose the folder and load the Setup of run UI-17 (Comparison.csv vs Reference.csv, the Setup of run Main-csv). Without rescanning, replace the content of Comparison.csv in the folder with the bytes of test-data/UI-17 Comparison edited.csv (T1005 Notional 3,000,000.00 becomes 3,000,500.00), then click Run. The file is read again at Run and the new values are used: the results equal the summary of run UI-17-edited, with T1005|IR-NYC All Match TRUE and its Notional_Comparison shown as 3,000,500.00 (Main-csv: FALSE with 3,000,000.00). Read-only folder mode (WebKit): the browser does not see the edit until the folder is chosen again; after Choose folder again with the edited Comparison.csv, Run gives the same UI-17-edited results."
+    }
+  ]
+}
