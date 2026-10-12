@@ -315,17 +315,39 @@ export function toSetupFile(state: SetupState): SetupFileResult {
   return { ok: true, file: { format: SETUP_FORMAT, formatVersion: SETUP_FORMAT_VERSION, ...engine, threshold } };
 }
 
-/** The name a setup is saved under: what the user typed, without a `.pramaan.json` ending they may have added. */
-export function setupBaseName(name: string): string {
-  return name.trim().replace(/\.pramaan\.json$/i, '').trim();
+/** A saved setup found in the folder (decision F22): a `.json` file whose content is a Pramaan setup. */
+export interface SavedSetup {
+  name: string;
+  /** Identifies this copy of the file: its name, size and modification time when the folder was scanned. */
+  key: string;
+  /** Milliseconds since the epoch, as the browser reports it. */
+  lastModified: number;
 }
 
-/** Why a setup name can't be used as a file name, or null when it can. */
-export function setupNameProblem(name: string): string | null {
-  const base = setupBaseName(name);
-  if (base === '') return 'Enter a name for the setup.';
-  if (/[\\/:*?"<>|]/.test(base) || base.startsWith('.')) return 'A setup name can\'t start with a dot or contain \\ / : * ? " < > |.';
-  return null;
+/** Newest first, so the setup saved last leads the list and the load pop-up. */
+export function newestFirst(setups: readonly SavedSetup[]): SavedSetup[] {
+  return [...setups].sort((a, b) => b.lastModified - a.lastModified || a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }));
+}
+
+/**
+ * The file Save setup writes into the folder (decision F22: one setup per folder, overwritten without asking): the
+ * setup in use (loaded from or saved to this folder) while it is still there, else the folder's only setup, else
+ * `newName`. A folder that already holds several setups, none of them in use, gets `newName`.
+ */
+export function saveTarget(setups: readonly SavedSetup[], inUse: string | null, newName: string): string {
+  const current = inUse === null ? undefined : setups.find((setup) => sameName(setup.name, inUse));
+  if (current) return current.name;
+  if (setups.length === 1) return setups[0]!.name;
+  return setups.find((setup) => sameName(setup.name, newName))?.name ?? newName;
+}
+
+/**
+ * The saved setups the load pop-up offers when a folder is chosen or scanned again (decision F22): every setup in
+ * the folder, newest first, when at least one copy has not been offered, loaded or saved before (`seen` holds the
+ * keys of those). Otherwise none, so Rescan and Choose folder again don't ask about the same files again.
+ */
+export function setupsToOffer(setups: readonly SavedSetup[], seen: ReadonlySet<string>): SavedSetup[] {
+  return setups.some((setup) => !seen.has(setup.key)) ? newestFirst(setups) : [];
 }
 
 export interface RestoredSetup {

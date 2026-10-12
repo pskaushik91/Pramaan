@@ -243,6 +243,8 @@ Each failure message names the table (or sheet), the row and the problem. Header
 
 ### 4.9 Saved setups
 
+> **Amended 2026-10-12 (owner ruling F22, `docs/phase-5-report.md` §4.6).** Each folder keeps one setup file. Save setup asks no name and does not ask before overwriting: it writes the setup in use, else the folder's only setup, else `Pramaan.pramaan.json`. Saved setups are found by content (any top-level `.json` file whose `format` is `pramaan-setup`), and choosing a folder that holds any opens a pop-up offering to load one. Where the points below say otherwise, F22 applies.
+
 - **Save setup** asks for a name and writes `<name>.pramaan.json` to the chosen folder. If a file with that name exists, ask before overwriting it.
 - A setup file holds names and settings only, never data from the input files:
   - the file and sheet names for each side

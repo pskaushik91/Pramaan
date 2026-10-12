@@ -12,7 +12,7 @@ import {
   pairLabel,
   pick,
   runToResults,
-  saveSetupAs,
+  saveSetup,
   setAggregation,
   shown,
   readResultsGrid,
@@ -225,9 +225,9 @@ test('UI-10 Swap exchanges everything that belongs to a side', async ({ page, fo
   await expect(combo(page, 'Duplicate handling: Comparison')).toBeEnabled();
   await expect(combo(page, pairLabel('Compare Pairs', 1, 'Aggregation function'))).toBeEnabled();
   expect(await keyCheckLines(page)).toContain('Reference: 4 rows → 3 groups after aggregation');
-  expect(await saveSetupAs(page, 'UI-10 swapped', where(browserName))).toEqual(expectedSetup('UI-10-swapped'));
+  expect(await saveSetup(page, where(browserName))).toEqual(expectedSetup('UI-10-swapped'));
   await page.getByRole('button', { name: 'Swap', exact: true }).click();
-  expect(await saveSetupAs(page, 'UI-10 again', where(browserName))).toEqual(expectedSetup('UI-10'));
+  expect(await saveSetup(page, where(browserName))).toEqual(expectedSetup('UI-10'));
 });
 
 test('UI-12 the aggregation function column is enabled only when a side is aggregated, defaulting to Sum', async ({ page, folder, browserName }) => {
@@ -244,7 +244,7 @@ test('UI-12 the aggregation function column is enabled only when a side is aggre
     await expect(fn(row)).toBeEnabled();
     await expect(fn(row)).toHaveValue('Sum');
   }
-  expect(await saveSetupAs(page, 'UI-12 a', where(browserName))).toEqual(expectedSetup('DU-09-aggregated'));
+  expect(await saveSetup(page, where(browserName))).toEqual(expectedSetup('DU-09-aggregated'));
   await setAggregation(page, 'reference', 'Aggregate by key');
   for (const row of [1, 2]) await expect(fn(row)).toHaveValue('Sum');
   await setAggregation(page, 'comparison', 'None');
@@ -252,7 +252,7 @@ test('UI-12 the aggregation function column is enabled only when a side is aggre
     await expect(fn(row)).toBeEnabled();
     await expect(fn(row)).toHaveValue('Sum');
   }
-  expect(await saveSetupAs(page, 'UI-12 b', where(browserName))).toEqual(expectedSetup('UI-12-reference-aggregated'));
+  expect(await saveSetup(page, where(browserName))).toEqual(expectedSetup('UI-12-reference-aggregated'));
   await clickRun(page);
   await page.getByRole('button', { name: 'Proceed' }).click(); // the Comparison side has duplicate keys
   await expect(page.getByTestId('results-screen')).toBeVisible();

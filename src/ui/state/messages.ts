@@ -1,8 +1,8 @@
 /**
- * The setup screen's status texts that the spec words: the live key check lines (SPEC §6.4) and the duplicate
- * confirmation pop-up (SPEC §6.5). Pure functions over the engine's counts.
+ * The setup screen's status texts: the live key check lines (SPEC §6.4), the duplicate confirmation pop-up
+ * (SPEC §6.5), and the notes added at the owner's request (F19, F20, F22, F24). Pure functions.
  */
-import type { DuplicateCounts, KeyCheck, KeyCheckSide } from '../../engine';
+import { rangeReference, type DuplicateCounts, type KeyCheck, type KeyCheckSide, type Sheet } from '../../engine';
 
 /** A count with a thousands separator, the same in every browser (`1,204`; phase 0 ruling R21). */
 export function formatCount(count: number): string {
@@ -99,4 +99,33 @@ export function aggregationLine(check: KeyCheck | null, side: 'Comparison' | 'Re
   if (!check) return null;
   const line = keyCheckLines(check).find((candidate) => candidate.kind === 'groups' && candidate.side === side);
   return line?.text ?? null;
+}
+
+/** At most this many merged ranges are named in the merged-cells note; the rest are counted. */
+const MERGED_RANGES_NAMED = 5;
+
+/**
+ * The note under a selected sheet that has merged cells (decision F24): how many merged ranges it has, which, and
+ * that SPEC §5 unmerges each one and fills every cell with the merged value before comparing. Ranges in row 1 are
+ * left out: they block the run with their own message (SPEC §4.2). Null when there is nothing to say.
+ */
+export function mergedCellsNote(sheet: Pick<Sheet, 'merges'>): string | null {
+  const ranges = sheet.merges.filter((range) => range.s.r > 0).sort((a, b) => a.s.r - b.s.r || a.s.c - b.s.c);
+  if (ranges.length === 0) return null;
+  const named = ranges.slice(0, MERGED_RANGES_NAMED).map(rangeReference).join(', ');
+  const more = ranges.length > MERGED_RANGES_NAMED ? ` and ${formatCount(ranges.length - MERGED_RANGES_NAMED)} more` : '';
+  if (ranges.length === 1) {
+    return `This sheet has 1 merged range (${named}). Before comparing, it is unmerged and every cell in it is filled with the merged value.`;
+  }
+  return `This sheet has ${formatCount(ranges.length)} merged ranges (${named}${more}). Before comparing, each range is unmerged and every cell in it is filled with the merged value.`;
+}
+
+/**
+ * What Save setup says it did (decision F22): the file went into the folder, or, when Pramaan can't save into the
+ * folder (read-only folder mode, or write access denied), to the Downloads folder, with what to do so the setup is
+ * offered next time. `refreshLabel` is the folder panel's Rescan or Choose folder again button.
+ */
+export function savedSetupNotice(fileName: string, where: 'folder' | 'download', folderName: string, refreshLabel: string): string {
+  if (where === 'folder') return `Saved ${fileName} to the folder ${folderName}.`;
+  return `Saved ${fileName} to your Downloads folder, because Pramaan can't save into the folder ${folderName} here. To have it offered next time, move it into ${folderName} (replacing any older setup file there) and click ${refreshLabel}.`;
 }

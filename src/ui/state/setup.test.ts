@@ -20,12 +20,13 @@ import {
   setDuplicateHandling,
   setPairFunction,
   setPairHeader,
-  setupBaseName,
-  setupNameProblem,
+  saveTarget,
+  setupsToOffer,
   swap,
   toEngineSetup,
   toSetupFile,
   type FolderModel,
+  type SavedSetup,
   type SetupState,
 } from './setup';
 
@@ -287,13 +288,34 @@ describe('saving a setup (SPEC §4.9)', () => {
     expect(result.ok && result.file.keyPairs.at(-1)).toEqual({ comparison: null, reference: null });
     expect(result.ok && result.file.threshold).toBe(-1);
   });
+});
 
-  it('cleans and checks setup names', () => {
-    expect(setupBaseName(' UI-14 Saved.pramaan.json ')).toBe('UI-14 Saved');
-    expect(setupNameProblem('UI-14 Saved')).toBeNull();
-    expect(setupNameProblem('  ')).not.toBeNull();
-    expect(setupNameProblem('a/b')).not.toBeNull();
-    expect(setupNameProblem('.hidden')).not.toBeNull();
+describe('one setup per folder (decision F22)', () => {
+  const saved = (name: string, lastModified: number): SavedSetup => ({ name, key: `${name}|${lastModified}`, lastModified });
+  const NEW = 'Pramaan.pramaan.json';
+
+  it('Save setup writes Pramaan.pramaan.json into a folder without setups', () => {
+    expect(saveTarget([], null, NEW)).toBe(NEW);
+    expect(saveTarget([], 'Gone.pramaan.json', NEW)).toBe(NEW);
+  });
+
+  it("overwrites the folder's only setup, whatever it is called", () => {
+    expect(saveTarget([saved('Pramaan.pramaan (1).json', 1)], null, NEW)).toBe('Pramaan.pramaan (1).json');
+  });
+
+  it('overwrites the setup in use, matched after NFC normalisation, while it is still in the folder', () => {
+    const setups = [saved('Main.pramaan.json', 1), saved('Société.pramaan.json', 2)];
+    expect(saveTarget(setups, 'Société.pramaan.json'.normalize('NFD'), NEW)).toBe('Société.pramaan.json');
+    expect(saveTarget(setups, 'Gone.pramaan.json', NEW)).toBe(NEW);
+    expect(saveTarget([...setups, saved(NEW, 3)], null, NEW)).toBe(NEW);
+  });
+
+  it('offers every setup, newest first, while any copy is new; then none', () => {
+    const setups = [saved('A.pramaan.json', 1), saved('B.pramaan.json', 3), saved('C.pramaan.json', 2)];
+    expect(setupsToOffer(setups, new Set()).map((setup) => setup.name)).toEqual(['B.pramaan.json', 'C.pramaan.json', 'A.pramaan.json']);
+    expect(setupsToOffer(setups, new Set(setups.map((setup) => setup.key)))).toEqual([]);
+    expect(setupsToOffer(setups, new Set([setups[0]!.key, setups[1]!.key]))).toHaveLength(3);
+    expect(setupsToOffer([], new Set())).toEqual([]);
   });
 });
 

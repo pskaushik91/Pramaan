@@ -1,10 +1,10 @@
-import { Alert, Badge, Button, Group, List, Spoiler, Stack, Table, Text, ThemeIcon, Tooltip } from '@mantine/core';
-import { IconAlertTriangle, IconFileSpreadsheet, IconFolderOpen, IconInfoCircle, IconRefresh, IconSettings } from '@tabler/icons-react';
+import { Alert, Button, Group, Stack, Table, Text, ThemeIcon, Tooltip } from '@mantine/core';
+import { IconAlertTriangle, IconFileSpreadsheet, IconFolderOpen, IconInfoCircle, IconRefresh } from '@tabler/icons-react';
 import { UNREADABLE_MESSAGE } from '../../engine';
 import { folderLabels } from '../../folder';
 import { useAppStore } from '../store';
 import { Section } from './Section';
-import { SetupFiles } from './SetupFiles';
+import { LoadSetupPopup, SetupFiles } from './SetupFiles';
 
 /** Choose folder (SPEC §4.1): the chosen folder, its files and sheets, and the saved setups. */
 export function FolderPanel() {
@@ -15,6 +15,7 @@ export function FolderPanel() {
   const notice = useAppStore((state) => state.folderNotice);
   const chooseFolder = useAppStore((state) => state.chooseFolder);
   const refreshFolder = useAppStore((state) => state.refreshFolder);
+  const offering = useAppStore((state) => state.setupOffer !== null);
   const labels = folder ? folderLabels(folder.mode) : null;
 
   return (
@@ -22,7 +23,7 @@ export function FolderPanel() {
       step={1}
       title="Choose folder"
       testId="folder-panel"
-      dataAttributes={{ 'data-scans': scans }}
+      dataAttributes={{ 'data-scans': scans, 'data-setup-offer': String(offering) }}
       description="Pick the local folder that holds the Comparison and Reference files. Files never leave this computer."
       actions={
         <Group gap="sm">
@@ -93,20 +94,14 @@ export function FolderPanel() {
                   </Table.Td>
                   <Table.Td>
                     {file.readable ? (
-                      <Spoiler maxHeight={52} showLabel={`Show all ${file.sheetNames.length} sheets`} hideLabel="Show fewer" fz="xs">
-                        <Group gap={6}>
-                          {file.sheetNames.map((sheet) => (
-                            <Badge key={sheet} variant="light" color="gray" tt="none" fw={500}>
-                              {sheet}
-                            </Badge>
-                          ))}
-                        </Group>
-                      </Spoiler>
+                      <Text size="sm" c="dimmed" data-testid="sheet-count">
+                        {file.sheetNames.length === 1 ? '1 sheet' : `${file.sheetNames.length} sheets`}
+                      </Text>
                     ) : (
                       <Tooltip label="The file is password-protected or damaged, so it can't be selected.">
-                        <Badge variant="light" color="red" tt="none" fw={500}>
+                        <Text size="sm" c="red.7" w="fit-content">
                           {UNREADABLE_MESSAGE}
-                        </Badge>
+                        </Text>
                       </Tooltip>
                     )}
                   </Table.Td>
@@ -117,30 +112,7 @@ export function FolderPanel() {
           <SetupFiles />
         </Stack>
       )}
+      <LoadSetupPopup />
     </Section>
-  );
-}
-
-export function SavedSetupList({ setups, onLoad }: { setups: string[]; onLoad: (name: string) => void }) {
-  if (setups.length === 0) {
-    return (
-      <Text size="sm" c="dimmed">
-        No saved setups in this folder.
-      </Text>
-    );
-  }
-  return (
-    <List spacing={6} size="sm" center icon={<IconSettings size={14} />} data-testid="saved-setups">
-      {setups.map((name) => (
-        <List.Item key={name} data-testid="saved-setup" data-name={name}>
-          <Group gap="sm" wrap="nowrap">
-            <Text size="sm">{name}</Text>
-            <Button size="compact-xs" variant="light" onClick={() => onLoad(name)} aria-label={`Load ${name}`}>
-              Load
-            </Button>
-          </Group>
-        </List.Item>
-      ))}
-    </List>
   );
 }
