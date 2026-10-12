@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { KeyCheck, KeyCheckSide } from '../../engine';
-import { duplicatePopupText, formatCount, keyCheckLines } from './messages';
+import { duplicatePopupText, formatCount, keyCheckLines, mergedCellsNote, savedSetupNotice } from './messages';
 
 const side = (overrides: Partial<KeyCheckSide> = {}): KeyCheckSide => ({
   rows: 20,
@@ -65,5 +65,40 @@ describe('duplicate pop-up (SPEC §6.5)', () => {
 
   it('is singular for one duplicate key (Q1)', () => {
     expect(duplicatePopupText({ comparison: 0, reference: 1, total: 1 })).toBe('There is 1 duplicate key (Comparison: 0, Reference: 1). Do you want to proceed?');
+  });
+});
+
+describe('the merged-cells note (decision F24)', () => {
+  // Rows and columns are 0-based, as SheetJS gives them: { s: { r: 1, c: 2 }, e: { r: 3, c: 2 } } is C2:C4.
+  const range = (r1: number, c1: number, r2: number, c2: number) => ({ s: { r: r1, c: c1 }, e: { r: r2, c: c2 } });
+
+  it('is null for a sheet without merged cells, or with merged cells in row 1 only', () => {
+    expect(mergedCellsNote({ merges: [] })).toBeNull();
+    expect(mergedCellsNote({ merges: [range(0, 1, 0, 3)] })).toBeNull();
+  });
+
+  it('names a single range', () => {
+    expect(mergedCellsNote({ merges: [range(1, 2, 3, 2)] })).toBe(
+      'This sheet has 1 merged range (C2:C4). Before comparing, it is unmerged and every cell in it is filled with the merged value.',
+    );
+  });
+
+  it('names ranges in sheet order, at most five, and leaves out row 1', () => {
+    const merges = [range(9, 0, 10, 0), range(0, 1, 0, 3), range(1, 2, 3, 2), range(4, 0, 6, 0), range(4, 3, 4, 5), range(20, 1, 21, 1), range(30, 1, 31, 1), range(40, 1, 41, 1)];
+    expect(mergedCellsNote({ merges })).toBe(
+      'This sheet has 7 merged ranges (C2:C4, A5:A7, D5:F5, A10:A11, B21:B22 and 2 more). Before comparing, each range is unmerged and every cell in it is filled with the merged value.',
+    );
+  });
+});
+
+describe('the Save setup notice (decision F22)', () => {
+  it('says the setup was saved into the folder', () => {
+    expect(savedSetupNotice('Pramaan.pramaan.json', 'folder', 'Pramaan Testing', 'Rescan')).toBe('Saved Pramaan.pramaan.json to the folder Pramaan Testing.');
+  });
+
+  it('says where a download went and what to do with it', () => {
+    expect(savedSetupNotice('Pramaan.pramaan.json', 'download', 'Pramaan Testing', 'Choose folder again')).toBe(
+      "Saved Pramaan.pramaan.json to your Downloads folder, because Pramaan can't save into the folder Pramaan Testing here. To have it offered next time, move it into Pramaan Testing (replacing any older setup file there) and click Choose folder again.",
+    );
   });
 });

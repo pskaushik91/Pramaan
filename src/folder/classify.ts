@@ -3,14 +3,12 @@
  * spreadsheet can actually be read ("Can't read this file") is decided by reading it.
  */
 
-export const SETUP_FILE_SUFFIX = '.pramaan.json';
-
-/** `spreadsheet`: listed as an input file; `setup`: listed under Saved setups; `ignored`: not listed at all. */
+/**
+ * `spreadsheet`: listed as an input file; `setup`: a `.json` file, listed under Saved setups when its content is a
+ * Pramaan setup (decision F22: setups are found by content, so a renamed or numbered download is still found);
+ * `ignored`: not listed at all.
+ */
 export type EntryKind = 'spreadsheet' | 'setup' | 'ignored';
-
-export function isSetupFileName(name: string): boolean {
-  return name.toLowerCase().endsWith(SETUP_FILE_SUFFIX) && name.length > SETUP_FILE_SUFFIX.length;
-}
 
 /**
  * Classifies a top-level file by name. Excel lock files (`~$…`) and hidden files (`.…`, including the `._` files
@@ -19,7 +17,7 @@ export function isSetupFileName(name: string): boolean {
  */
 export function classifyEntry(name: string): EntryKind {
   if (name.startsWith('~$') || name.startsWith('.')) return 'ignored';
-  if (isSetupFileName(name)) return 'setup';
+  if (/\.json$/i.test(name)) return 'setup';
   return /\.(xlsx|xlsm|xls|csv)$/i.test(name) ? 'spreadsheet' : 'ignored';
 }
 

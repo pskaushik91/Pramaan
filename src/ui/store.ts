@@ -28,14 +28,16 @@ import {
   FolderReadError,
   type Folder,
   detectFolderSupport,
+  folderLabels,
   type FolderChooser,
+  type FolderEntry,
   type FolderSupport,
 } from '../folder';
 import { exportBaseName, freeExportName, numberedExportName } from '../export/file-name';
-import { parseSetupFile, serialiseSetupFile } from '../setup/setup-file';
-import { duplicatePopupText } from './state/messages';
+import { isSetupFileText, parseSetupFile, SAVED_SETUP_FILE_NAME, serialiseSetupFile, SETUP_FILE_MAX_BYTES } from '../setup/setup-file';
+import { duplicatePopupText, savedSetupNotice } from './state/messages';
 import * as transitions from './state/setup';
-import type { FolderModel, HeadersOf, PairTable, SetupState, SideKey } from './state/setup';
+import type { FolderModel, HeadersOf, PairTable, SavedSetup, SetupState, SideKey } from './state/setup';
 
 export interface ListedFile {
   name: string;
@@ -47,8 +49,8 @@ export interface ListedFile {
 
 export interface Listing {
   files: ListedFile[];
-  /** Setup files at the top level of the folder (SPEC §4.9 "Saved setups"). */
-  setups: string[];
+  /** Setup files at the top level of the folder (SPEC §4.9 "Saved setups"), found by content (decision F22), newest first. */
+  setups: SavedSetup[];
 }
 
 /** A sheet read when it was selected: its row-1 headers, and the header row check's message if row 1 fails it. */
@@ -74,8 +76,6 @@ export interface FinishedRun {
   sheets: RunSheets;
 }
 
-export type SaveResult = { status: 'saved' } | { status: 'exists'; fileName: string } | { status: 'invalid'; message: string };
-
 export interface AppState {
   support: FolderSupport;
   folder: Folder | null;
@@ -87,6 +87,10 @@ export interface AppState {
   setup: SetupState;
   folderNotice: Notice | null;
   setupNotice: Notice | null;
+  /** The load pop-up (decision F22): the folder's saved setups, offered when it is chosen or a new copy appears. */
+  setupOffer: SavedSetup[] | null;
+  /** The saved setup in use: the one last loaded from, or saved to, this folder. Save setup overwrites it. */
+  setupInUse: string | null;
   runFailures: string[] | null;
   running: boolean;
   /** The duplicate confirmation pop-up (SPEC §6.5), with the prepared run waiting for Proceed. */
@@ -119,9 +123,12 @@ export interface AppState {
   setIgnoreSign(on: boolean): void;
   swap(): void;
   loadSavedSetup(name: string): Promise<void>;
-  loadSetupText(text: string, name: string): void;
-  saveSetup(name: string, overwrite: boolean): Promise<SaveResult>;
+  /** Loads a setup file's text; false when it isn't a setup this version can load. */
+  loadSetupText(text: string, name: string): boolean;
+  /** Save setup (decision F22): writes the folder's one setup file, overwriting it without asking. */
+  saveSetup(): Promise<void>;
   dismissSetupNotice(): void;
+  dismissSetupOffer(): void;
   run(): Promise<void>;
   proceed(): void;
   cancelPopup(): void;
@@ -140,7 +147,13 @@ const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.s
 /** File bytes read at the last scan, by file key. Cached per scan; Run reads the files again (SPEC §3). */
 let bytesByKey = new Map<string, Uint8Array>();
 
+/** Keys of the saved setup copies already offered, loaded or saved since the folder was chosen (decision F22). */
+let seenSetupKeys = new Set<string>();
+/** True from Choose folder until that folder is opened: a newly chosen folder starts with nothing seen. */
+let freshChoice = false;
+
 const nfc = (name: string) => name.normalize('NFC');
+const entryKey = (entry: FolderEntry) => `${nfc(entry.name)}|${entry.size}|${entry.lastModified}`;
 const sheetKey = (fileKey: string, sheet: string) => `${fileKey}\u0000${nfc(sheet)}`;
 
 function folderModel(listing: Listing | null): FolderModel {
@@ -164,12 +177,12 @@ async function scanFolder(folder: Folder): Promise<{ listing: Listing; bytes: Ma
   const entries = await folder.list();
   const bytes = new Map<string, Uint8Array>();
   const files: ListedFile[] = [];
-  const setups: string[] = [];
+  const setups: SavedSetup[] = [];
   for (const entry of entries) {
     const kind = classifyEntry(entry.name);
-    if (kind === 'setup') setups.push(entry.name);
+    if (kind === 'setup' && (await isSavedSetup(folder, entry))) setups.push({ name: entry.name, key: entryKey(entry), lastModified: entry.lastModified });
     if (kind !== 'spreadsheet') continue;
-    const key = `${nfc(entry.name)}|${entry.size}|${entry.lastModified}`;
+    const key = entryKey(entry);
     let data: Uint8Array | null = null;
     try {
       data = await folder.read(entry.name);
@@ -182,8 +195,17 @@ async function scanFolder(folder: Folder): Promise<{ listing: Listing; bytes: Ma
   }
   const byName = (a: string, b: string) => a.localeCompare(b, 'en', { sensitivity: 'base' });
   files.sort((a, b) => byName(a.name, b.name));
-  setups.sort(byName);
-  return { listing: { files, setups }, bytes };
+  return { listing: { files, setups: transitions.newestFirst(setups) }, bytes };
+}
+
+/** A `.json` file is a saved setup when its content says so, whatever its name (decision F22). */
+async function isSavedSetup(folder: Folder, entry: FolderEntry): Promise<boolean> {
+  if (entry.size > SETUP_FILE_MAX_BYTES) return false;
+  try {
+    return isSetupFileText(new TextDecoder('utf-8').decode(await folder.read(entry.name)));
+  } catch {
+    return false;
+  }
 }
 
 /** Exposes the last run to the end-to-end tests, when a test has asked for it before the app loaded. */
@@ -230,13 +252,21 @@ export const useAppStore = create<AppState>()((set, get) => {
   const update = (change: (setup: SetupState) => SetupState) => set((state) => ({ setup: change(state.setup) }));
 
   const openFolder = async (folder: Folder) => {
-    set({ folder, scanning: true, folderNotice: null, runFailures: null });
+    if (freshChoice) {
+      freshChoice = false;
+      seenSetupKeys = new Set();
+      set({ setupInUse: null });
+    }
+    set({ folder, scanning: true, folderNotice: null, runFailures: null, setupOffer: null });
     try {
       const { listing, bytes } = await scanFolder(folder);
       bytesByKey = bytes;
       set({ listing, sheets: {} });
       const setup = transitions.reconcileWithFolder(get().setup, folderModel(listing), headersOf);
-      set((state) => ({ setup, scanning: false, scans: state.scans + 1 }));
+      // Offered in the same update that counts the scan, so the pop-up is up once the scan is shown as done.
+      const offer = transitions.setupsToOffer(listing.setups, seenSetupKeys);
+      for (const saved of offer) seenSetupKeys.add(saved.key);
+      set((state) => ({ setup, scanning: false, scans: state.scans + 1, setupOffer: offer.length > 0 ? offer : null }));
     } catch {
       set((state) => ({ scanning: false, scans: state.scans + 1, folderNotice: { tone: 'error', title: 'The folder could not be read. Choose it again.' } }));
     }
@@ -261,6 +291,8 @@ export const useAppStore = create<AppState>()((set, get) => {
     setup: transitions.initialSetup(),
     folderNotice: null,
     setupNotice: null,
+    setupOffer: null,
+    setupInUse: null,
     runFailures: null,
     running: false,
     popup: null,
@@ -272,8 +304,12 @@ export const useAppStore = create<AppState>()((set, get) => {
 
     async chooseFolder() {
       if (!chooser) return;
+      freshChoice = true;
       try {
         await chooser.choose();
+        // Live folder mode has opened the chosen folder by now, or the picker was cancelled: either way the next
+        // scan is not a fresh choice. (Read-only folder mode's folder arrives later, through the folder input.)
+        if (chooser.support === 'live') freshChoice = false;
       } catch {
         set({ folderNotice: { tone: 'error', title: 'The folder could not be opened.' } });
       }
@@ -282,6 +318,7 @@ export const useAppStore = create<AppState>()((set, get) => {
     async refreshFolder() {
       const { folder } = get();
       if (!chooser || !folder) return;
+      freshChoice = false;
       try {
         await chooser.refresh(folder);
       } catch {
@@ -318,9 +355,10 @@ export const useAppStore = create<AppState>()((set, get) => {
     async loadSavedSetup(name) {
       const { folder } = get();
       if (!folder) return;
+      set({ setupOffer: null });
       try {
         const bytes = await folder.read(name);
-        get().loadSetupText(new TextDecoder('utf-8').decode(bytes), name);
+        if (get().loadSetupText(new TextDecoder('utf-8').decode(bytes), name)) set({ setupInUse: name });
       } catch (error) {
         const title = error instanceof FolderReadError && error.reason === 'changed' ? FILE_CHANGED_MESSAGE : `${name} could not be read.`;
         set({ setupNotice: { tone: 'error', title } });
@@ -331,48 +369,60 @@ export const useAppStore = create<AppState>()((set, get) => {
       const parsed = parseSetupFile(text);
       if (!parsed.ok) {
         set({ setupNotice: { tone: 'error', title: `${name}: ${parsed.message}` } });
-        return;
+        return false;
       }
       const restored = transitions.restoreSetup(parsed.setup, folderModel(get().listing), headersOf);
       set({
         setup: restored.state,
+        // A setup picked from disk is not one of the folder's: Save setup picks its file afresh.
+        setupInUse: null,
         runFailures: null,
         setupNotice:
           restored.notRestored.length > 0
             ? { tone: 'warning', title: `Loaded ${name}. Some parts could not be restored and were left empty:`, items: restored.notRestored }
             : { tone: 'info', title: `Loaded ${name}.` },
       });
+      return true;
     },
 
-    async saveSetup(name, overwrite) {
+    async saveSetup() {
       const { folder, setup } = get();
-      const problem = transitions.setupNameProblem(name);
-      if (problem) return { status: 'invalid', message: problem };
+      // The last notice goes at once, so a second save's notice is clearly new.
+      set({ setupNotice: null });
       const file = transitions.toSetupFile(setup);
-      if (!file.ok) return { status: 'invalid', message: file.message };
-      if (!folder) return { status: 'invalid', message: 'Choose a folder first.' };
-      const fileName = `${transitions.setupBaseName(name)}.pramaan.json`;
-      if (!overwrite && (await folder.checkWritePermission()) && (await folder.exists(fileName))) return { status: 'exists', fileName };
-      const outcome = await folder.write(fileName, new TextEncoder().encode(serialiseSetupFile(file.file)), 'application/json');
-      if (outcome === 'folder') {
-        set((state) => {
-          const setups = state.listing?.setups ?? [];
-          const listed = setups.some((setupName) => sameName(setupName, fileName));
-          return {
-            listing: state.listing && !listed ? { ...state.listing, setups: [...setups, fileName].sort((a, b) => a.localeCompare(b, 'en')) } : state.listing,
-          };
-        });
+      if (!file.ok) {
+        set({ setupNotice: { tone: 'error', title: file.message } });
+        return;
       }
-      set({
-        setupNotice: {
-          tone: 'info',
-          title: outcome === 'folder' ? `Saved ${fileName} to the folder.` : `Saved ${fileName} as a download.`,
-        },
-      });
-      return { status: 'saved' };
+      if (!folder) return;
+      try {
+        // Asked first, while the click still counts as the user's: the browser may prompt for write access.
+        const canWrite = await folder.checkWritePermission();
+        const name = canWrite ? transitions.saveTarget(get().listing?.setups ?? [], get().setupInUse, SAVED_SETUP_FILE_NAME) : SAVED_SETUP_FILE_NAME;
+        const outcome = await folder.write(name, new TextEncoder().encode(serialiseSetupFile(file.file)), 'application/json');
+        if (outcome === 'folder') {
+          // List the saved copy, and count it as seen so Rescan doesn't offer the setup that is on screen.
+          const entry = (await folder.list()).find((candidate) => sameName(candidate.name, name));
+          if (entry) {
+            const saved: SavedSetup = { name: entry.name, key: entryKey(entry), lastModified: entry.lastModified };
+            seenSetupKeys.add(saved.key);
+            set((state) => ({
+              setupInUse: saved.name,
+              listing: state.listing && {
+                ...state.listing,
+                setups: transitions.newestFirst([...state.listing.setups.filter((other) => !sameName(other.name, saved.name)), saved]),
+              },
+            }));
+          }
+        }
+        set({ setupNotice: { tone: 'info', title: savedSetupNotice(name, outcome, folder.name, folderLabels(folder.mode).refresh) } });
+      } catch {
+        set({ setupNotice: { tone: 'error', title: 'The setup could not be saved. Try again.' } });
+      }
     },
 
     dismissSetupNotice: () => set({ setupNotice: null }),
+    dismissSetupOffer: () => set({ setupOffer: null }),
 
     async run() {
       const { folder } = get();

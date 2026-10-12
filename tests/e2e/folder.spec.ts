@@ -69,14 +69,14 @@ test('UI-02 files and sheets are listed; a new file appears after Rescan or Choo
   }
   expect(listed.readable).not.toContain('Large Reference.xlsx');
   expect(listed.unreadable.sort()).toEqual(['Corrupt.xlsx', 'Protected.xlsx']);
-  expect(await savedSetups(folder)).toEqual(['Main.pramaan.json', 'UI-15 Renamed header.pramaan.json', 'UI-25 Société.pramaan.json']);
+  expect((await savedSetups(folder)).sort()).toEqual(['Main.pramaan.json', 'UI-15 Renamed header.pramaan.json', 'UI-25 Société.pramaan.json']);
 
   await folder.put('Large Reference.xlsx');
   await folder.refresh();
   listed = await listedNames(folder);
   expect(listed.readable).toContain('Large Reference.xlsx');
   expect(listed.readable).toContain('Comparison.xlsx');
-  await expect(page.locator('[data-testid=folder-file][data-name="Large Reference.xlsx"]')).toContainText('Trades');
+  await expect(page.locator('[data-testid=folder-file][data-name="Large Reference.xlsx"]')).toContainText('1 sheet');
   expect(await options(page, 'Reference file')).toContain('Large Reference.xlsx');
   await pick(page, 'Reference file', 'Large Reference.xlsx');
   expect(await options(page, 'Reference sheet')).toEqual(['Trades']);
@@ -130,7 +130,7 @@ test('UI-21 read-only folder mode lists top-level files only and shows the note'
   expect([...listed.readable, ...listed.unreadable]).not.toContain('Old Comparison.xlsx');
   await expect(page.getByTestId('folder-panel')).not.toContainText('Old Comparison');
   expect((await options(page, 'Comparison file')).join('|')).not.toContain('Old Comparison');
-  expect(await savedSetups(folder)).toEqual(['Main.pramaan.json', 'UI-15 Renamed header.pramaan.json', 'UI-25 Société.pramaan.json']);
+  expect((await savedSetups(folder)).sort()).toEqual(['Main.pramaan.json', 'UI-15 Renamed header.pramaan.json', 'UI-25 Société.pramaan.json']);
   await expect(page.getByTestId('read-only-note')).toHaveText(READ_ONLY_NOTE);
   await loadSaved(page, 'Main.pramaan.json');
   expectResults(await runToResults(page), 'Main');
