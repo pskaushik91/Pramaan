@@ -4,9 +4,9 @@
  * and the Duplicate Review layout (§6.7), checked in Node. The e2e tests check the same scenarios in the browser.
  */
 import { describe, expect, it } from 'vitest';
-import { duplicateReview, startRun, displayText } from '../../src/engine';
+import { duplicateReview, startRun, displayText, readSheet } from '../../src/engine';
 import { setupFileSchema, type SetupFile } from '../../src/setup/setup-file';
-import { aggregationLine, duplicatePopupText, exampleKeys, keyCheckLines } from '../../src/ui/state/messages';
+import { aggregationLine, duplicatePopupText, exampleKeys, keyCheckLines, mergedCellsNote } from '../../src/ui/state/messages';
 import { keyCheck } from '../../src/engine';
 import {
   movePair,
@@ -194,5 +194,27 @@ describe('group count in the Aggregation section (decision F20)', () => {
     const check = keyCheck(checkSides(main), toEngineSetup(main).keyPairs);
     expect(aggregationLine(check, 'Comparison')).toBeNull();
     expect(aggregationLine(null, 'Comparison')).toBeNull();
+  });
+});
+
+describe('merged-cells note under a selected sheet (decision F24)', () => {
+  const note = (file: string, sheet: string) => {
+    const read = readSheet(file, readTestFile(file)!, sheet);
+    if (!read.ok) throw new Error(`${file} ${sheet} can't be read`);
+    return mergedCellsNote(read.sheet);
+  };
+
+  it.each([
+    ['IN-16', 'C2:C4'],
+    ['IN-17', 'B2:B4'],
+  ])('%s names its merged range %s', (sheet, range) => {
+    expect(note('Comparison.xlsx', sheet)).toBe(
+      `This sheet has 1 merged range (${range}). Before comparing, it is unmerged and every cell in it is filled with the merged value.`,
+    );
+  });
+
+  it('says nothing for merges in row 1 only (IN-20 has its own message) or a sheet without merges', () => {
+    expect(note('Comparison.xlsx', 'IN-20')).toBeNull();
+    expect(note('Comparison.xlsx', 'Main')).toBeNull();
   });
 });

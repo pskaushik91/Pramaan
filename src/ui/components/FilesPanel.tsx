@@ -1,8 +1,9 @@
 import { ActionIcon, Alert, Box, Paper, ScrollArea, Select, SimpleGrid, Stack, Table, Text, Tooltip } from '@mantine/core';
-import { IconAlertTriangle, IconArrowsLeftRight } from '@tabler/icons-react';
+import { IconAlertTriangle, IconArrowsLeftRight, IconInfoCircle } from '@tabler/icons-react';
 import { useMemo } from 'react';
 import { UNREADABLE_MESSAGE, displayText, fileFormat, type Value } from '../../engine';
 import { useSelectedSheet } from '../hooks';
+import { mergedCellsNote } from '../state/messages';
 import { SIDE_LABEL, sameFileAndSheet, type SideKey } from '../state/setup';
 import { useAppStore } from '../store';
 import { Section } from './Section';
@@ -55,6 +56,7 @@ function SidePicker({ side }: { side: SideKey }) {
   );
   const sheetNames = listing?.files.find((listed) => listed.name === file)?.sheetNames ?? [];
   const sheetError = entry?.status === 'ready' ? entry.headerMessage : entry?.status === 'unreadable' ? `${file} can't be read.` : null;
+  const mergedNote = entry?.status === 'ready' ? mergedCellsNote(entry.sheet) : null;
 
   return (
     <Paper withBorder p="md" radius="md" bg="var(--mantine-color-gray-0)" data-testid={`side-${side}`}>
@@ -83,6 +85,11 @@ function SidePicker({ side }: { side: SideKey }) {
           allowDeselect={false}
           error={sheetError}
         />
+        {mergedNote && (
+          <Alert color="indigo" variant="light" icon={<IconInfoCircle size={18} />} p="xs" data-testid={`merged-note-${side}`}>
+            <Text size="xs">{mergedNote}</Text>
+          </Alert>
+        )}
         {file && fileFormat(file) === 'csv' && entry?.status === 'ready' && <CsvPreview side={side} rows={entry.sheet.rows.slice(0, 5)} />}
       </Stack>
     </Paper>

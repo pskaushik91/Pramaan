@@ -1,11 +1,12 @@
 /**
- * The owner's usability changes after testing Phase 5 (decisions F19 to F21, docs/phase-5-report.md §4.4): the example
- * key under the Key Pairs table, the group count in the Aggregation section, the Exceptions description, and where
- * the page scrolls to when the results open and when a results tab is chosen. Chromium runs live folder mode,
- * WebKit read-only folder mode.
+ * The owner's usability changes after testing Phase 5 (decisions F19 to F21 and F23 to F24, docs/phase-5-report.md
+ * §4.4 to §4.6): the example key under the Key Pairs table, the group count in the Aggregation section, the
+ * Exceptions description, where the page scrolls to when the results open and when a results tab is chosen, the sheet
+ * count in the folder panel and the merged-cells note. Chromium runs live folder mode, WebKit read-only folder mode.
+ * F22's load pop-up is tested with the other setup tests, in setups.spec.ts.
  */
 import { expect, test } from './support/fixtures';
-import { backToSetup, clickRun, keyCheckLines, loadFromDisk, openResultsTab, pairLabel, pick, setAggregation } from './support/app';
+import { backToSetup, chooseFileAndSheet, clickRun, keyCheckLines, loadFromDisk, openResultsTab, pairLabel, pick, setAggregation } from './support/app';
 import { setupPath } from './support/expect-results';
 
 const MAIN_FILES = ['Comparison.xlsx', 'Reference.xlsx'];
@@ -85,4 +86,27 @@ test('F21 the results open at the top, and a results tab stays in view when chos
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await backToSetup(page);
   await expect.poll(scrollY).toBe(0);
+});
+
+test('F23 the folder panel shows how many sheets each file has, as plain text', async ({ page, folder }) => {
+  await folder.fill({ only: [...MAIN_FILES, 'Large Reference.xlsx', 'Corrupt.xlsx'] });
+  await folder.choose();
+  const row = (name: string) => page.locator(`[data-testid=folder-file][data-name="${name}"]`);
+  await expect(row('Large Reference.xlsx').getByTestId('sheet-count')).toHaveText('1 sheet');
+  await expect(row('Comparison.xlsx').getByTestId('sheet-count')).toHaveText(/^\d+ sheets$/);
+  await expect(row('Comparison.xlsx')).not.toContainText('KY-01');
+  await expect(row('Corrupt.xlsx')).toContainText("Can't read this file");
+});
+
+test('F24 a selected sheet with merged cells says they were unmerged and filled; one without says nothing', async ({ page, folder }) => {
+  await folder.fill({ only: MAIN_FILES });
+  await folder.choose();
+  await chooseFileAndSheet(page, 'Comparison', 'Comparison.xlsx', 'IN-16');
+  await chooseFileAndSheet(page, 'Reference', 'Reference.xlsx', 'Main');
+  await expect(page.getByTestId('merged-note-comparison')).toHaveText(
+    'This sheet has 1 merged range (C2:C4). Before comparing, it is unmerged and every cell in it is filled with the merged value.',
+  );
+  await expect(page.getByTestId('merged-note-reference')).toHaveCount(0);
+  await chooseFileAndSheet(page, 'Comparison', 'Comparison.xlsx', 'Main');
+  await expect(page.getByTestId('merged-note-comparison')).toHaveCount(0);
 });

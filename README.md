@@ -1,6 +1,6 @@
 # Pramaan
 
-Pramaan compares a **Reference** sheet with a **Comparison** sheet (Excel or CSV) row by row, matching rows on a composite key built from one or more columns. For each compare column it shows the Reference value, the Comparison value and a TRUE/FALSE match result. Either side can be aggregated by key first, duplicate keys are found before the run and handled per side, and the results can be exported to an Excel workbook. A Setup (files, sheets, pairs and settings) can be saved and loaded again for repeat runs.
+Pramaan compares a **Reference** sheet with a **Comparison** sheet (Excel or CSV) row by row, matching rows on a composite key built from one or more columns. For each compare column it shows the Reference value, the Comparison value and a TRUE/FALSE match result. Either side can be aggregated by key first, duplicate keys are found before the run and handled per side, and the results can be exported to an Excel workbook. A Setup (files, sheets, pairs and settings) can be saved and loaded again for repeat runs: each folder keeps one setup file, and the app offers to load it when the folder is chosen.
 
 It is a static web app that runs entirely in the browser. There is no backend: file contents are read, compared and exported on your computer and never sent over the network.
 
@@ -20,13 +20,15 @@ It is a static web app that runs entirely in the browser. There is no backend: f
 
 The app opens the folder you choose with read and write access. **Rescan** and **Run** read the folder's current contents, so edits you save to a file are picked up. **Export to Excel** and **Save setup** write into the folder. If you refuse write access, both are saved as browser downloads instead.
 
+**Save setup** keeps one setup file in the folder, `Pramaan.pramaan.json`, and replaces it each time. When you choose a folder that holds a saved setup, the app asks whether to load it (or, if there are several, which one). Setup files are recognised by their content, so a renamed copy is still found.
+
 ### Read-only folder mode (Safari)
 
 Safari gives the app read-only copies of the folder's files. Some browsers word this step as an upload, but nothing leaves your computer. What changes:
 
 - Only files at the top level of the folder are used; subfolders are ignored.
 - The app can't see edits made after you chose the folder. To pick them up, click **Choose folder again**. If a file changes under the app, the run stops with "A file has changed since you chose the folder. Choose the folder again."
-- The export workbook and setup files are saved to your **Downloads** folder, not to the chosen folder. Their names are the same as in live folder mode, but because the app can't see earlier downloads, a second export in the same minute is not given a `_2` suffix by the app (the browser may add its own).
+- The export workbook and setup files are saved to your **Downloads** folder, not to the chosen folder. Their names are the same as in live folder mode, but because the app can't see earlier downloads, a second export in the same minute is not given a `_2` suffix by the app (the browser may add its own). To use a saved setup next time, move it from Downloads into the folder, replacing any older setup file, and click **Choose folder again**; it is found even if the browser numbered it.
 
 The folder panel shows a short note saying so.
 
@@ -35,7 +37,7 @@ The folder panel shows a short note saying so.
 - **Inputs:** `.xlsx`, `.xlsm` and `.xls` (each worksheet can be chosen) and `.csv` (one sheet named after the file; comma, semicolon or tab; UTF-8 with or without BOM, or Windows-1252). Excel lock files (`~$…`) and hidden files (`.…`) are ignored. Password-protected or damaged files are listed as "Can't read this file".
 - **Source files are never modified.** The only files the app writes are:
   - the export workbook, `<ComparisonFileName>_vs_<ReferenceFileName>_YYYYMMDD_HHMM.xlsx` (local date and time of the export; `_2`, `_3` and so on are added when that name is already in the folder), with the sheets Summary, Results, Annotated Comparison (only when the Comparison side is not aggregated), Duplicates, Exceptions and Data Issues;
-  - setup files, `<name>.pramaan.json`.
+  - setup files: `Pramaan.pramaan.json`, or the folder's existing setup file, which Save setup overwrites.
 
 ## Install
 

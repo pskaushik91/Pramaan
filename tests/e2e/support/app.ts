@@ -99,25 +99,23 @@ export function setupFileFromSetup(setup: Setup) {
 }
 
 /**
- * Save setup with a name, and the saved file's JSON: read back from the folder (live folder mode with write access),
- * or from the browser download (read-only folder mode, or write access denied).
+ * Save setup (decision F22: no name is asked; the folder keeps one setup file), and the saved file's JSON: read back
+ * from the folder (live folder mode with write access), or from the browser download (read-only folder mode, or
+ * write access denied). `fileName` is the file it is expected to write.
  */
-export async function saveSetupAs(page: Page, name: string, expectWhere: 'folder' | 'download'): Promise<unknown> {
-  await page.getByRole('button', { name: 'Save setup', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Save setup' });
-  await dialog.getByLabel('Setup name').fill(name);
-  const fileName = `${name}.pramaan.json`;
+export async function saveSetup(page: Page, expectWhere: 'folder' | 'download', fileName = 'Pramaan.pramaan.json'): Promise<unknown> {
+  const button = page.getByRole('button', { name: 'Save setup', exact: true });
   if (expectWhere === 'download') {
     const download = page.waitForEvent('download');
-    await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+    await button.click();
     const saved = await download;
     expect(saved.suggestedFilename()).toBe(fileName);
-    await expect(page.getByTestId('setup-notice')).toHaveText(`Saved ${fileName} as a download.`);
+    await expect(page.getByTestId('setup-notice')).toContainText(`Saved ${fileName} to your Downloads folder, because Pramaan can't save into the folder`);
     const { readFileSync } = await import('node:fs');
     return JSON.parse(readFileSync(await saved.path(), 'utf8'));
   }
-  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(page.getByTestId('setup-notice')).toHaveText(`Saved ${fileName} to the folder.`);
+  await button.click();
+  await expect(page.getByTestId('setup-notice')).toHaveText(`Saved ${fileName} to the folder test-data.`);
   return JSON.parse(
     await page.evaluate(async (file) => {
       const root = await navigator.storage.getDirectory();

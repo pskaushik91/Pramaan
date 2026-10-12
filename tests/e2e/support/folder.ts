@@ -18,6 +18,9 @@ export const TEST_DATA = path.resolve(import.meta.dirname, '../../../test-data')
 
 export type Mode = 'live' | 'read-only' | 'unsupported';
 
+/** What choosing the folder does with the load pop-up (decision F22): close it with Not now, or leave it up. */
+export type Offer = 'dismiss' | 'keep';
+
 /** Every top-level file of test-data/, plus the Archive subfolder's spreadsheet (IN-25, UI-21). */
 export function topLevelFiles(): string[] {
   return readdirSync(TEST_DATA).filter((name) => statSync(path.join(TEST_DATA, name)).isFile());
@@ -180,7 +183,18 @@ export class TestFolder {
   }
 
   /** Clicks a button that opens the folder chooser; in read-only folder mode, gives the input the folder. */
-  private async chooseWith(buttonName: string): Promise<void> {
+  /**
+   * After a scan: the load pop-up (decision F22) is up when the folder holds a saved setup not offered before. Most
+   * tests don't use it, so it is closed with Not now unless `offer` is `keep`.
+   */
+  private async settleOffer(offer: Offer): Promise<void> {
+    const panel = this.page.getByTestId('folder-panel');
+    if (offer === 'keep' || (await panel.getAttribute('data-setup-offer')) !== 'true') return;
+    await this.page.getByRole('dialog', { name: 'Load a saved setup?' }).getByRole('button', { name: 'Not now' }).click();
+    await expect(panel).toHaveAttribute('data-setup-offer', 'false');
+  }
+
+  private async chooseWith(buttonName: string, offer: Offer): Promise<void> {
     const button = this.page.getByRole('button', { name: buttonName, exact: true });
     const panel = this.page.getByTestId('folder-panel');
     const scans = Number(await panel.getAttribute('data-scans'));
@@ -192,6 +206,7 @@ export class TestFolder {
       await (await chooser).setFiles(this.dir!);
     }
     await expect(panel).toHaveAttribute('data-scans', String(scans + 1));
+    await this.settleOffer(offer);
   }
 
   /**
@@ -199,27 +214,28 @@ export class TestFolder {
    * giving a folder to the file chooser (about 1 in 100 uploads with parallel workers). When the first choice of a
    * test stalls, the page is loaded again and the folder chosen once more; nothing has happened in the app yet.
    */
-  async choose(): Promise<void> {
-    if (this.mode === 'live' || this.dir === null) return this.chooseWith('Choose folder');
+  async choose(offer: Offer = 'dismiss'): Promise<void> {
+    if (this.mode === 'live' || this.dir === null) return this.chooseWith('Choose folder', offer);
     const panel = this.page.getByTestId('folder-panel');
-    if ((await panel.getAttribute('data-scans')) !== '0') return this.chooseWith('Choose folder');
+    if ((await panel.getAttribute('data-scans')) !== '0') return this.chooseWith('Choose folder', offer);
     const chooser = this.page.waitForEvent('filechooser');
     await this.page.getByRole('button', { name: 'Choose folder', exact: true }).click();
     const upload = (await chooser).setFiles(this.dir).then(() => 'done' as const);
     const stalled = new Promise<'stalled'>((resolve) => setTimeout(() => resolve('stalled'), 10_000));
     if ((await Promise.race([upload, stalled])) === 'done') {
       await expect(panel).toHaveAttribute('data-scans', '1');
+      await this.settleOffer(offer);
       return;
     }
     upload.catch(() => undefined);
     console.warn('The folder upload stalled in the file chooser; loading the page again and choosing the folder once more.');
     await this.page.reload();
-    await this.chooseWith('Choose folder');
+    await this.chooseWith('Choose folder', offer);
   }
 
   /** Rescan (live folder mode) or Choose folder again (read-only folder mode). */
-  async refresh(): Promise<void> {
-    await this.chooseWith(this.mode === 'live' ? 'Rescan' : 'Choose folder again');
+  async refresh(offer: Offer = 'dismiss'): Promise<void> {
+    await this.chooseWith(this.mode === 'live' ? 'Rescan' : 'Choose folder again', offer);
   }
 
   dispose(): void {
