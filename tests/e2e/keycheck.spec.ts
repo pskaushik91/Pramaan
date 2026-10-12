@@ -13,7 +13,7 @@ import {
   pairLabel,
   pick,
   runToResults,
-  saveSetupAs,
+  saveSetup,
   setAggregation,
 } from './support/app';
 import { expectedSetup, expectResults } from './support/expect-results';
@@ -161,7 +161,7 @@ test('DU-09 [Aggregate this side] aggregates the side, with Sum as the default',
   await expect(combo(page, 'Duplicate handling: Reference')).toBeEnabled();
   await expect(keyCheck(page)).toContainText(['Comparison: 7 rows → 4 groups after aggregation']);
   await expect(page.getByTestId('key-check')).not.toContainText('repeat');
-  expect(await saveSetupAs(page, 'DU-09 saved', browserName === 'chromium' ? 'folder' : 'download')).toEqual(expectedSetup('DU-09-aggregated'));
+  expect(await saveSetup(page, browserName === 'chromium' ? 'folder' : 'download')).toEqual(expectedSetup('DU-09-aggregated'));
   expectResults(await runToResults(page), 'DU-09-aggregated');
 });
 

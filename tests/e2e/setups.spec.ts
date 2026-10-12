@@ -1,5 +1,8 @@
-/** Saving and loading setups (SPEC §4.9), and keeping the Setup when the folder changes (§4.1): UI-14, UI-15, UI-16, UI-22, UI-24, UI-25. */
-import { mkdtempSync, readFileSync } from 'node:fs';
+/**
+ * Saving and loading setups (SPEC §4.9, with decision F22: one setup per folder, found by content and offered when
+ * the folder is chosen), and keeping the Setup when the folder changes (§4.1): UI-14, UI-15, UI-16, UI-22, UI-24, UI-25.
+ */
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { Page } from '@playwright/test';
@@ -12,7 +15,7 @@ import {
   pairLabel,
   pick,
   runToResults,
-  saveSetupAs,
+  saveSetup,
   setAggregation,
   shown,
 } from './support/app';
@@ -62,19 +65,18 @@ async function setupOnScreen(page: Page) {
 
 const savedSetups = (page: Page) => page.getByTestId('saved-setup').evaluateAll((elements) => elements.map((element) => element.getAttribute('data-name')!));
 
-test('UI-14 Save setup, then Load setup: every choice restored; overwriting asks first', async ({ page, folder, browserName }) => {
+const offer = (page: Page) => page.getByRole('dialog', { name: 'Load a saved setup?' });
+
+test('UI-14 Save setup, then Load setup: every choice restored; saving again overwrites without asking (F22)', async ({ page, folder, browserName }) => {
   await folder.fill();
   await folder.choose();
   await buildUi14(page);
   if (browserName === 'webkit') {
     // Read-only folder mode: the setup is a download, and loading it picked from disk restores every choice.
-    const download = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Save setup', exact: true }).click();
-    await page.getByRole('dialog').getByLabel('Setup name').fill('UI-14 Saved');
-    await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click();
-    const file = path.join(mkdtempSync(path.join(os.tmpdir(), 'pramaan-download-')), 'UI-14 Saved.pramaan.json');
-    await (await download).saveAs(file);
-    expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual(expectedSetup('UI-14'));
+    const saved = await saveSetup(page, 'download');
+    expect(saved).toEqual(expectedSetup('UI-14'));
+    const file = path.join(mkdtempSync(path.join(os.tmpdir(), 'pramaan-download-')), 'Pramaan.pramaan.json');
+    writeFileSync(file, `${JSON.stringify(saved, null, 2)}\n`);
     await page.reload();
     await folder.choose();
     await loadFromDisk(page, file);
@@ -82,32 +84,68 @@ test('UI-14 Save setup, then Load setup: every choice restored; overwriting asks
     expect(await setupOnScreen(page)).toEqual(expectedSetup('UI-14'));
     return;
   }
-  expect(await saveSetupAs(page, 'UI-14 Saved', 'folder')).toEqual(expectedSetup('UI-14'));
+  const setupsBefore = (await folder.names()).filter((name) => name.endsWith('.json')).length;
+  expect(await saveSetup(page, 'folder')).toEqual(expectedSetup('UI-14'));
   await page.reload();
-  await folder.choose();
-  expect(await savedSetups(page)).toContain('UI-14 Saved.pramaan.json');
-  await loadSaved(page, 'UI-14 Saved.pramaan.json');
-  await expect(page.getByTestId('setup-notice')).toHaveText('Loaded UI-14 Saved.pramaan.json.');
+  // The folder now holds four setups: the pop-up asks which to load, the one saved last first and chosen.
+  await folder.choose('keep');
+  await expect(offer(page)).toContainText('This folder has 4 saved setups. Choose the one to load.');
+  await expect(offer(page).getByRole('radio').first()).toHaveAttribute('value', 'Pramaan.pramaan.json');
+  await expect(offer(page).getByRole('radio', { name: 'Pramaan.pramaan.json' })).toBeChecked();
+  await offer(page).getByRole('button', { name: 'Load setup' }).click();
+  await expect(page.getByTestId('setup-notice')).toHaveText('Loaded Pramaan.pramaan.json.');
+  await expect(page.locator('[data-testid=saved-setup][data-name="Pramaan.pramaan.json"]').getByTestId('setup-in-use')).toBeVisible();
   await expect(combo(page, 'Duplicate handling: Reference')).toBeDisabled();
   await expect(combo(page, 'Duplicate handling: Reference')).toHaveValue('First occurrence');
   expect(await setupOnScreen(page)).toEqual(expectedSetup('UI-14'));
 
-  // Saving again under the same name asks before overwriting: Cancel leaves the file, Overwrite rewrites it.
+  // Saving again overwrites the setup in use without asking, and adds no file.
   await page.getByLabel('Threshold').fill('0.02');
-  await page.getByRole('button', { name: 'Save setup', exact: true }).click();
-  await page.getByRole('dialog').getByLabel('Setup name').fill('UI-14 Saved');
-  await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click();
-  const confirm = page.getByRole('dialog', { name: 'Replace the saved setup?' });
-  await expect(confirm).toContainText('UI-14 Saved.pramaan.json already exists');
-  await confirm.getByRole('button', { name: 'Cancel' }).click();
-  expect(JSON.parse((await folder.read('UI-14 Saved.pramaan.json')).toString('utf8')).threshold).toBe(0.01);
-  await page.getByRole('button', { name: 'Save setup', exact: true }).click();
-  await page.getByRole('dialog').getByLabel('Setup name').fill('UI-14 Saved');
-  await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click();
-  await page.getByRole('dialog', { name: 'Replace the saved setup?' }).getByRole('button', { name: 'Overwrite' }).click();
-  await expect(page.getByTestId('setup-notice')).toHaveText('Saved UI-14 Saved.pramaan.json to the folder.');
-  expect(JSON.parse((await folder.read('UI-14 Saved.pramaan.json')).toString('utf8'))).toEqual({ ...(expectedSetup('UI-14') as object), threshold: 0.02 });
+  expect(await saveSetup(page, 'folder')).toEqual({ ...(expectedSetup('UI-14') as object), threshold: 0.02 });
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect((await folder.names()).filter((name) => name.endsWith('.json'))).toHaveLength(setupsBefore + 1);
+  // Rescan doesn't offer the setup that was just saved.
+  await folder.refresh('keep');
+  await expect(page.getByTestId('folder-panel')).toHaveAttribute('data-setup-offer', 'false');
   await expectSourceFilesUnchanged(folder, ['Comparison.xlsx', 'Reference.xlsx']);
+});
+
+test.describe('F22 the load pop-up', () => {
+  const mainSetup = () => readFileSync(setupPath('Main'));
+
+  test('a folder with one saved setup offers it when chosen; Load setup restores it', async ({ page, folder }) => {
+    await folder.fill({ only: ['Comparison.xlsx', 'Reference.xlsx'] });
+    // Found by content: a numbered download (Safari adds -2, Chrome " (1)") is still the folder's setup.
+    await folder.putBytes('Pramaan.pramaan-2.json', mainSetup());
+    await folder.choose('keep');
+    await expect(offer(page)).toContainText(/This folder has a saved setup, Pramaan\.pramaan-2\.json \(saved .+\)\. Do you want to load it\?/);
+    await offer(page).getByRole('button', { name: 'Load setup' }).click();
+    await expect(page.getByTestId('setup-notice')).toHaveText('Loaded Pramaan.pramaan-2.json.');
+    expect(await setupOnScreen(page)).toEqual(expectedSetup('Main'));
+    // Scanning the folder again doesn't ask about the same file again.
+    await folder.refresh('keep');
+    await expect(page.getByTestId('folder-panel')).toHaveAttribute('data-setup-offer', 'false');
+    expect(await shown(page, 'Comparison sheet')).toBe('Main');
+  });
+
+  test('Not now leaves the setup screen as it was', async ({ page, folder }) => {
+    await folder.fill({ only: ['Comparison.xlsx', 'Reference.xlsx'] });
+    await folder.putBytes('Pramaan.pramaan.json', mainSetup());
+    await folder.choose('keep');
+    await offer(page).getByRole('button', { name: 'Not now' }).click();
+    await expect(offer(page)).toHaveCount(0);
+    expect(await shown(page, 'Comparison file')).toBe('');
+    await expect(page.getByTestId('saved-setup')).toHaveCount(1);
+  });
+
+  test('a folder without a saved setup asks nothing; other JSON files are not setups', async ({ page, folder }) => {
+    await folder.fill({ only: ['Comparison.xlsx', 'Reference.xlsx'] });
+    await folder.putBytes('notes.json', Buffer.from('{"format": "something-else"}\n'));
+    await folder.choose('keep');
+    await expect(page.getByTestId('folder-panel')).toHaveAttribute('data-setup-offer', 'false');
+    await expect(page.getByTestId('saved-setup')).toHaveCount(0);
+    await expect(page.getByText('No saved setup in this folder.')).toBeVisible();
+  });
 });
 
 test('UI-15 Load setup after a header was renamed: everything else restored, the message names the header', async ({ page, folder }) => {
@@ -135,7 +173,7 @@ test.describe('UI-16 write access denied', () => {
     await folder.choose();
     await loadSaved(page, 'Main.pramaan.json');
     const before = (await folder.names()).sort();
-    expect(await saveSetupAs(page, 'UI-16 Saved', 'download')).toEqual(expectedSetup('Main'));
+    expect(await saveSetup(page, 'download')).toEqual(expectedSetup('Main'));
     expect((await folder.names()).sort()).toEqual(before);
     await expectSourceFilesUnchanged(folder, ['Comparison.xlsx', 'Reference.xlsx', 'Main.pramaan.json']);
     expectResults(await runToResults(page), 'UI-16');
@@ -150,9 +188,9 @@ test('UI-22 read-only folder mode: Choose folder again keeps the Setup wherever 
   // (2) A file added: listed, and the Setup is unchanged.
   await folder.put('Large Reference.xlsx');
   await folder.refresh();
-  await expect(page.locator('[data-testid=folder-file][data-name="Large Reference.xlsx"]')).toContainText('Trades');
+  await expect(page.locator('[data-testid=folder-file][data-name="Large Reference.xlsx"]')).toContainText('1 sheet');
   await expect(page.getByTestId('not-restored')).toHaveCount(0);
-  expect(await saveSetupAs(page, 'UI-22 step 2', 'download')).toEqual(expectedSetup('Main'));
+  expect(await saveSetup(page, 'download')).toEqual(expectedSetup('Main'));
   // (3) Reference.xlsx replaced by a copy whose sheet Main has Notional, not Notional Amt.
   await folder.put('Reference.xlsx', 'Comparison.xlsx');
   await folder.refresh();
@@ -184,21 +222,22 @@ test('UI-22 read-only folder mode: Choose folder again keeps the Setup wherever 
   expectResults(await runToResults(page), 'UI-22');
 });
 
-test('UI-24 read-only folder mode: the saved setup downloads, and loads once the folder is chosen with it', async ({ page, folder }) => {
+test('UI-24 read-only folder mode: the saved setup downloads, and is offered once the folder is chosen with it', async ({ page, folder }) => {
   test.skip(folder.mode !== 'read-only', 'UI-24 names read-only folder mode (WebKit)');
   await folder.fill();
   await folder.choose();
   await buildUi14(page);
-  const saved = await saveSetupAs(page, 'UI-24 Saved', 'download');
+  const saved = await saveSetup(page, 'download');
   expect(saved).toEqual(expectedSetup('UI-24'));
-  expect(await folder.names()).not.toContain('UI-24 Saved.pramaan.json');
+  expect(await folder.names()).not.toContain('Pramaan.pramaan.json');
   await page.reload();
-  await folder.putBytes('UI-24 Saved.pramaan.json', Buffer.from(`${JSON.stringify(saved, null, 2)}\n`));
-  await folder.choose();
-  expect(await savedSetups(page)).toEqual(
-    expect.arrayContaining(['Main.pramaan.json', 'UI-15 Renamed header.pramaan.json', 'UI-25 Société.pramaan.json', 'UI-24 Saved.pramaan.json']),
-  );
-  await loadSaved(page, 'UI-24 Saved.pramaan.json');
+  // Moved into the folder under the name a repeated download gets: still found, by content (F22).
+  await folder.putBytes('Pramaan.pramaan-2.json', Buffer.from(`${JSON.stringify(saved, null, 2)}\n`));
+  await folder.choose('keep');
+  await expect(offer(page)).toContainText('This folder has 4 saved setups.');
+  await offer(page).getByRole('radio', { name: 'Pramaan.pramaan-2.json' }).check();
+  await offer(page).getByRole('button', { name: 'Load setup' }).click();
+  await expect(page.getByTestId('setup-notice')).toHaveText('Loaded Pramaan.pramaan-2.json.');
   await expect(page.getByTestId('not-restored')).toHaveCount(0);
   expect(await setupOnScreen(page)).toEqual(expectedSetup('UI-24'));
 });

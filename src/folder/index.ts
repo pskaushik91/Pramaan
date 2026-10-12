@@ -12,7 +12,7 @@ import { onReadOnlyFolderChosen, openReadOnlyFolderChooser } from './readonly';
 
 export type { FolderMode, FolderEntry, Folder, WriteOutcome } from './folder';
 export { FolderReadError, FILE_CHANGED_MESSAGE, UNSUPPORTED_BROWSER_MESSAGE } from './folder';
-export { type EntryKind, classifyEntry, isSetupFileName, isTopLevel, SETUP_FILE_SUFFIX } from './classify';
+export { type EntryKind, classifyEntry, isTopLevel } from './classify';
 export { type FolderSupport, detectFolderSupport } from './detect';
 
 /** Shown in the folder panel in read-only folder mode (SPEC §3). */

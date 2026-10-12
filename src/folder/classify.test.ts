@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifyEntry, isSetupFileName } from './classify';
+import { classifyEntry } from './classify';
 
 describe('classifyEntry (SPEC §3, §4.1, §4.9)', () => {
   it.each(['Comparison.xlsx', 'Book.XLSM', 'Old.xls', 'Comparison.csv', 'Report.CSV', 'Société.xlsx'])('lists %j as a spreadsheet', (name) => {
@@ -11,9 +11,12 @@ describe('classifyEntry (SPEC §3, §4.1, §4.9)', () => {
     expect(classifyEntry('Corrupt.xlsx')).toBe('spreadsheet');
   });
 
-  it.each(['Main.pramaan.json', 'UI-15 Renamed header.pramaan.json', 'Old.PRAMAAN.JSON'])('lists %j under Saved setups', (name) => {
-    expect(classifyEntry(name)).toBe('setup');
-  });
+  it.each(['Main.pramaan.json', 'UI-15 Renamed header.pramaan.json', 'Old.PRAMAAN.JSON', 'Pramaan.pramaan (1).json', 'Pramaan.pramaan-2.json', 'data.json'])(
+    'reads %j to see whether it is a saved setup (F22: found by content)',
+    (name) => {
+      expect(classifyEntry(name)).toBe('setup');
+    },
+  );
 
   it.each([
     '~$Comparison.xlsx', // Excel lock file (IN-10)
@@ -22,16 +25,11 @@ describe('classifyEntry (SPEC §3, §4.1, §4.9)', () => {
     '.hidden.csv',
     '.pramaan.json',
     'notes.txt',
-    'data.json',
+    '~$Pramaan.pramaan.json',
     'archive.zip',
     'xlsx',
   ])('ignores %j', (name) => {
     expect(classifyEntry(name)).toBe('ignored');
   });
 
-  it('recognises setup file names', () => {
-    expect(isSetupFileName('Main.pramaan.json')).toBe(true);
-    expect(isSetupFileName('.pramaan.json')).toBe(false);
-    expect(isSetupFileName('Main.json')).toBe(false);
-  });
 });
