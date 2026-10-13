@@ -1,5 +1,5 @@
 import { Alert, Badge, Button, Group, List, Modal, Radio, Stack, Text, Title } from '@mantine/core';
-import { IconDeviceFloppy, IconSettings, IconUpload } from '@tabler/icons-react';
+import { IconSettings, IconUpload } from '@tabler/icons-react';
 import { useRef, useState } from 'react';
 import { sameName } from '../../engine';
 import type { SavedSetup } from '../state/setup';
@@ -11,8 +11,8 @@ function savedAt(setup: SavedSetup): string {
 }
 
 /**
- * Saved setups (SPEC §4.9, decision F22): the folder's setup files, Load setup (also from disk) and Save setup, which
- * keeps one setup file in the folder and overwrites it without asking.
+ * Saved setups (SPEC §4.9, decision F22): the folder's setup files and Load setup (also from disk). Save setup sits
+ * next to Run (decision F25).
  */
 export function SetupFiles() {
   const listing = useAppStore((state) => state.listing);
@@ -20,22 +20,14 @@ export function SetupFiles() {
   const inUse = useAppStore((state) => state.setupInUse);
   const loadSavedSetup = useAppStore((state) => state.loadSavedSetup);
   const loadSetupText = useAppStore((state) => state.loadSetupText);
-  const saveSetup = useAppStore((state) => state.saveSetup);
   const dismiss = useAppStore((state) => state.dismissSetupNotice);
   const fileInput = useRef<HTMLInputElement>(null);
-  const [saving, setSaving] = useState(false);
   const setups = listing?.setups ?? [];
 
   const pickedFromDisk = async (files: FileList | null) => {
     const file = files?.[0];
     if (fileInput.current) fileInput.current.value = '';
     if (file) loadSetupText(await file.text(), file.name);
-  };
-
-  const save = async () => {
-    setSaving(true);
-    await saveSetup();
-    setSaving(false);
   };
 
   return (
@@ -46,17 +38,12 @@ export function SetupFiles() {
             Saved setups
           </Title>
           <Text size="xs" c="dimmed">
-            Save setup keeps one setup file in this folder and replaces it each time. Pramaan offers to load it when the folder is chosen.
+            Pramaan offers to load this folder's saved setup when the folder is chosen. Save setup is next to Run, at the end of the setup.
           </Text>
         </Stack>
-        <Group gap="xs">
-          <Button size="xs" variant="default" leftSection={<IconUpload size={14} />} onClick={() => fileInput.current?.click()}>
-            Load setup from disk
-          </Button>
-          <Button size="xs" variant="light" leftSection={<IconDeviceFloppy size={14} />} onClick={() => void save()} loading={saving}>
-            Save setup
-          </Button>
-        </Group>
+        <Button size="xs" variant="default" leftSection={<IconUpload size={14} />} onClick={() => fileInput.current?.click()}>
+          Load setup from disk
+        </Button>
       </Group>
       <input
         ref={fileInput}

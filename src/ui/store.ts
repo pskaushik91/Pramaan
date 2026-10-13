@@ -86,7 +86,10 @@ export interface AppState {
   sheets: Record<string, SheetEntry>;
   setup: SetupState;
   folderNotice: Notice | null;
+  /** What loading a setup did; shown in the folder panel's Saved setups. */
   setupNotice: Notice | null;
+  /** What Save setup did; shown next to Save setup, in the Run section. */
+  saveNotice: Notice | null;
   /** The load pop-up (decision F22): the folder's saved setups, offered when it is chosen or a new copy appears. */
   setupOffer: SavedSetup[] | null;
   /** The saved setup in use: the one last loaded from, or saved to, this folder. Save setup overwrites it. */
@@ -128,6 +131,7 @@ export interface AppState {
   /** Save setup (decision F22): writes the folder's one setup file, overwriting it without asking. */
   saveSetup(): Promise<void>;
   dismissSetupNotice(): void;
+  dismissSaveNotice(): void;
   dismissSetupOffer(): void;
   run(): Promise<void>;
   proceed(): void;
@@ -291,6 +295,7 @@ export const useAppStore = create<AppState>()((set, get) => {
     setup: transitions.initialSetup(),
     folderNotice: null,
     setupNotice: null,
+    saveNotice: null,
     setupOffer: null,
     setupInUse: null,
     runFailures: null,
@@ -361,14 +366,14 @@ export const useAppStore = create<AppState>()((set, get) => {
         if (get().loadSetupText(new TextDecoder('utf-8').decode(bytes), name)) set({ setupInUse: name });
       } catch (error) {
         const title = error instanceof FolderReadError && error.reason === 'changed' ? FILE_CHANGED_MESSAGE : `${name} could not be read.`;
-        set({ setupNotice: { tone: 'error', title } });
+        set({ setupNotice: { tone: 'error', title }, saveNotice: null });
       }
     },
 
     loadSetupText(text, name) {
       const parsed = parseSetupFile(text);
       if (!parsed.ok) {
-        set({ setupNotice: { tone: 'error', title: `${name}: ${parsed.message}` } });
+        set({ setupNotice: { tone: 'error', title: `${name}: ${parsed.message}` }, saveNotice: null });
         return false;
       }
       const restored = transitions.restoreSetup(parsed.setup, folderModel(get().listing), headersOf);
@@ -377,6 +382,7 @@ export const useAppStore = create<AppState>()((set, get) => {
         // A setup picked from disk is not one of the folder's: Save setup picks its file afresh.
         setupInUse: null,
         runFailures: null,
+        saveNotice: null,
         setupNotice:
           restored.notRestored.length > 0
             ? { tone: 'warning', title: `Loaded ${name}. Some parts could not be restored and were left empty:`, items: restored.notRestored }
@@ -387,11 +393,11 @@ export const useAppStore = create<AppState>()((set, get) => {
 
     async saveSetup() {
       const { folder, setup } = get();
-      // The last notice goes at once, so a second save's notice is clearly new.
-      set({ setupNotice: null });
+      // The last notices go at once, so a second save's notice is clearly new.
+      set({ setupNotice: null, saveNotice: null });
       const file = transitions.toSetupFile(setup);
       if (!file.ok) {
-        set({ setupNotice: { tone: 'error', title: file.message } });
+        set({ saveNotice: { tone: 'error', title: file.message } });
         return;
       }
       if (!folder) return;
@@ -415,13 +421,14 @@ export const useAppStore = create<AppState>()((set, get) => {
             }));
           }
         }
-        set({ setupNotice: { tone: 'info', title: savedSetupNotice(name, outcome, folder.name, folderLabels(folder.mode).refresh) } });
+        set({ saveNotice: { tone: 'info', title: savedSetupNotice(name, outcome, folder.name, folderLabels(folder.mode).refresh) } });
       } catch {
-        set({ setupNotice: { tone: 'error', title: 'The setup could not be saved. Try again.' } });
+        set({ saveNotice: { tone: 'error', title: 'The setup could not be saved. Try again.' } });
       }
     },
 
     dismissSetupNotice: () => set({ setupNotice: null }),
+    dismissSaveNotice: () => set({ saveNotice: null }),
     dismissSetupOffer: () => set({ setupOffer: null }),
 
     async run() {
