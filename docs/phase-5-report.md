@@ -181,6 +181,16 @@ Tests: unit tests for the save target, the offer rule and the two messages (`src
 
 Results after F22 to F24: `npm test` 1,165 tests in each time zone, all passing; `npm run test:e2e` `512 passed`, `146 skipped` (Chromium and WebKit, 4.3 min); type-check and lint clean.
 
+### 4.7 Changes after the owner's fourth review (2026-10-13)
+
+| # | Change | Why |
+|---|---|---|
+| F25 | **Save setup sits next to Run** (step 7), not in the folder panel's Saved setups. What it saves is unchanged (SPEC §4.9 as amended by F22: files, sheets, Key Pairs, Compare Pairs with their functions, aggregation and duplicate handling per side, Threshold, Ignore sign). Its notice (where the file went, or why it could not be saved) is shown under the two buttons; the load notice stays in Saved setups. The folder panel keeps the list of saved setups, Load, and Load setup from disk, since loading is done right after choosing a folder. | Owner request: Save setup belongs where the setup is complete. Placed at the top, it was offered before any sheet or pair was chosen. |
+
+Tests: `usability.spec.ts` checks that Save setup is in the Run section only, that Load setup from disk stays in the folder panel, and that the save notice appears in the Run section. The e2e `saveSetup` helper reads the notice by its new test id, `save-setup-notice`.
+
+Results after F25: `npm run test:e2e` `514 passed`, `146 skipped` (Chromium and WebKit, 4.3 min); `npm test` 1,164 of 1,165 passing in each time zone. The one failure is the determinism check on `test-data/.DS_Store`, which macOS Finder rewrote in the working copy before this change; the committed file is unchanged. Type-check and lint clean.
+
 ---
 
 ## 5. Open questions
