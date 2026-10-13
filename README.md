@@ -73,6 +73,21 @@ npm run preview
 
 Then open http://localhost:4173. `npm run build` type-checks and writes the static app to `dist/`; any static web server on `localhost` or HTTPS can serve that folder. At run time the app loads only its own files: every library and font is bundled, and there are no analytics.
 
+## Deploying
+
+The app is hosted on Cloudflare Pages at https://pramaandatacompare.pages.dev. Cloudflare builds it from this repository: every push to `main` deploys the live site, and every pull request gets its own preview URL. Only the built `dist/` folder is served; the tests, test data and docs are not.
+
+The Pages project (`pramaandatacompare`) uses these build settings:
+
+| Setting | Value |
+|---|---|
+| Production branch | `main` |
+| Framework preset | None |
+| Build command | `npm run build` |
+| Build output directory | `dist` |
+
+Cloudflare reads the Node.js version from `.node-version`, so leave the `NODE_VERSION` environment variable unset in the project. Keep Cloudflare Web Analytics turned off: it injects a script from another site, and the app must load only its own files.
+
 ## Tests
 
 **Unit and scenario tests** (Vitest, in Node). Every test runs twice, under `TZ=Asia/Kolkata` and under `TZ=UTC`:
