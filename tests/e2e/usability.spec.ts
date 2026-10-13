@@ -1,9 +1,9 @@
 /**
- * The owner's usability changes after testing Phase 5 (decisions F19 to F21 and F23 to F24, docs/phase-5-report.md
- * §4.4 to §4.6): the example key under the Key Pairs table, the group count in the Aggregation section, the
+ * The owner's usability changes after testing Phase 5 (decisions F19 to F21 and F23 to F25, docs/phase-5-report.md
+ * §4.4 to §4.7): the example key under the Key Pairs table, the group count in the Aggregation section, the
  * Exceptions description, where the page scrolls to when the results open and when a results tab is chosen, the sheet
- * count in the folder panel and the merged-cells note. Chromium runs live folder mode, WebKit read-only folder mode.
- * F22's load pop-up is tested with the other setup tests, in setups.spec.ts.
+ * count in the folder panel, the merged-cells note and where Save setup sits. Chromium runs live folder mode, WebKit
+ * read-only folder mode. F22's load pop-up is tested with the other setup tests, in setups.spec.ts.
  */
 import { expect, test } from './support/fixtures';
 import { backToSetup, chooseFileAndSheet, clickRun, keyCheckLines, loadFromDisk, openResultsTab, pairLabel, pick, setAggregation } from './support/app';
@@ -109,4 +109,25 @@ test('F24 a selected sheet with merged cells says they were unmerged and filled;
   await expect(page.getByTestId('merged-note-reference')).toHaveCount(0);
   await chooseFileAndSheet(page, 'Comparison', 'Comparison.xlsx', 'Main');
   await expect(page.getByTestId('merged-note-comparison')).toHaveCount(0);
+});
+
+test('F25 Save setup is next to Run, and its notice shows there; Load setup stays in the folder panel', async ({ page, folder, browserName }) => {
+  await folder.fill({ only: MAIN_FILES });
+  await folder.choose();
+  const save = page.getByRole('button', { name: 'Save setup', exact: true });
+  await expect(save).toHaveCount(1);
+  await expect(page.getByTestId('run-panel').getByRole('button', { name: 'Save setup', exact: true })).toBeVisible();
+  await expect(page.getByTestId('folder-panel').getByRole('button', { name: 'Load setup from disk' })).toBeVisible();
+
+  await loadFromDisk(page, setupPath('Main'));
+  if (browserName === 'chromium') {
+    await save.click();
+  } else {
+    const download = page.waitForEvent('download');
+    await save.click();
+    await download;
+  }
+  const notice = page.getByTestId('run-panel').getByTestId('save-setup-notice');
+  await expect(notice).toContainText('Saved Pramaan.pramaan.json to');
+  await expect(page.getByTestId('folder-panel').getByTestId('setup-notice')).toHaveCount(0);
 });

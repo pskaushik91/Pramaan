@@ -110,12 +110,12 @@ export async function saveSetup(page: Page, expectWhere: 'folder' | 'download', 
     await button.click();
     const saved = await download;
     expect(saved.suggestedFilename()).toBe(fileName);
-    await expect(page.getByTestId('setup-notice')).toContainText(`Saved ${fileName} to your Downloads folder, because Pramaan can't save into the folder`);
+    await expect(page.getByTestId('save-setup-notice')).toContainText(`Saved ${fileName} to your Downloads folder, because Pramaan can't save into the folder`);
     const { readFileSync } = await import('node:fs');
     return JSON.parse(readFileSync(await saved.path(), 'utf8'));
   }
   await button.click();
-  await expect(page.getByTestId('setup-notice')).toHaveText(`Saved ${fileName} to the folder test-data.`);
+  await expect(page.getByTestId('save-setup-notice')).toHaveText(`Saved ${fileName} to the folder test-data.`);
   return JSON.parse(
     await page.evaluate(async (file) => {
       const root = await navigator.storage.getDirectory();
