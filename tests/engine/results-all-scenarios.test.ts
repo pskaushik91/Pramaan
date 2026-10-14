@@ -49,7 +49,8 @@ describe('duplicate pop-up counts (SPEC §6.5)', () => {
     if (popup.text === null) {
       expect(counts.total).toBe(0);
     } else {
-      const [, total, comparison, reference] = /There are (\d+) duplicate keys \(Comparison: (\d+), Reference: (\d+)\)/.exec(popup.text)!;
+      // The counts follow the side labels (F26): `(<Comparison side label>: n, <Reference side label>: n)`.
+      const [, total, comparison, reference] = /There are (\d+) duplicate keys \(.+?: (\d+), .+?: (\d+)\)/.exec(popup.text)!;
       expect(counts).toEqual({ total: Number(total), comparison: Number(comparison), reference: Number(reference) });
     }
   });
