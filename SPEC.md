@@ -688,11 +688,14 @@ There is one row per Comparison key whose status is `Found` or `Only in Comparis
   - the row count on each side, in columns headed `<side label> rows`
   - the handling applied: `Excluded`, `First row used` or `Last row used`
 - Each key links to the Duplicate Review screen (Section 6.7).
+- An info box above the table says what it lists (F29).
 
 **Exceptions section**
 
 - Lists keys with the status `Only in Reference`, with the Reference source row (or, on an aggregated side, the group's source rows) and the Reference compare values.
 - It is headed `Keys found only in <Reference side label>`.
+- An info box above the table holds the heading, the sentence "These keys are in `<Reference file · sheet>` but not in `<Comparison file · sheet>`. The Results grid does not show them, because there is no row to compare them with." and a guide to the columns: Source Row, "The row number of the key in `<Reference side label>`." (on an aggregated side, "The rows in `<label>` that have this key."), and Other columns, "The values in `<label>` for the compared columns." (aggregated: "The aggregated values in `<label>` for the compared columns."). The text is worded close to ASD-STE100 (F29).
+- With no such keys, the table reads `No keys are only in <Reference side label>.`
 
 **Data issues section**
 

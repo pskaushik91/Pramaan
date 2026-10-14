@@ -1,5 +1,5 @@
 /** The Duplicates, Exceptions and Data issues sections of the results screen (SPEC §9.3). */
-import { Anchor, Button, Group, Select, Stack, Text } from '@mantine/core';
+import { Anchor, Button, Group, Select, Text } from '@mantine/core';
 import type { ColDef, GridApi } from 'ag-grid-community';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { DataIssueType, Results, Side } from '../../../engine';
@@ -22,6 +22,7 @@ import {
 } from '../../state/results';
 import { useAppStore } from '../../store';
 import { DataGrid } from './DataGrid';
+import { SectionNote } from './SectionNote';
 
 /** Duplicates: every duplicate key, with its sides, row counts and handling; each key opens Duplicate Review. */
 export function DuplicatesSection({ results }: { results: Results }) {
@@ -53,9 +54,9 @@ export function DuplicatesSection({ results }: { results: Results }) {
   }, [openRunReview, labels, labelTitle]);
   return (
     <div>
-      <Text size="sm" c="dimmed" mb="sm">
+      <SectionNote testId="duplicates-description">
         Keys that repeat on a side that is not aggregated. Click a key to open the Duplicate Review screen.
-      </Text>
+      </SectionNote>
       <DataGrid<DuplicateLine>
         testId="duplicates-table"
         rows={lines}
@@ -72,7 +73,6 @@ export function DuplicatesSection({ results }: { results: Results }) {
 export function ExceptionsSection({ results }: { results: Results }) {
   const lines = useMemo(() => exceptionLines(results), [results]);
   const description = exceptionsDescription(results, screenLabels(results.setup));
-  const labelTitle = useLabelTitle();
   const columnDefs = useMemo(
     (): ColDef<ExceptionLine>[] => [
       { colId: 'Key', headerName: 'Key', valueGetter: (params) => params.data?.key ?? '', pinned: 'left', cellClass: 'pramaan-value' },
@@ -90,22 +90,23 @@ export function ExceptionsSection({ results }: { results: Results }) {
   );
   return (
     <div>
-      <Stack gap={4} mb="sm" data-testid="exceptions-description">
-        <Text size="sm" fw={600} title={labelTitle(description.summary)}>
-          {description.summary}
-        </Text>
-        {description.details.map((line) => (
-          <Text key={line} size="sm" c="dimmed" title={labelTitle(line)}>
-            {line}
-          </Text>
-        ))}
-      </Stack>
+      <SectionNote testId="exceptions-description" title={description.summary} guide={description.guide}>
+        {description.intro.map((part, i) =>
+          part.strong ? (
+            <Text key={i} span inherit fw={500} c="var(--mantine-color-text)" component="strong">
+              {part.text}
+            </Text>
+          ) : (
+            part.text
+          ),
+        )}
+      </SectionNote>
       <DataGrid<ExceptionLine>
         testId="exceptions-table"
         rows={lines}
         rowId={(line) => line.compositeKey}
         columnDefs={columnDefs}
-        emptyText="No keys are only in Reference."
+        emptyText={description.emptyText}
         autoSizeStrategy={{ type: 'fitCellContents' }}
       />
     </div>

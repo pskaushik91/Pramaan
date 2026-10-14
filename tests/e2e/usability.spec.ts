@@ -41,19 +41,39 @@ test('F20 the Aggregation section shows the group count of a side set to Aggrega
   await expect(groups).toHaveCount(0);
 });
 
-test('F17 the Exceptions tab says plainly what an exception is', async ({ page, folder }) => {
+test('F17, F29 the Exceptions and Duplicates tabs say plainly what they list, in an info box', async ({ page, folder }) => {
   await folder.fill({ only: MAIN_FILES });
   await folder.choose();
   await loadFromDisk(page, setupPath('Main'));
   await clickRun(page);
   await openResultsTab(page, 'Exceptions');
-  await expect(page.getByTestId('exceptions-description')).toHaveText(
-    [
-      'Keys found only in Reference.xlsx',
-      'These keys are in Reference.xlsx · Main but not in Comparison.xlsx · Main, so there was nothing to compare them with. That is why they are not in the Results grid.',
-      "Source Row is the key's row number in Reference.xlsx. The other columns show its Reference.xlsx values for the compared columns.",
-    ].join(''),
+  const description = page.getByTestId('exceptions-description');
+  await expect(description.getByTestId('section-note-title')).toHaveText('Keys found only in Reference.xlsx');
+  await expect(description.getByTestId('section-note-text')).toHaveText(
+    'These keys are in Reference.xlsx · Main but not in Comparison.xlsx · Main. The Results grid does not show them, because there is no row to compare them with.',
   );
+  // The file names stand out from the sentence.
+  await expect(description.locator('[data-testid=section-note-text] strong')).toHaveText(['Reference.xlsx · Main', 'Comparison.xlsx · Main']);
+  await expect(description.getByTestId('section-note-term')).toHaveText(['Source Row', 'Other columns']);
+  await expect(description.getByTestId('section-note-definition')).toHaveText([
+    'The row number of the key in Reference.xlsx.',
+    'The values in Reference.xlsx for the compared columns.',
+  ]);
+
+  await openResultsTab(page, 'Duplicates');
+  await expect(page.getByTestId('duplicates-description').getByTestId('section-note-text')).toHaveText(
+    'Keys that repeat on a side that is not aggregated. Click a key to open the Duplicate Review screen.',
+  );
+});
+
+test('F29 an empty Exceptions table names the Reference side by its label', async ({ page, folder }) => {
+  await folder.fill({ only: MAIN_FILES });
+  await folder.choose();
+  // LB-04 compares a sheet with itself, so no key is only on the Reference side.
+  await loadFromDisk(page, setupPath('LB-04'));
+  await clickRun(page);
+  await openResultsTab(page, 'Exceptions');
+  await expect(page.getByTestId('exceptions-table')).toContainText('No keys are only in Comparison ·…(Reference).');
 });
 
 test('F21 the results open at the top, and a results tab stays in view when chosen', async ({ page, folder }) => {
