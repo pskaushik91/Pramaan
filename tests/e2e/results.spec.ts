@@ -559,4 +559,13 @@ test('a long side label is shortened in the middle on screen, with the full labe
   expect(headers).toContain('Notional_Positions_20…on_final_v2');
   const header = page.getByTestId('results-grid').locator('.ag-header-cell[col-id="Notional_Comparison"]');
   await expect(header.locator('[title="Notional_Positions_2026_Q3_reconciliation_final_v2"]').or(header.and(page.locator('[title="Notional_Positions_2026_Q3_reconciliation_final_v2"]')))).toHaveCount(1);
+
+  // Elsewhere too, a shortened label shows in full on hover (SPEC §2).
+  const fullLabel = 'Positions_2026_Q3_reconciliation_final_v2';
+  const shortLabel = 'Positions_20…on_final_v2';
+  const panel = page.getByTestId('summary-panel');
+  await expect(panel.locator(`[data-testid=summary-line][data-label="Only in ${shortLabel}"] [title="Only in ${fullLabel}"]`)).toHaveCount(1);
+  await expect(panel.locator(`[data-testid=summary-side][data-side=Comparison] [title="${fullLabel}"]`)).toHaveCount(1);
+  await page.getByTestId('results-grid').locator('.ag-row[row-index="0"] .ag-cell[col-id="Key"]').click();
+  await expect(page.getByTestId('drill-down-side').first().locator(`[title="${fullLabel}"]`)).toHaveCount(1);
 });

@@ -178,10 +178,10 @@ export const allMatchText = (row: GridRow, labels: SideLabels): string =>
   row.allMatch === 'Only in Comparison' ? onlyInText(labels.comparison) : row.allMatch ? 'TRUE' : 'FALSE';
 
 /**
- * The highlighted cells of a grid row, keyed by column id (SPEC §9.2): a FALSE All Match or Match is light red;
- * the Key Status and All Match of a key only on the Comparison side are light amber. Decided from the status and the
- * Match results, never from the text a cell shows (decision F26), so a value or a label that reads `FALSE` or
- * `Only in Comparison` is never highlighted.
+ * The highlighted cells of a grid row, keyed by column id (SPEC §9.2): a FALSE All Match or Match, and a compared
+ * value that is itself FALSE (Phase 5 decision F6), are light red; the Key Status and All Match of a key only on the
+ * Comparison side are light amber. Amber follows the status, never the text a cell shows (decision F26), so a value
+ * or a side label that reads `Only in Comparison` is never amber.
  */
 export function gridRowHighlights(row: GridRow): Record<string, Exclude<Highlight, null>> {
   const highlights: Record<string, Exclude<Highlight, null>> = {};
@@ -191,7 +191,11 @@ export function gridRowHighlights(row: GridRow): Record<string, Exclude<Highligh
   } else if (row.allMatch === false) {
     highlights['All Match'] = 'false';
   }
-  for (const column of row.columns) if (column.match === false) highlights[`${column.column}_Match`] = 'false';
+  for (const column of row.columns) {
+    if (valueText(column.reference) === 'FALSE') highlights[`${column.column}_Reference`] = 'false';
+    if (valueText(column.comparison) === 'FALSE') highlights[`${column.column}_Comparison`] = 'false';
+    if (column.match === false) highlights[`${column.column}_Match`] = 'false';
+  }
   return highlights;
 }
 

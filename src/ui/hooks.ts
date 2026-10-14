@@ -1,7 +1,7 @@
 /** Values the setup screen derives from the store: the selected sheets, their headers and the live key check. */
 import { useMemo } from 'react';
 import { keyCheck, type CheckSide, type KeyCheck, type KeyPair } from '../engine';
-import { sideLabelsOf, type SideLabels } from './state/labels';
+import { sideLabelsOf, type SideLabels, type SideNames } from './state/labels';
 import { headerOptions, type SideKey } from './state/setup';
 import { selectedSheet, useAppStore, type SheetEntry } from './store';
 
@@ -9,6 +9,17 @@ import { selectedSheet, useAppStore, type SheetEntry } from './store';
  * The side labels of the files and sheets chosen on the setup screen, shortened as the screen shows them (decision
  * F26); null until both sides have a file and a sheet.
  */
+/** The files and sheets chosen on the setup screen; null until both sides have a file and a sheet. */
+export function useSetupNames(): SideNames | null {
+  const c = useAppStore((state) => state.setup.comparison);
+  const r = useAppStore((state) => state.setup.reference);
+  return useMemo(
+    () =>
+      c.file && c.sheet && r.file && r.sheet ? { comparison: { file: c.file, sheet: c.sheet }, reference: { file: r.file, sheet: r.sheet } } : null,
+    [c.file, c.sheet, r.file, r.sheet],
+  );
+}
+
 export function useSideLabels(): SideLabels | null {
   const c = useAppStore((state) => state.setup.comparison);
   const r = useAppStore((state) => state.setup.reference);

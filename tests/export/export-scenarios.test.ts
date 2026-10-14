@@ -184,6 +184,13 @@ describe('EX-05 values and types', () => {
     expect(cellShape(b0602['Notional_Reference.xlsx']!)).toEqual(n(5));
   });
 
+  it('fills a compared value that is itself FALSE light red, as on screen (TX-05, Phase 5 decision F6)', async () => {
+    const x0502 = await rowWhere('TX-05', 'Results', 'Key', 'X0502');
+    expect(cellShape(x0502['Confirmed_Reference.xlsx']!)).toEqual(b(false));
+    expect(fillOf(x0502['Confirmed_Reference.xlsx']!)).toBe(FILL_FALSE);
+    expect(fillOf(x0502['Confirmed_Comparison.xlsx']!)).toBeNull();
+  });
+
   it('writes booleans as booleans and text as text (TX-05)', async () => {
     const x0501 = await rowWhere('TX-05', 'Results', 'Key', 'X0501');
     expect(cellShape(x0501['Confirmed_Comparison.xlsx']!)).toEqual(b(true));

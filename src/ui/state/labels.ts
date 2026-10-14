@@ -55,10 +55,27 @@ export function shortLabel(label: string): string {
   return `${chars.slice(0, SHORT_HEAD).join('')}…${chars.slice(-SHORT_TAIL).join('')}`;
 }
 
-/** The labels as shown on screen: each one shortened (SPEC §2). */
+/**
+ * The labels as shown on screen: each one shortened (SPEC §2). When the two would shorten to the same text (names that
+ * differ only in the middle, such as `Reconciliation_EU_2026-10-14` and `Reconciliation_US_2026-10-14`), both are
+ * shown in full, so the sides can always be told apart.
+ */
 export function screenLabels(names: SideNames): SideLabels {
   const full = sideLabels(names);
-  return { comparison: shortLabel(full.comparison), reference: shortLabel(full.reference) };
+  const short = { comparison: shortLabel(full.comparison), reference: shortLabel(full.reference) };
+  return short.comparison === short.reference ? full : short;
+}
+
+/**
+ * The hover text of a displayed text (SPEC §2): the text with every shortened label in full; undefined when the text
+ * holds no shortened label.
+ */
+export function fullTextOf(text: string, short: SideLabels, full: SideLabels): string | undefined {
+  let whole = text;
+  for (const side of ['comparison', 'reference'] as const) {
+    if (short[side] !== full[side]) whole = whole.split(short[side]).join(full[side]);
+  }
+  return whole === text ? undefined : whole;
 }
 
 /** The label of a side. */

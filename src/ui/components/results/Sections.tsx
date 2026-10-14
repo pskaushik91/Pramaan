@@ -3,6 +3,7 @@ import { Anchor, Button, Group, Select, Stack, Text } from '@mantine/core';
 import type { ColDef, GridApi } from 'ag-grid-community';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { DataIssueType, Results, Side } from '../../../engine';
+import { useLabelTitle } from '../../labelTitle';
 import { screenLabels } from '../../state/labels';
 import { formatCount } from '../../state/messages';
 import {
@@ -26,9 +27,11 @@ import { DataGrid } from './DataGrid';
 export function DuplicatesSection({ results }: { results: Results }) {
   const openRunReview = useAppStore((state) => state.openRunReview);
   const labels = useMemo(() => screenLabels(results.setup), [results]);
+  const labelTitle = useLabelTitle();
   const lines = useMemo(() => duplicateLines(results, labels), [results, labels]);
   const columnDefs = useMemo((): ColDef<DuplicateLine>[] => {
     const [comparisonRows, referenceRows] = duplicateRowCountHeaders(labels);
+    const tooltip = (params: { value?: unknown }) => labelTitle(String(params.value ?? ''));
     return [
       {
         colId: 'Key',
@@ -42,12 +45,12 @@ export function DuplicatesSection({ results }: { results: Results }) {
           ) : null,
         pinned: 'left',
       },
-      { colId: 'Repeats in', headerName: 'Repeats in', valueGetter: (params) => params.data?.repeatsOn ?? '' },
-      { colId: 'Comparison rows', headerName: comparisonRows, valueGetter: (params) => (params.data ? formatCount(params.data.comparisonRows) : '') },
-      { colId: 'Reference rows', headerName: referenceRows, valueGetter: (params) => (params.data ? formatCount(params.data.referenceRows) : '') },
-      { colId: 'Handling Applied', headerName: 'Handling Applied', valueGetter: (params) => params.data?.handling ?? '' },
+      { colId: 'Repeats in', headerName: 'Repeats in', valueGetter: (params) => params.data?.repeatsOn ?? '', tooltip },
+      { colId: 'Comparison rows', headerName: comparisonRows, headerTooltip: labelTitle(comparisonRows), valueGetter: (params) => (params.data ? formatCount(params.data.comparisonRows) : '') },
+      { colId: 'Reference rows', headerName: referenceRows, headerTooltip: labelTitle(referenceRows), valueGetter: (params) => (params.data ? formatCount(params.data.referenceRows) : '') },
+      { colId: 'Handling Applied', headerName: 'Handling Applied', valueGetter: (params) => params.data?.handling ?? '', tooltip },
     ];
-  }, [openRunReview, labels]);
+  }, [openRunReview, labels, labelTitle]);
   return (
     <div>
       <Text size="sm" c="dimmed" mb="sm">
@@ -69,6 +72,7 @@ export function DuplicatesSection({ results }: { results: Results }) {
 export function ExceptionsSection({ results }: { results: Results }) {
   const lines = useMemo(() => exceptionLines(results), [results]);
   const description = exceptionsDescription(results, screenLabels(results.setup));
+  const labelTitle = useLabelTitle();
   const columnDefs = useMemo(
     (): ColDef<ExceptionLine>[] => [
       { colId: 'Key', headerName: 'Key', valueGetter: (params) => params.data?.key ?? '', pinned: 'left', cellClass: 'pramaan-value' },
@@ -87,11 +91,11 @@ export function ExceptionsSection({ results }: { results: Results }) {
   return (
     <div>
       <Stack gap={4} mb="sm" data-testid="exceptions-description">
-        <Text size="sm" fw={600}>
+        <Text size="sm" fw={600} title={labelTitle(description.summary)}>
           {description.summary}
         </Text>
         {description.details.map((line) => (
-          <Text key={line} size="sm" c="dimmed">
+          <Text key={line} size="sm" c="dimmed" title={labelTitle(line)}>
             {line}
           </Text>
         ))}
@@ -116,17 +120,18 @@ export function DataIssuesSection({ results }: { results: Results }) {
   const filterRef = useRef(filter);
   const api = useRef<GridApi<DataIssueLine> | null>(null);
   const labels = useMemo(() => screenLabels(results.setup), [results]);
+  const labelTitle = useLabelTitle();
   const lines = useMemo(() => dataIssueLines(results, labels), [results, labels]);
   const shown = lines.filter((line) => dataIssuePasses(line, filter)).length;
   const columnDefs = useMemo(
     (): ColDef<DataIssueLine>[] => [
-      { colId: 'Side', headerName: 'Side', valueGetter: (params) => params.data?.sideLabel ?? '' },
+      { colId: 'Side', headerName: 'Side', valueGetter: (params) => params.data?.sideLabel ?? '', tooltip: (params) => labelTitle(String(params.value ?? '')) },
       { colId: 'Source Row', headerName: 'Source Row', valueGetter: (params) => params.data?.sourceRows ?? '' },
       { colId: 'Column', headerName: 'Column', valueGetter: (params) => params.data?.column ?? '', cellClass: 'pramaan-value' },
       { colId: 'Original Value', headerName: 'Original Value', valueGetter: (params) => params.data?.value ?? '', cellClass: 'pramaan-value' },
       { colId: 'Issue Type', headerName: 'Issue Type', valueGetter: (params) => params.data?.type ?? '' },
     ],
-    [],
+    [labelTitle],
   );
 
   useEffect(() => {

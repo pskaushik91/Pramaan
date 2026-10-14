@@ -60,7 +60,8 @@ A file name with no extension uses the whole name as its stem. A name that start
 - **On screen**, a label longer than **24 characters** is shortened in the middle by `shortLabel(label)`: it keeps
   the first 12 and the last 11 characters around a single `…` (24 characters in all). The middle is cut because
   similar files usually differ at the end (dates, versions). Characters are counted as Unicode code points, so a
-  surrogate pair is never split.
+  surrogate pair is never split. If both labels would shorten to the same text (names that differ only in the
+  middle), both are shown in full.
 - The full label is always available on hover: a `title` (or Mantine Tooltip) on text, and `headerTooltip` on
   AG Grid column headers.
 - **In the Excel export**, labels are always written in full.

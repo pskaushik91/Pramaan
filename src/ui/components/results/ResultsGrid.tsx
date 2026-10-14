@@ -139,7 +139,6 @@ export function ResultsGrid({ results, onDrillDown }: { results: Results; onDril
           if (key === 'Enter' && event.data) onDrillDown(event.data.row);
         }}
         autoSizeStrategy={{ type: 'fitCellContents' }}
-        enableBrowserTooltips
       />
     </div>
   );

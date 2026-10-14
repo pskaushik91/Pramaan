@@ -13,6 +13,8 @@ import { ResultsView } from './components/ResultsView';
 import { RunPanel } from './components/RunPanel';
 import { Section } from './components/Section';
 import { AggregationPanel, SettingsPanel } from './components/SettingsPanels';
+import { useSetupNames } from './hooks';
+import { LabelTitleProvider } from './labelTitle';
 import { useAppStore } from './store';
 
 export function App() {
@@ -58,21 +60,24 @@ function SetupScreen() {
   useLayoutEffect(() => {
     window.scrollTo({ top: 0, left: 0 });
   }, []);
+  const names = useSetupNames();
   return (
-    <Stack gap="lg">
-      <FolderPanel />
-      <FilesPanel />
-      <Section step={3} title="Key Pairs" testId="key-pairs-panel" description="Pairs of headers that build the composite key, in key part order.">
-        <PairsTable table="keyPairs" />
-        <ExampleKey />
-        <KeyCheckPanel />
-      </Section>
-      <AggregationPanel />
-      <Section step={5} title="Compare Pairs" testId="compare-pairs-panel" description="Pairs of headers whose values are compared, in results column order.">
-        <PairsTable table="comparePairs" />
-      </Section>
-      <SettingsPanel />
-      <RunPanel />
-    </Stack>
+    <LabelTitleProvider names={names}>
+      <Stack gap="lg">
+        <FolderPanel />
+        <FilesPanel />
+        <Section step={3} title="Key Pairs" testId="key-pairs-panel" description="Pairs of headers that build the composite key, in key part order.">
+          <PairsTable table="keyPairs" />
+          <ExampleKey />
+          <KeyCheckPanel />
+        </Section>
+        <AggregationPanel />
+        <Section step={5} title="Compare Pairs" testId="compare-pairs-panel" description="Pairs of headers whose values are compared, in results column order.">
+          <PairsTable table="comparePairs" />
+        </Section>
+        <SettingsPanel />
+        <RunPanel />
+      </Stack>
+    </LabelTitleProvider>
   );
 }

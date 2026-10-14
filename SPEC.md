@@ -51,7 +51,7 @@ The status values are defined in Section 8.5 and must be used exactly as written
 3. The file name without its extension, then ` · ` and the sheet name, when both sides use the same file: `Book · Jan` and `Book · Feb`.
 4. As rule 3, followed by the role in brackets, when both sides use the same file and sheet: `Book · Main (Comparison)` and `Book · Main (Reference)`.
 
-A file name with no extension is its own stem, and a leading dot is not an extension. Labels are shown NFC. On screen, a label longer than 24 characters is shortened in the middle to its first 12 and last 11 characters around `…`, and the full label is shown on hover. The export always writes labels in full.
+A file name with no extension is its own stem, and a leading dot is not an extension. Labels are shown NFC. On screen, a label longer than 24 characters is shortened in the middle to its first 12 and last 11 characters around `…`, and the full label is shown on hover. If the two labels would shorten to the same text, both are shown in full. The export always writes labels in full.
 
 **Reversing the direction.** The user can compare file A against file B, or file B against file A, by choosing which is Reference and which is Comparison. A **Swap** button exchanges everything that belongs to a side:
 

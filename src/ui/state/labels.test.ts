@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { duplicateNoteText, legendItems, rowStatusText, shortLabel, sideLabels, sideLabelsOf } from './labels';
+import { duplicateNoteText, fullTextOf, legendItems, rowStatusText, screenLabels, shortLabel, sideLabels, sideLabelsOf } from './labels';
 import { initialSetup } from './setup';
 
 const names = (cf: string, cs: string, rf: string, rs: string) => ({ comparison: { file: cf, sheet: cs }, reference: { file: rf, sheet: rs } });
@@ -65,6 +65,37 @@ describe('shortLabel (F26)', () => {
 
   it('never splits a surrogate pair', () => {
     expect(Array.from(shortLabel('😀'.repeat(30)))).toEqual([...Array<string>(12).fill('😀'), '…', ...Array<string>(11).fill('😀')]);
+  });
+});
+
+describe('screenLabels (F26)', () => {
+  it('shortens each label for the screen', () => {
+    expect(screenLabels(names('Positions_2026_Q3_reconciliation_final_v2.xlsx', 'Main', 'Ledger.xlsx', 'Main'))).toEqual({
+      comparison: 'Positions_20…on_final_v2',
+      reference: 'Ledger',
+    });
+  });
+
+  it('keeps both labels in full when shortening would make them the same', () => {
+    expect(screenLabels(names('Reconciliation_EU_2026-10-14.xlsx', 'Main', 'Reconciliation_US_2026-10-14.xlsx', 'Main'))).toEqual({
+      comparison: 'Reconciliation_EU_2026-10-14',
+      reference: 'Reconciliation_US_2026-10-14',
+    });
+  });
+});
+
+describe('fullTextOf (F26)', () => {
+  const full = { comparison: 'Positions_2026_Q3_reconciliation_final_v2', reference: 'Ledger' };
+  const short = { comparison: 'Positions_20…on_final_v2', reference: 'Ledger' };
+
+  it('gives a text with every shortened label in full, for its hover text', () => {
+    expect(fullTextOf('Only in Positions_20…on_final_v2', short, full)).toBe('Only in Positions_2026_Q3_reconciliation_final_v2');
+    expect(fullTextOf('Positions_20…on_final_v2: 2, Ledger: 1', short, full)).toBe('Positions_2026_Q3_reconciliation_final_v2: 2, Ledger: 1');
+  });
+
+  it('gives nothing when the text holds no shortened label', () => {
+    expect(fullTextOf('Only in Ledger', short, full)).toBeUndefined();
+    expect(fullTextOf('Found', short, full)).toBeUndefined();
   });
 });
 

@@ -1,7 +1,8 @@
 import { Badge, Box, Grid, Group, Modal, NavLink, ScrollArea, Stack, Table, Text } from '@mantine/core';
 import { useMemo, useState } from 'react';
 import { displayText, duplicateReview, type DuplicateReview as Review } from '../../engine';
-import { useCheckSides, useSideLabels } from '../hooks';
+import { useCheckSides, useSetupNames, useSideLabels } from '../hooks';
+import { LabelTitleProvider, useLabelTitle } from '../labelTitle';
 import { labelOf, screenLabels, type SideLabels } from '../state/labels';
 import { parseThreshold, toEngineSetup } from '../state/setup';
 import { useAppStore } from '../store';
@@ -21,6 +22,7 @@ export function DuplicateReview() {
   const run = useAppStore((state) => state.results);
   const sides = useCheckSides();
   const setupLabels = useSideLabels();
+  const setupNames = useSetupNames();
   const model = useMemo(() => {
     if (!review) return null;
     if (review.source === 'results') {
@@ -61,12 +63,14 @@ export function DuplicateReview() {
   return (
     <Modal opened={review !== null} onClose={close} title="Duplicate Review" size="95%" centered>
       {model && review && labels ? (
-        <ReviewBody
-          key={review.source === 'results' ? `run:${review.compositeKey}` : `setup:${review.side}`}
-          model={model}
-          labels={labels}
-          initial={initial(model.keys)}
-        />
+        <LabelTitleProvider names={review.source === 'results' ? (run?.results.setup ?? null) : setupNames}>
+          <ReviewBody
+            key={review.source === 'results' ? `run:${review.compositeKey}` : `setup:${review.side}`}
+            model={model}
+            labels={labels}
+            initial={initial(model.keys)}
+          />
+        </LabelTitleProvider>
       ) : (
         <Text size="sm" c="dimmed">
           No duplicate keys to review.
@@ -78,6 +82,7 @@ export function DuplicateReview() {
 
 function ReviewBody({ model, labels, initial }: { model: Review; labels: SideLabels; initial: number }) {
   const [selected, setSelected] = useState(initial);
+  const labelTitle = useLabelTitle();
   const key = model.keys[selected];
 
   if (!key) {
@@ -104,6 +109,7 @@ function ReviewBody({ model, labels, initial }: { model: Review; labels: SideLab
                 active={index === selected}
                 onClick={() => setSelected(index)}
                 label={`${entry.displayedKey} — ${labels.comparison}: ${entry.counts.comparison}, ${labels.reference}: ${entry.counts.reference}`}
+                title={labelTitle(`${labels.comparison}: ${entry.counts.comparison}, ${labels.reference}: ${entry.counts.reference}`)}
                 data-testid="review-key"
                 variant="light"
               />
@@ -116,7 +122,7 @@ function ReviewBody({ model, labels, initial }: { model: Review; labels: SideLab
           <Group gap="xs">
             <Text fw={600}>{key.displayedKey}</Text>
             {key.repeatsOn.map((side) => (
-              <Badge key={side} variant="light" color="orange" tt="none">
+              <Badge key={side} variant="light" color="orange" tt="none" title={labelTitle(labelOf(side, labels))}>
                 Repeats in {labelOf(side, labels)}
               </Badge>
             ))}
@@ -142,7 +148,7 @@ function ReviewBody({ model, labels, initial }: { model: Review; labels: SideLab
                 {key.rows.map((row) => (
                   <Table.Tr key={`${row.side}-${row.row}`} data-testid="review-row">
                     <Table.Td>
-                      <Text size="sm" fw={500} style={{ whiteSpace: 'nowrap' }}>
+                      <Text size="sm" fw={500} style={{ whiteSpace: 'nowrap' }} title={labelTitle(labelOf(row.side, labels))}>
                         {labelOf(row.side, labels)} row {row.row}
                       </Text>
                     </Table.Td>

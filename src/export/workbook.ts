@@ -81,6 +81,9 @@ const cell = (value: Value | null): OutCell => ({ value });
 const matchCell = (match: boolean | null): OutCell =>
   match === null ? empty : { value: { type: 'boolean', boolean: match }, highlight: match ? null : 'false' };
 
+/** A value cell of the Results or Annotated Comparison sheet: light red when it shows FALSE, as on screen (F6). */
+const valueCell = (value: Value | null): OutCell => (value !== null && displayText(value) === 'FALSE' ? { value, highlight: 'false' } : { value });
+
 /** A cell with a highlight. */
 const highlighted = (out: OutCell, highlight: Highlight | undefined): OutCell => (highlight ? { ...out, highlight } : out);
 
@@ -146,7 +149,7 @@ function resultsTable(results: Results, labels: SideLabels): Table {
       highlighted(text(rowStatusText(row.keyStatus, labels)), highlights['Key Status']),
       text(duplicateNoteText(row.duplicateNoteParts, labels)),
       only ? highlighted(text(onlyInText(labels.comparison)), highlights['All Match']) : matchCell(row.allMatch as boolean),
-      ...row.columns.flatMap((column) => [cell(column.reference), cell(column.comparison), matchCell(column.match)]),
+      ...row.columns.flatMap((column) => [valueCell(column.reference), valueCell(column.comparison), matchCell(column.match)]),
     ];
   });
   const bands = results.compareColumns.map((_, i) => ({ first: 4 + 3 * i, width: 3 }));
@@ -203,11 +206,11 @@ function annotatedTable(run: ExportRun, labels: SideLabels): Table {
         ]
       : [empty, empty, empty];
     side.headers.forEach((_, c) => {
-      out.push(cell(cells[c] ?? null));
+      out.push(valueCell(cells[c] ?? null));
       const i = compareIndex.get(c);
       if (i === undefined) return;
       const column = gridRow?.columns[i];
-      out.push(cell(column?.reference ?? null), matchCell(column?.match ?? null));
+      out.push(valueCell(column?.reference ?? null), matchCell(column?.match ?? null));
     });
     rows.push(out);
   }
