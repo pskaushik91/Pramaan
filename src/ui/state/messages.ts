@@ -96,10 +96,11 @@ export function exampleKeys(check: KeyCheck): ExampleKey[] {
 
 /**
  * The group count shown in the Aggregation section beside a side set to Aggregate by key (decision F20): the same
- * line the live key check shows for that side. Null when the side is not aggregated or the check isn't available.
+ * line the live key check shows for that side. Null when the side is not aggregated, or the check or the side labels
+ * aren't available.
  */
-export function aggregationLine(check: KeyCheck | null, side: Side, labels: SideLabels): string | null {
-  if (!check) return null;
+export function aggregationLine(check: KeyCheck | null, side: Side, labels: SideLabels | null): string | null {
+  if (!check || !labels) return null;
   const line = keyCheckLines(check, labels).find((candidate) => candidate.kind === 'groups' && candidate.side === side);
   return line?.text ?? null;
 }

@@ -37,7 +37,7 @@ export function AggregationPanel() {
               onChange={(value) => setAggregation(side, value as Aggregation)}
               fullWidth
             />
-            <AggregationGroups line={values[side] === 'Aggregate by key' ? labels ? aggregationLine(check, SIDE_LABEL[side], labels) : null : null} side={side} />
+            <AggregationGroups line={values[side] === 'Aggregate by key' ? aggregationLine(check, SIDE_LABEL[side], labels) : null} side={side} />
           </Stack>
         ))}
       </SimpleGrid>

@@ -311,6 +311,13 @@ describe('side labels for every sideLabels assertion (LB-01 to LB-06, F26)', () 
     expect(sideLabels(loadSetup(run))).toEqual({ comparison, reference });
   });
 
+  it('LB-05 names the files NFC in the Exceptions description, as in the legend', () => {
+    // The Setup names the file and sheets decomposed (NFD); the description shows them composed, like the legend.
+    expect(exceptionsDescription(results('LB-05'), labelsOf('LB-05')).details[0]).toBe(
+      'These keys are in Soci\u00e9t\u00e9.xlsx · R\u00e9f\u00e9rence but not in Soci\u00e9t\u00e9.xlsx · Op\u00e9rations, so there was nothing to compare them with. That is why they are not in the Results grid.',
+    );
+  });
+
   it('LB-06 names the file now on the Comparison side in its key counts', () => {
     const model = summaryModel({ results: results('LB-06'), ranAt: 0 }, labelsOf('LB-06'));
     expect(model.keyCounts[1]!.label).toBe('Only in Reference.xlsx');

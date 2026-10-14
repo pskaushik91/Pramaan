@@ -201,6 +201,11 @@ describe('group count in the Aggregation section (decision F20)', () => {
     const check = keyCheck(checkSides(main), toEngineSetup(main).keyPairs);
     expect(aggregationLine(check, 'Comparison', labelsOf(main))).toBeNull();
     expect(aggregationLine(null, 'Comparison', labelsOf(main))).toBeNull();
+    // No labels yet (a side has no file or sheet chosen): no line, even for an aggregated side.
+    const aggregated = load('DU-09-aggregated');
+    const aggregatedCheck = keyCheck(checkSides(aggregated), toEngineSetup(aggregated).keyPairs);
+    expect(aggregationLine(aggregatedCheck, 'Comparison', labelsOf(aggregated))).toBe('Comparison.xlsx: 7 rows → 4 groups after aggregation');
+    expect(aggregationLine(aggregatedCheck, 'Comparison', null)).toBeNull();
   });
 });
 
