@@ -30,7 +30,10 @@ export interface Folder {
   read(name: string): Promise<Uint8Array>;
   /** True when a top-level file with this name (after NFC normalisation) exists. */
   exists(name: string): Promise<boolean>;
-  /** True when files can be saved into the folder: live folder mode with write access granted. */
+  /**
+   * True when files can be saved into the folder: live folder mode with write access granted. In live folder mode the
+   * browser may ask the user for write access here (F30), so call it straight from the click that saves.
+   */
   checkWritePermission(): Promise<boolean>;
   /**
    * Saves a file: into the folder when write access is granted, otherwise as a browser download with the same name.
