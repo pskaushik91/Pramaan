@@ -29,18 +29,18 @@
       "type": "liveKeyCheck",
       "run": "UI-19-book-key",
       "lines": [
-        "⚠ 5 keys repeat in Comparison (1,204 rows). Handling: Exclude.",
-        "⚠ 5 keys repeat in Reference (1,198 rows). Handling: Exclude."
+        "⚠ 5 keys repeat in Large Comparison (1,204 rows). Handling: Exclude.",
+        "⚠ 5 keys repeat in Large Reference (1,198 rows). Handling: Exclude."
       ]
     },
     {
       "type": "liveKeyCheck",
       "run": "UI-19-aggregated",
-      "lines": ["Comparison: 1,204 rows → 1,204 groups after aggregation"]
+      "lines": ["Large Comparison: 1,204 rows → 1,204 groups after aggregation"]
     },
     {
       "type": "behaviour",
-      "description": "In Chromium and in WebKit, load the Setup of run UI-19 (Large Comparison.xlsx vs Large Reference.xlsx, sheet Trades): the line ✓ Key is unique in both files (1,204 and 1,198 rows) appears. Then make each change below and measure the time from the change event (the click or selection that makes it) to the moment the live key check shows the new line; each must be at most 300 ms. (1) Remove Key Pair row 1 (Trade ID): the two lines of run UI-19-book-key. (2) Add Trade ID back as Key Pair row 1: the unique line returns. (3) Set the Comparison side to Aggregate by key: Comparison: 1,204 rows → 1,204 groups after aggregation (run UI-19-aggregated; its functions are Sum on Notional and Count on Counterparty, set after the measurement). (4) Set it back to None: the unique line returns. (5) Change the Reference file to Reference.xlsx and its sheet to Main: the line becomes ✓ Key is unique in both files (1,204 and 20 rows) (Main's Reference sheet has Trade ID and Book, 20 rows, unique). (6) Change the Reference file back to Large Reference.xlsx, sheet Trades: the unique line (1,204 and 1,198 rows) returns. The time to read a file the first time it is chosen (the two Large files at load, Reference.xlsx in step 5) is not part of the 300 ms; step 6 returns to a file already read. Step 5 also empties the Reference header of Compare Pair 1: Notional is not a header of Reference.xlsx sheet Main (it has Notional Amt), and pairs are kept only where their headers exist (SPEC section 4.9); step 6 does not restore it, and the live key check does not depend on it. The summary above is for run UI-19 loaded afresh: after step 6, load the Setup of run UI-19 again and click Run."
+      "description": "In Chromium and in WebKit, load the Setup of run UI-19 (Large Comparison.xlsx vs Large Reference.xlsx, sheet Trades): the line ✓ Key is unique in both files (1,204 and 1,198 rows) appears. Then make each change below and measure the time from the change event (the click or selection that makes it) to the moment the live key check shows the new line; each must be at most 300 ms. (1) Remove Key Pair row 1 (Trade ID): the two lines of run UI-19-book-key. (2) Add Trade ID back as Key Pair row 1: the unique line returns. (3) Set the Comparison side to Aggregate by key: Large Comparison: 1,204 rows → 1,204 groups after aggregation (run UI-19-aggregated; its functions are Sum on Notional and Count on Counterparty, set after the measurement). (4) Set it back to None: the unique line returns. (5) Change the Reference file to Reference.xlsx and its sheet to Main: the line becomes ✓ Key is unique in both files (1,204 and 20 rows) (Main's Reference sheet has Trade ID and Book, 20 rows, unique). (6) Change the Reference file back to Large Reference.xlsx, sheet Trades: the unique line (1,204 and 1,198 rows) returns. The time to read a file the first time it is chosen (the two Large files at load, Reference.xlsx in step 5) is not part of the 300 ms; step 6 returns to a file already read. Step 5 also empties the Reference header of Compare Pair 1: Notional is not a header of Reference.xlsx sheet Main (it has Notional Amt), and pairs are kept only where their headers exist (SPEC section 4.9); step 6 does not restore it, and the live key check does not depend on it. The summary above is for run UI-19 loaded afresh: after step 6, load the Setup of run UI-19 again and click Run."
     }
   ]
 }

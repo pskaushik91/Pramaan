@@ -18,20 +18,20 @@
     {
       "type": "liveKeyCheck",
       "run": "DU-09",
-      "lines": ["⚠ 2 keys repeat in Comparison (5 rows). Handling: Exclude."]
+      "lines": ["⚠ 2 keys repeat in Comparison.xlsx (5 rows). Handling: Exclude."]
     },
     {
       "type": "liveKeyCheck",
       "run": "DU-10",
       "lines": [
-        "⚠ 3 keys repeat in Comparison (6 rows). Handling: First occurrence.",
-        "⚠ 2 keys repeat in Reference (4 rows). Handling: Exclude."
+        "⚠ 3 keys repeat in Comparison.xlsx (6 rows). Handling: First occurrence.",
+        "⚠ 2 keys repeat in Reference.xlsx (4 rows). Handling: Exclude."
       ]
     },
     {
       "type": "liveKeyCheck",
       "run": "DU-09-aggregated",
-      "lines": ["Comparison: 7 rows → 4 groups after aggregation"]
+      "lines": ["Comparison.xlsx: 7 rows → 4 groups after aggregation"]
     },
     {
       "type": "liveKeyCheck",
@@ -52,16 +52,16 @@
       "type": "liveKeyCheck",
       "run": "UI-11-book-key",
       "lines": [
-        "⚠ 5 keys repeat in Comparison (20 rows). Handling: Exclude.",
-        "⚠ 5 keys repeat in Reference (20 rows). Handling: Exclude."
+        "⚠ 5 keys repeat in Comparison.xlsx (20 rows). Handling: Exclude.",
+        "⚠ 5 keys repeat in Reference.xlsx (20 rows). Handling: Exclude."
       ]
     },
     {
       "type": "liveKeyCheck",
       "run": "UI-11-aggregated",
       "lines": [
-        "⚠ 5 keys repeat in Comparison (20 rows). Handling: First occurrence.",
-        "Reference: 20 rows → 5 groups after aggregation"
+        "⚠ 5 keys repeat in Comparison.xlsx (20 rows). Handling: First occurrence.",
+        "Reference.xlsx: 20 rows → 5 groups after aggregation"
       ]
     },
     {
@@ -70,7 +70,7 @@
     },
     {
       "type": "behaviour",
-      "description": "Refresh on every change listed in SPEC 6.4, in one session, each step starting from the state the previous step left: (1) Load Main.pramaan.json: the unique line (20 and 20 rows). (2) Sheet: change the Comparison sheet to IN-17 (Comparison.xlsx): the line becomes the unique line (4 and 20 rows), as for run UI-11-sheet. (3) Sheet back to Main, then file: change the Reference file to Large Reference.xlsx and its sheet to Trades: the line becomes (20 and 1,198 rows), as for run UI-11-files. (4) Load Main.pramaan.json again, then Key Pairs: remove Key Pair row 1 (Trade ID): the unique line is replaced by the two lines of run UI-11-book-key. (5) Duplicate handling: set Comparison duplicate handling to First occurrence: the Comparison line now ends Handling: First occurrence. (6) Aggregation: set the Reference side to Aggregate by key: the Reference duplicate line is replaced by Reference: 20 rows → 5 groups after aggregation (with step 5 this is the line set of run UI-11-aggregated). (7) Set the Reference side back to None: the Reference duplicate line returns. (8) Add Key Pair Trade ID back and move it to row 1: the unique line (20 and 20 rows) returns. No step needs Run or any other click to refresh the line."
+      "description": "Refresh on every change listed in SPEC 6.4, in one session, each step starting from the state the previous step left: (1) Load Main.pramaan.json: the unique line (20 and 20 rows). (2) Sheet: change the Comparison sheet to IN-17 (Comparison.xlsx): the line becomes the unique line (4 and 20 rows), as for run UI-11-sheet. (3) Sheet back to Main, then file: change the Reference file to Large Reference.xlsx and its sheet to Trades: the line becomes (20 and 1,198 rows), as for run UI-11-files. (4) Load Main.pramaan.json again, then Key Pairs: remove Key Pair row 1 (Trade ID): the unique line is replaced by the two lines of run UI-11-book-key. (5) Duplicate handling: set Comparison duplicate handling to First occurrence: the Comparison line now ends Handling: First occurrence. (6) Aggregation: set the Reference side to Aggregate by key: the Reference duplicate line is replaced by Reference.xlsx: 20 rows → 5 groups after aggregation (with step 5 this is the line set of run UI-11-aggregated). (7) Set the Reference side back to None: the Reference duplicate line returns. (8) Add Key Pair Trade ID back and move it to row 1: the unique line (20 and 20 rows) returns. No step needs Run or any other click to refresh the line."
     }
   ]
 }

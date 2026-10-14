@@ -1,14 +1,15 @@
 import { Button, Group, Paper, Stack, Text } from '@mantine/core';
 import { IconAlertTriangle, IconCircleCheck, IconStack2 } from '@tabler/icons-react';
 import { useMemo } from 'react';
-import { useKeyCheck } from '../hooks';
+import { useKeyCheck, useSideLabels } from '../hooks';
 import { keyCheckLines, type KeyCheckLine } from '../state/messages';
 import { useAppStore } from '../store';
 
 /** The live key check (SPEC §6.4), directly under the Key Pairs table. It never blocks the run. */
 export function KeyCheckPanel() {
   const check = useKeyCheck();
-  const lines = useMemo(() => (check ? keyCheckLines(check) : []), [check]);
+  const labels = useSideLabels();
+  const lines = useMemo(() => (check && labels ? keyCheckLines(check, labels) : []), [check, labels]);
   const openReview = useAppStore((state) => state.openReview);
   const setAggregation = useAppStore((state) => state.setAggregation);
 

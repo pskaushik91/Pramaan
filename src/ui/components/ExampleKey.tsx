@@ -1,6 +1,7 @@
 import { Code, Group, Stack, Text } from '@mantine/core';
 import { useMemo } from 'react';
-import { useKeyCheck } from '../hooks';
+import { useKeyCheck, useSideLabels } from '../hooks';
+import { labelOf } from '../state/labels';
 import { exampleKeys } from '../state/messages';
 import { useAppStore } from '../store';
 
@@ -12,7 +13,8 @@ export function ExampleKey() {
   const check = useKeyCheck();
   const keyPairs = useAppStore((state) => state.setup.keyPairs);
   const examples = useMemo(() => (check ? exampleKeys(check) : []), [check]);
-  if (!check || examples.length === 0) return null;
+  const labels = useSideLabels();
+  if (!check || !labels || examples.length === 0) return null;
   const parts = check.usedKeyPairs.map((i) => keyPairs[i]?.comparison ?? '').filter((part) => part !== '');
   return (
     <Stack gap={6} data-testid="example-key" px={2}>
@@ -30,7 +32,7 @@ export function ExampleKey() {
             {example.key}
           </Code>
           <Text size="xs" c="dimmed">
-            {example.side} row {example.row}
+            {labelOf(example.side, labels)} row {example.row}
           </Text>
         </Group>
       ))}
