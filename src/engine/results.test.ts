@@ -141,6 +141,20 @@ describe('duplicate handling (SPEC §6.6)', () => {
     expect(r.summary.duplicateNotUsedRows).toBe(3);
   });
 
+  it('gives each note as parts, Comparison first, beside the note text (F26)', () => {
+    const r = results(
+      [['T1', 1, 'A'], ['T1', 2, 'B'], ['T1', 3, 'C'], ['T2', 4, 'D']],
+      [['T1', 1, 'A'], ['T1', 2, 'B'], ['T2', 4, 'D']],
+      { comparison: { handling: 'First occurrence' }, reference: { handling: 'First occurrence' } },
+    );
+    expect(r.grid[0]!.duplicateNoteParts).toEqual([
+      { side: 'Comparison', which: 'first', of: 3 },
+      { side: 'Reference', which: 'first', of: 2 },
+    ]);
+    expect(r.grid[0]!.duplicateNote).toBe('Comparison: first of 3 rows used; Reference: first of 2 rows used');
+    expect(r.grid[1]!.duplicateNoteParts).toEqual([]);
+  });
+
   it('a key excluded on one side is excluded entirely, whatever the other side uses (DU-05, DU-08)', () => {
     const r = results([['T1', 1, 'A'], ['T1', 2, 'B'], ['T2', 3, 'C']], [['T1', 1, 'A'], ['T1', 1, 'A'], ['T2', 3, 'C']], {
       comparison: { handling: 'First occurrence' },
