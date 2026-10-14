@@ -70,13 +70,13 @@ test('UI-11 the live key check refreshes on every change, without Run', async ({
   await expectLines(page, liveKeyCheckAssertion('UI-11', 'UI-11-book-key'));
   // (5) Duplicate handling
   await pick(page, 'Duplicate handling: Comparison', 'First occurrence');
-  await expect(keyCheck(page).first()).toHaveText('⚠ 5 keys repeat in Comparison (20 rows). Handling: First occurrence.');
+  await expect(keyCheck(page).first()).toHaveText('⚠ 5 keys repeat in Comparison.xlsx (20 rows). Handling: First occurrence.');
   // (6) Aggregation
   await setAggregation(page, 'reference', 'Aggregate by key');
   await expectLines(page, liveKeyCheckAssertion('UI-11', 'UI-11-aggregated'));
   // (7) Back to None
   await setAggregation(page, 'reference', 'None');
-  await expect(keyCheck(page).nth(1)).toHaveText('⚠ 5 keys repeat in Reference (20 rows). Handling: Exclude.');
+  await expect(keyCheck(page).nth(1)).toHaveText('⚠ 5 keys repeat in Reference.xlsx (20 rows). Handling: Exclude.');
   // (8) Trade ID back, moved to row 1
   await page.getByRole('button', { name: 'Add Key Pair' }).click();
   await pick(page, pairLabel('Key Pairs', 2, 'Comparison header'), 'Trade ID');
@@ -128,8 +128,8 @@ test('UI-19 the live key check updates within 300 ms at 1,000+ rows per side', a
   await expectLines(page, [unique]);
   // (3) Aggregate the Comparison side
   await timed(() => setAggregation(page, 'comparison', 'Aggregate by key'), [
-    'Comparison: 1,204 rows → 1,204 groups after aggregation',
-    '✓ Key is unique in Reference (1,198 rows)',
+    'Large Comparison: 1,204 rows → 1,204 groups after aggregation',
+    '✓ Key is unique in Large Reference (1,198 rows)',
   ]);
   // (4) Back to None
   await timed(() => setAggregation(page, 'comparison', 'None'), [unique]);
@@ -151,7 +151,7 @@ test('DU-09 [Aggregate this side] aggregates the side, with Sum as the default',
   await folder.fill();
   await folder.choose();
   await loadFromDisk(page, 'DU-09');
-  const line = page.getByTestId('key-check-line').filter({ hasText: '⚠ 2 keys repeat in Comparison (5 rows). Handling: Exclude.' });
+  const line = page.getByTestId('key-check-line').filter({ hasText: '⚠ 2 keys repeat in Comparison.xlsx (5 rows). Handling: Exclude.' });
   await expect(line).toHaveCount(1);
   await line.getByRole('button', { name: 'Aggregate this side' }).click();
   await expect(page.getByTestId('aggregation-comparison').locator('input:checked')).toHaveValue('Aggregate by key');
@@ -159,7 +159,7 @@ test('DU-09 [Aggregate this side] aggregates the side, with Sum as the default',
   await expect(combo(page, 'Duplicate handling: Comparison')).toBeDisabled();
   await expect(combo(page, 'Duplicate handling: Comparison')).toHaveValue('Exclude');
   await expect(combo(page, 'Duplicate handling: Reference')).toBeEnabled();
-  await expect(keyCheck(page)).toContainText(['Comparison: 7 rows → 4 groups after aggregation']);
+  await expect(keyCheck(page)).toContainText(['Comparison.xlsx: 7 rows → 4 groups after aggregation']);
   await expect(page.getByTestId('key-check')).not.toContainText('repeat');
   expect(await saveSetup(page, browserName === 'chromium' ? 'folder' : 'download')).toEqual(expectedSetup('DU-09-aggregated'));
   expectResults(await runToResults(page), 'DU-09-aggregated');
@@ -172,7 +172,7 @@ test('DU-10 duplicates at Run: the pop-up; Cancel returns, Proceed runs', async 
   await clickRun(page);
   const popup = page.getByRole('dialog');
   await expect(popup).toBeVisible();
-  await expect(page.getByTestId('duplicate-popup-text')).toHaveText('There are 5 duplicate keys (Comparison: 3, Reference: 2). Do you want to proceed?');
+  await expect(page.getByTestId('duplicate-popup-text')).toHaveText('There are 5 duplicate keys (Comparison.xlsx: 3, Reference.xlsx: 2). Do you want to proceed?');
   await expect(popup.getByRole('button')).toHaveText(['Proceed', 'Cancel']);
   await expect(popup.locator('h1, h2, h3, h4')).toHaveCount(0);
   await popup.getByRole('button', { name: 'Cancel' }).click();
@@ -209,11 +209,11 @@ test('DU-12 the Duplicate Review screen', async ({ page, folder }) => {
   await folder.fill();
   await folder.choose();
   await loadFromDisk(page, 'DU-12');
-  const line = page.getByTestId('key-check-line').filter({ hasText: '⚠ 2 keys repeat in Comparison (4 rows). Handling: Exclude.' });
+  const line = page.getByTestId('key-check-line').filter({ hasText: '⚠ 2 keys repeat in Comparison.xlsx (4 rows). Handling: Exclude.' });
   await line.getByRole('button', { name: 'Review' }).click();
   const review = page.getByRole('dialog', { name: 'Duplicate Review' });
   await expect(review).toBeVisible();
-  await expect(review.getByTestId('review-key')).toHaveText(['T9201 — Comparison: 2, Reference: 2', 'T9203 — Comparison: 2, Reference: 1']);
+  await expect(review.getByTestId('review-key')).toHaveText(['T9201 — Comparison.xlsx: 2, Reference.xlsx: 2', 'T9203 — Comparison.xlsx: 2, Reference.xlsx: 1']);
   // Read-only: no inputs.
   await expect(review.locator('input, select, textarea')).toHaveCount(0);
 
@@ -221,10 +221,10 @@ test('DU-12 the Duplicate Review screen', async ({ page, folder }) => {
   await expect(review.getByTestId('review-differing-column')).toHaveText(['Notional / Notional Amt', 'Trader', 'Status']);
   const rows = await review.getByTestId('review-row').evaluateAll((trs) => trs.map((tr) => Array.from(tr.querySelectorAll('td'), (td) => td.textContent)));
   expect(rows).toEqual([
-    ['Comparison row 2', '1,000,000.00', 'A. Shah', ''],
-    ['Comparison row 3', '1,250,000.00', 'R. Iyer', ''],
-    ['Reference row 2', '1,000,000.00', '', 'Live'],
-    ['Reference row 3', '1000000', '', 'Amended'],
+    ['Comparison.xlsx row 2', '1,000,000.00', 'A. Shah', ''],
+    ['Comparison.xlsx row 3', '1,250,000.00', 'R. Iyer', ''],
+    ['Reference.xlsx row 2', '1,000,000.00', '', 'Live'],
+    ['Reference.xlsx row 3', '1000000', '', 'Amended'],
   ]);
   // The differing columns, and only they, are highlighted.
   const highlighted = await review.getByTestId('review-differing-column').evaluateAll((ths) => ths.map((th) => getComputedStyle(th).backgroundColor));
@@ -234,7 +234,7 @@ test('DU-12 the Duplicate Review screen', async ({ page, folder }) => {
   await review.getByTestId('review-key').nth(1).click();
   await expect(review.getByTestId('review-same')).toHaveText('Same in every row: Trade ID, Notional / Notional Amt, Quantity, Counterparty, Book, Trader, Region, Status');
   await expect(review.getByTestId('review-differing-column')).toHaveCount(0);
-  await expect(review.getByTestId('review-row').locator('td:first-child')).toHaveText(['Comparison row 5', 'Comparison row 6', 'Reference row 5']);
+  await expect(review.getByTestId('review-row').locator('td:first-child')).toHaveText(['Comparison.xlsx row 5', 'Comparison.xlsx row 6', 'Reference.xlsx row 5']);
   await page.keyboard.press('Escape');
   await expect(review).toHaveCount(0);
 

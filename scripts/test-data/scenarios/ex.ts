@@ -9,7 +9,7 @@
  *
  * Most runs reuse an existing Setup under their own name (run names are unique across the registry). New data:
  * sheet `EX-08` in `Comparison.xlsx` / `Reference.xlsx` (Annotated Comparison, with a Comparison column already
- * named `Notional_Reference`), which has a `full` expectation worked out by hand.
+ * named `Notional_Reference.xlsx`), which has a `full` expectation worked out by hand.
  *
  * Expected results are in `test-data/expected/EX-*.json`, worked out by hand.
  */
@@ -34,15 +34,16 @@ export function runSetup(scenarios: Scenario[], name: string): SetupFile {
 
 // ---------------------------------------------------------------- EX-08: Annotated Comparison
 
-// The Comparison sheet already has a column named `Notional_Reference` (stale values from an earlier reconciliation;
-// E0802's differs from the Reference value), so the inserted `<Column>_Reference` header for Compare Pair `Notional`
-// clashes and becomes `Notional_Reference (2)`. Row 4 is empty (skipped). E0803 holds a `#N/A` error cell in
+// The Comparison sheet already has a column named `Notional_Reference.xlsx` (stale values from an earlier
+// reconciliation; E0802's differs from the Reference value), so the inserted `<Column>_<Reference side label>` header
+// for Compare Pair `Notional` (the label of `Reference.xlsx` is `Reference.xlsx`, F26) clashes and becomes
+// `Notional_Reference.xlsx (2)`. Row 4 is empty (skipped). E0803 holds a `#N/A` error cell in
 // Counterparty. E0804 is Only in Comparison. Reference E0805 has a blank Book (partly blank key, Only in Reference)
 // and a `#DIV/0!` error cell in Notional.
 const ex08Comparison: SheetData = {
   name: 'EX-08',
   rows: [
-    ['Trade ID', 'Book', 'Notional', 'Notional_Reference', 'Counterparty', 'Currency'],
+    ['Trade ID', 'Book', 'Notional', 'Notional_Reference.xlsx', 'Counterparty', 'Currency'],
     ['E0801', 'FX-LDN', n(1000000), n(1000000), 'Barclays', 'USD'],
     ['E0802', 'FX-LDN', n(2000000), n(2400000), 'HSBC', 'GBP'],
     [null, null, null, null, null, null],
@@ -152,7 +153,7 @@ export const exScenarios: Scenario[] = [
       'Cells hold original values with original types: number cells as numbers with their number format (`Main`: ' +
       '`#,##0.00`, `0.00%`), text as text (`Main` T1004 Reference `Notional Amt` stays the text `2500000`), date cells as ' +
       'dates formatted `dd/mm/yyyy`, booleans as booleans (TX-05), Excel error values as the text of the code (BL-06 ' +
-      '`#N/A`, `#REF!`); Match and All Match as booleans, except `Only in Comparison`, which is text; aggregated results ' +
+      '`#N/A`, `#REF!`); Match and All Match as booleans, except `Only in Comparison.xlsx`, which is text; aggregated results ' +
       'as numbers (AG-01).',
     notes:
       `${MAIN_RUN('EX-05')} Not asserted (unruled): the number format of an aggregated result, and how a date cell with a ` +
@@ -166,12 +167,12 @@ export const exScenarios: Scenario[] = [
     uses: ['Comparison.xlsx', 'Reference.xlsx'],
     outcome:
       'Results sheet of run `EX-06` (the `Main` Setup): the 6 FALSE Match cells and the 5 FALSE All Match cells are ' +
-      'filled light red `#FFC7CE`; the `Only in Comparison` Key Status and All Match cells of `T1011|FX-LDN` and ' +
+      'filled light red `#FFC7CE`; the `Only in Comparison.xlsx` Key Status and All Match cells of `T1011|FX-LDN` and ' +
       '`T1015|IR-NYC` light amber `#FFEB9C`. Annotated Comparison: the 6 FALSE Match cells light red. On every sheet the ' +
       'header row is bold, frozen and has a filter.',
     notes:
       `${MAIN_RUN('EX-06')} Ruling (for owner confirmation): §9.4 asks only for light red FALSE cells on the Annotated ` +
-      'Comparison sheet, so whether its `Only in Comparison` Key Status cells are amber is not asserted.',
+      'Comparison sheet, so whether its `Only in Comparison.xlsx` Key Status cells are amber is not asserted.',
   },
   {
     id: 'EX-07',
@@ -197,23 +198,24 @@ export const exScenarios: Scenario[] = [
     runs: [{ name: 'EX-08', setup: ex08Setup() }],
     outcome:
       'The Annotated Comparison sheet of run `EX-08` has the header row `Key`, `Key Status`, `Duplicate Note`, `Trade ID`, ' +
-      '`Book`, `Notional`, `Notional_Reference (2)`, `Notional_Match`, `Notional_Reference`, `Counterparty`, ' +
-      '`Counterparty_Reference`, `Counterparty_Match`, `Currency`: the sheet already has `Notional_Reference`, so the ' +
-      'inserted header gets ` (2)`. Every source row is included in source row order: rows 2, 3, 5 `Found` (E0802 ' +
-      '`Notional_Reference (2)` 2500000, `Notional_Match` FALSE, while the existing `Notional_Reference` keeps 2400000; ' +
-      'E0803 `Counterparty` `#N/A`, `Counterparty_Match` FALSE), row 4 (empty, skipped) with blank added columns, row 6 ' +
-      '`Only in Comparison` with blank `_Reference` and `_Match` cells. Engine results: 3 keys `Found`, 1 `Only in ' +
+      '`Book`, `Notional`, `Notional_Reference.xlsx (2)`, `Notional_Match`, `Notional_Reference.xlsx`, `Counterparty`, ' +
+      '`Counterparty_Reference.xlsx`, `Counterparty_Match`, `Currency`: the sheet already has `Notional_Reference.xlsx`, ' +
+      'so the inserted header (named after the Reference side label, F26) gets ` (2)`. Every source row is included in ' +
+      'source row order: rows 2, 3, 5 `Found` (E0802 `Notional_Reference.xlsx (2)` 2500000, `Notional_Match` FALSE, ' +
+      'while the existing `Notional_Reference.xlsx` keeps 2400000; E0803 `Counterparty` `#N/A`, `Counterparty_Match` ' +
+      'FALSE), row 4 (empty, skipped) with blank added columns, row 6 `Only in Comparison.xlsx` with blank ' +
+      '`_Reference.xlsx` and `_Match` cells. Engine results: 3 keys `Found`, 1 `Only in ' +
       'Comparison` (`E0804|CR-LDN`), 1 `Only in Reference` (`E0805|`, a partly blank key); mismatches Notional 1, ' +
       'Counterparty 1; All Match FALSE 2; data issues: 2 `Excel error value`, 1 `Partly blank key`.',
     notes:
       'Rulings (for owner confirmation): (1) the Annotated Comparison `Key` is the displayed key of that row (§6.2 "the ' +
       'row being shown"), as for the Duplicates sheet; (2) the sheet keeps the source row numbers: sheet row n holds ' +
       'source row n (header row 1), so a skipped empty row stays in place with every cell blank; (3) a ' +
-      '`Duplicate (not used)` or `Duplicate (excluded)` row\'s `Duplicate Note`, `<Column>_Reference` and ' +
+      '`Duplicate (not used)` or `Duplicate (excluded)` row\'s `Duplicate Note`, `<Column>_<Reference side label>` and ' +
       '`<Column>_Match` cells are not asserted (SPEC leaves them open); (4) the row used for a key (`Found` or ' +
       '`Only in Comparison`) carries the grid\'s Duplicate Note for that key, even when the note is about the other side ' +
       '(the Annotated Comparison of run `DU-06`, asserted in `expected/EX-08.json`: row 6 `T8603`, a key that repeats only ' +
-      'in Reference, has the Duplicate Note `Reference: first of 2 rows used`). Trade IDs are 5 characters and Books 6 on every ' +
+      'in Reference, has the Duplicate Note `Reference.xlsx: first of 2 rows used`). Trade IDs are 5 characters and Books 6 on every ' +
       'row, so no Key Pair is padded. The sheet also gives RS-06 a run with an exception and data issues of two types ' +
       'on both sides.',
   },

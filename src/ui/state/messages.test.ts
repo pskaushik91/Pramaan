@@ -13,7 +13,8 @@ const side = (overrides: Partial<KeyCheckSide> = {}): KeyCheckSide => ({
   ...overrides,
 });
 const check = (comparison: KeyCheckSide, reference: KeyCheckSide) => ({ comparison, reference, usedKeyPairs: [0] }) as unknown as KeyCheck;
-const texts = (c: KeyCheck) => keyCheckLines(c).map((line) => line.text);
+const named = { comparison: 'Q3 Trades', reference: 'Ledger' };
+const texts = (c: KeyCheck) => keyCheckLines(c, named).map((line) => line.text);
 
 describe('live key check lines (SPEC §6.4)', () => {
   it('formats counts with a thousands separator (R21)', () => {
@@ -28,25 +29,25 @@ describe('live key check lines (SPEC §6.4)', () => {
 
   it('gives each side its own line when a side has duplicates', () => {
     expect(texts(check(side({ rows: 7, duplicateKeys: 3, duplicateRows: 7 }), side({ rows: 4 })))).toEqual([
-      '⚠ 3 keys repeat in Comparison (7 rows). Handling: Exclude.',
-      '✓ Key is unique in Reference (4 rows)',
+      '⚠ 3 keys repeat in Q3 Trades (7 rows). Handling: Exclude.',
+      '✓ Key is unique in Ledger (4 rows)',
     ]);
     expect(texts(check(side({ duplicateKeys: 3, duplicateRows: 6, duplicateHandling: 'First occurrence' }), side({ duplicateKeys: 2, duplicateRows: 4 })))).toEqual([
-      '⚠ 3 keys repeat in Comparison (6 rows). Handling: First occurrence.',
-      '⚠ 2 keys repeat in Reference (4 rows). Handling: Exclude.',
+      '⚠ 3 keys repeat in Q3 Trades (6 rows). Handling: First occurrence.',
+      '⚠ 2 keys repeat in Ledger (4 rows). Handling: Exclude.',
     ]);
   });
 
   it('gives an aggregated side its group count', () => {
     expect(texts(check(side({ rows: 1204, groups: 312, aggregated: true }), side()))).toEqual([
-      'Comparison: 1,204 rows → 312 groups after aggregation',
-      '✓ Key is unique in Reference (20 rows)',
+      'Q3 Trades: 1,204 rows → 312 groups after aggregation',
+      '✓ Key is unique in Ledger (20 rows)',
     ]);
   });
 
   it('is singular for one key, row or group (phase 0 question Q1)', () => {
-    expect(texts(check(side({ duplicateKeys: 1, duplicateRows: 2 }), side()))[0]).toBe('⚠ 1 key repeats in Comparison (2 rows). Handling: Exclude.');
-    expect(texts(check(side({ rows: 1, groups: 1, aggregated: true }), side()))[0]).toBe('Comparison: 1 row → 1 group after aggregation');
+    expect(texts(check(side({ duplicateKeys: 1, duplicateRows: 2 }), side()))[0]).toBe('⚠ 1 key repeats in Q3 Trades (2 rows). Handling: Exclude.');
+    expect(texts(check(side({ rows: 1, groups: 1, aggregated: true }), side()))[0]).toBe('Q3 Trades: 1 row → 1 group after aggregation');
   });
 
   it('warns once per key column holding long numeric IDs', () => {
@@ -60,11 +61,11 @@ describe('live key check lines (SPEC §6.4)', () => {
 
 describe('duplicate pop-up (SPEC §6.5)', () => {
   it('gives the total and the per-side counts of duplicate keys', () => {
-    expect(duplicatePopupText({ comparison: 3, reference: 2, total: 5 })).toBe('There are 5 duplicate keys (Comparison: 3, Reference: 2). Do you want to proceed?');
+    expect(duplicatePopupText({ comparison: 3, reference: 2, total: 5 }, named)).toBe('There are 5 duplicate keys (Q3 Trades: 3, Ledger: 2). Do you want to proceed?');
   });
 
   it('is singular for one duplicate key (Q1)', () => {
-    expect(duplicatePopupText({ comparison: 0, reference: 1, total: 1 })).toBe('There is 1 duplicate key (Comparison: 0, Reference: 1). Do you want to proceed?');
+    expect(duplicatePopupText({ comparison: 0, reference: 1, total: 1 }, named)).toBe('There is 1 duplicate key (Q3 Trades: 0, Ledger: 1). Do you want to proceed?');
   });
 });
 

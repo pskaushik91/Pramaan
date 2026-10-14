@@ -3,28 +3,34 @@ import { IconSearch } from '@tabler/icons-react';
 import type { CellClassRules, ColDef, GridApi } from 'ag-grid-community';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GridRow, Results } from '../../../engine';
+import { screenLabels, sideLabels } from '../../state/labels';
 import { formatCount } from '../../state/messages';
 import {
-  gridColumnHeaders,
+  gridColumns,
   gridFilterActive,
   gridRowPasses,
   gridRowTexts,
   gridViewOptions,
-  highlightOf,
+  gridRowHighlights,
   NO_GRID_FILTER,
   type GridFilter,
   type GridView,
+  type Highlight,
 } from '../../state/results';
 import { DataGrid } from './DataGrid';
 
 interface GridLine {
   row: GridRow;
   texts: Record<string, string>;
+  /** The same texts with the side labels in full, for the tooltip of a cell whose label is shortened (F26). */
+  fullTexts: Record<string, string>;
+  highlights: Record<string, Exclude<Highlight, null>>;
 }
 
+const highlightOfCell = (params: { data?: GridLine; colDef: { colId?: string } }) => params.data?.highlights[params.colDef.colId ?? ''];
 const highlightRules: CellClassRules<GridLine> = {
-  'pramaan-false': (params) => highlightOf(params.value as string) === 'false',
-  'pramaan-only-in-comparison': (params) => highlightOf(params.value as string) === 'only-in-comparison',
+  'pramaan-false': (params) => highlightOfCell(params) === 'false',
+  'pramaan-only-in-comparison': (params) => highlightOfCell(params) === 'only-in-comparison',
 };
 
 /**
@@ -37,20 +43,40 @@ export function ResultsGrid({ results, onDrillDown }: { results: Results; onDril
   const filterRef = useRef(filter);
   const api = useRef<GridApi<GridLine> | null>(null);
 
-  const lines = useMemo(() => results.grid.map((row): GridLine => ({ row, texts: gridRowTexts(row) })), [results]);
+  const labels = useMemo(() => screenLabels(results.setup), [results]);
+  const full = useMemo(() => sideLabels(results.setup), [results]);
+  const lines = useMemo(
+    () =>
+      results.grid.map((row): GridLine => ({
+        row,
+        texts: gridRowTexts(row, labels),
+        fullTexts: gridRowTexts(row, full),
+        highlights: gridRowHighlights(row),
+      })),
+    [results, labels, full],
+  );
   const shown = useMemo(() => results.grid.filter((row) => gridRowPasses(row, filter)).length, [results, filter]);
-  const columnDefs = useMemo(
-    (): ColDef<GridLine>[] =>
-      gridColumnHeaders(results.compareColumns).map((header, i) => ({
-        colId: header,
+  const columnDefs = useMemo((): ColDef<GridLine>[] => {
+    const fullColumns = gridColumns(results.compareColumns, full);
+    return gridColumns(results.compareColumns, labels).map(({ id, header }, i) => {
+      const fullHeader = fullColumns[i]!.header;
+      return {
+        colId: id,
         headerName: header,
-        valueGetter: (params) => params.data?.texts[header] ?? '',
+        // A shortened side label shows in full on hover (SPEC §2).
+        headerTooltip: fullHeader !== header ? fullHeader : undefined,
+        tooltip: (params) => {
+          const text = params.data?.texts[id];
+          const whole = params.data?.fullTexts[id];
+          return whole !== text ? whole : undefined;
+        },
+        valueGetter: (params) => params.data?.texts[id] ?? '',
         pinned: i === 0 ? 'left' : undefined,
         cellClass: 'pramaan-value',
         cellClassRules: highlightRules,
-      })),
-    [results],
-  );
+      };
+    });
+  }, [results, labels, full]);
 
   // The grid filters through its external filter; it reads the current filter from a ref.
   useEffect(() => {
@@ -58,7 +84,7 @@ export function ResultsGrid({ results, onDrillDown }: { results: Results; onDril
     api.current?.onFilterChanged();
   }, [filter]);
 
-  const options = gridViewOptions(results.compareColumns);
+  const options = gridViewOptions(results.compareColumns, labels);
   return (
     <div>
       <Group gap="sm" mb="sm" align="flex-end" wrap="wrap">

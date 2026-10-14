@@ -1,4 +1,5 @@
 import { Badge, Drawer, Group, ScrollArea, Stack, Table, Text } from '@mantine/core';
+import { useLabelTitle } from '../../labelTitle';
 import type { DrillDown, DrillDownSide } from '../../state/results';
 import { valueText } from '../../state/results';
 
@@ -28,10 +29,13 @@ export function DrillDownPanel({ drill, onClose }: { drill: DrillDown | null; on
 }
 
 function SideRows({ side }: { side: DrillDownSide }) {
+  const labelTitle = useLabelTitle();
   return (
     <Stack gap="xs" data-testid="drill-down-side" data-side={side.side}>
       <Group gap="xs">
-        <Text fw={600}>{side.side}</Text>
+        <Text fw={600} title={labelTitle(side.label)}>
+          {side.label}
+        </Text>
         <Badge variant="light" color={side.aggregated ? 'indigo' : 'gray'} tt="none">
           {side.aggregated ? 'Aggregate by key' : 'Not aggregated'}
         </Badge>
@@ -40,8 +44,8 @@ function SideRows({ side }: { side: DrillDownSide }) {
         </Text>
       </Group>
       {side.rows.length === 0 ? (
-        <Text size="sm" c="dimmed" data-testid="drill-down-empty">
-          No {side.side} rows: the key is only in Comparison.
+        <Text size="sm" c="dimmed" data-testid="drill-down-empty" title={side.emptyText ? labelTitle(side.emptyText) : undefined}>
+          {side.emptyText}
         </Text>
       ) : (
         <ScrollArea type="auto">

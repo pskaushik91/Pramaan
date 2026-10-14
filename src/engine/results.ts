@@ -5,7 +5,7 @@
  */
 import { aggregate } from './aggregate';
 import { valuesMatch } from './compare';
-import { applyDuplicateHandling, type HandledDuplicateKey, type RowChoice } from './duplicates';
+import { applyDuplicateHandling, type DuplicateNotePart, type HandledDuplicateKey, type RowChoice } from './duplicates';
 import type { PreparedData, PreparedRow, PreparedSide } from './prepare';
 import type { DataIssue, DataIssueType, Setup, Side, Value } from './types';
 
@@ -51,6 +51,8 @@ export interface GridRow {
   key: string;
   keyStatus: 'Found' | 'Only in Comparison';
   duplicateNote: string;
+  /** The parts of the Duplicate Note, Comparison first, for the UI to word with side labels (decision F26). */
+  duplicateNoteParts: DuplicateNotePart[];
   allMatch: boolean | 'Only in Comparison';
   columns: GridColumn[];
   /** The source rows that make up each side's values (the drill-down, SPEC §9.2). */
@@ -117,6 +119,7 @@ interface Unit {
   /** The source row that orders the key: its first row on this side. */
   order: number;
   note: string | null;
+  notePart: DuplicateNotePart | null;
 }
 
 /** The rows or Groups of a side that take part in the comparison, by composite key, in source order. */
@@ -130,7 +133,7 @@ function unitsOf(side: PreparedSide, setup: Setup, excluded: Set<string>, choice
       if (unit) {
         unit.rows.push(row.row);
       } else {
-        units.set(key, { displayedKey: row.displayedKey, rows: [row.row], values: [], order: row.row, note: null });
+        units.set(key, { displayedKey: row.displayedKey, rows: [row.row], values: [], order: row.row, note: null, notePart: null });
       }
       continue;
     }
@@ -138,9 +141,9 @@ function unitsOf(side: PreparedSide, setup: Setup, excluded: Set<string>, choice
     if (choice) {
       if (unit) continue;
       const used = side.rows.find((candidate) => candidate.row === choice.used)!;
-      units.set(key, { displayedKey: used.displayedKey, rows: [used.row], values: used.values, order: row.row, note: choice.note });
+      units.set(key, { displayedKey: used.displayedKey, rows: [used.row], values: used.values, order: row.row, note: choice.note, notePart: choice.part });
     } else {
-      units.set(key, { displayedKey: row.displayedKey, rows: [row.row], values: row.values, order: row.row, note: null });
+      units.set(key, { displayedKey: row.displayedKey, rows: [row.row], values: row.values, order: row.row, note: null, notePart: null });
     }
   }
   if (side.aggregated) {
@@ -194,6 +197,7 @@ export function buildResults(setup: Setup, prepared: PreparedData): Results {
       key: unit.displayedKey,
       keyStatus: reference ? 'Found' : 'Only in Comparison',
       duplicateNote: notes.join('; '),
+      duplicateNoteParts: [unit.notePart, reference?.notePart].filter((part): part is DuplicateNotePart => part !== null && part !== undefined),
       allMatch: reference ? columns.every((column) => column.match) : 'Only in Comparison',
       columns,
       sourceRows: { comparison: unit.rows, reference: reference?.rows ?? [] },

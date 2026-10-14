@@ -1,6 +1,6 @@
 # test-data
 
-Test files, Setups and expected results for the Pramaan test scenarios in SPEC §13 (149 scenario IDs). This is Phase 0 output: **no application logic lives here or in the scripts that produce it.** The files are generated, committed, and reviewed by the product owner before Phase 1 starts.
+Test files, Setups and expected results for the Pramaan test scenarios in SPEC §13 (155 scenario IDs: 149 at Phase 0, plus LB-01 to LB-06 for side labels, F26). This is Phase 0 output: **no application logic lives here or in the scripts that produce it.** The files are generated, committed, and reviewed by the product owner before Phase 1 starts.
 
 ## What is in this folder
 

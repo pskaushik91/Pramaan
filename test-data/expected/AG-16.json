@@ -12,7 +12,7 @@
   "assertions": [
     {
       "type": "behaviour",
-      "description": "Run AG-16 (the Setup of AG-07: Comparison and Reference sheet AG-07, Key Pair Trade ID, Compare Pair Notional with Sum, both sides Aggregate by key). In the results grid, row T0703 shows Notional_Reference 550000, Notional_Comparison 600000 and Notional_Match FALSE. Clicking row T0703 opens the drill-down panel, which lists the source rows that make up each value, per side, each with its source row number and original Notional value: Comparison rows 5 (300000), 6 (200000) and 7 (100000), making up 600000; Reference rows 4 (300000) and 6 (250000), making up 550000. No other row appears in the panel (Comparison rows 2-4 and Reference rows 2, 3 and 5 belong to other keys)."
+      "description": "Run AG-16 (the Setup of AG-07: Comparison and Reference sheet AG-07, Key Pair Trade ID, Compare Pair Notional with Sum, both sides Aggregate by key). In the results grid, row T0703 shows Notional_Reference.xlsx 550000, Notional_Comparison.xlsx 600000 and Notional_Match FALSE. Clicking row T0703 opens the drill-down panel, which lists the source rows that make up each value, per side, each with its source row number and original Notional value: Comparison rows 5 (300000), 6 (200000) and 7 (100000), making up 600000; Reference rows 4 (300000) and 6 (250000), making up 550000. No other row appears in the panel (Comparison rows 2-4 and Reference rows 2, 3 and 5 belong to other keys)."
     },
     {
       "type": "behaviour",

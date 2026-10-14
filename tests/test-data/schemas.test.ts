@@ -126,6 +126,16 @@ describe('expectedFileSchema', () => {
   it("rejects kind 'ui' with neither an assertion nor a reference", () => {
     expect(expectedFileSchema.safeParse({ id: 'UI-01', kind: 'ui', runs: [] }).success).toBe(false);
   });
+  it('accepts a sideLabels assertion (F26)', () => {
+    expect(
+      expectedFileSchema.safeParse({
+        id: 'LB-01',
+        kind: 'results-screen',
+        runs: [],
+        assertions: [{ type: 'sideLabels', run: 'LB-01', comparison: 'Large Comparison', reference: 'Large Reference' }],
+      }).success,
+    ).toBe(true);
+  });
   it("accepts kind 'ui' with a reference or an assertion", () => {
     expect(expectedFileSchema.safeParse({ id: 'RS-08', kind: 'results-screen', runs: [], references: ['KY-01'] }).success).toBe(true);
     expect(

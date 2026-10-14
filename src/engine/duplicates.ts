@@ -27,12 +27,21 @@ export interface HandledDuplicateKey extends DuplicateKey {
   handling: { comparison?: HandlingApplied; reference?: HandlingApplied };
 }
 
+/** One side's part of a Duplicate Note, so the UI can word it with the side's label (decision F26). */
+export interface DuplicateNotePart {
+  side: Side;
+  which: 'first' | 'last';
+  /** The key's row count on that side. */
+  of: number;
+}
+
 /** The row a First or Last occurrence key uses on a side, and the rows of the key it did not use. */
 export interface RowChoice {
   used: number;
   notUsed: number[];
   /** `Comparison: first of 3 rows used` (convention C7). */
   note: string;
+  part: DuplicateNotePart;
 }
 
 export interface HandlingOutcome {
@@ -73,6 +82,7 @@ export function applyDuplicateHandling(setup: Setup, prepared: Pick<PreparedData
         used,
         notUsed: rows.filter((row) => row !== used),
         note: `${side}: ${first ? 'first' : 'last'} of ${rows.length} rows used`,
+        part: { side, which: first ? 'first' : 'last', of: rows.length },
       });
     }
     return { ...key, handling };

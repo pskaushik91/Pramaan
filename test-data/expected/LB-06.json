@@ -1,0 +1,8 @@
+{
+  "id": "LB-06",
+  "kind": "results-screen",
+  "runs": [],
+  "assertions": [
+    { "type": "sideLabels", "run": "LB-06", "comparison": "Reference.xlsx", "reference": "Comparison.xlsx" }
+  ]
+}

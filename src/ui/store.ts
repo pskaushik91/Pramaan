@@ -35,6 +35,7 @@ import {
 } from '../folder';
 import { exportBaseName, freeExportName, numberedExportName } from '../export/file-name';
 import { isSetupFileText, parseSetupFile, SAVED_SETUP_FILE_NAME, serialiseSetupFile, SETUP_FILE_MAX_BYTES } from '../setup/setup-file';
+import { screenLabels } from './state/labels';
 import { duplicatePopupText, savedSetupNotice } from './state/messages';
 import * as transitions from './state/setup';
 import type { FolderModel, HeadersOf, PairTable, SavedSetup, SetupState, SideKey } from './state/setup';
@@ -463,7 +464,7 @@ export const useAppStore = create<AppState>()((set, get) => {
         return;
       }
       if (started.duplicateCounts.total > 0) {
-        set({ popup: { text: duplicatePopupText(started.duplicateCounts), setup, prepared: started.prepared, sheets: started.sheets, ranAt } });
+        set({ popup: { text: duplicatePopupText(started.duplicateCounts, screenLabels(setup)), setup, prepared: started.prepared, sheets: started.sheets, ranAt } });
         return;
       }
       finish(setup, started.prepared, started.sheets, ranAt);
