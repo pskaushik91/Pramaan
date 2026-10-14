@@ -1,7 +1,8 @@
 import { Badge, Box, Grid, Group, Modal, NavLink, ScrollArea, Stack, Table, Text } from '@mantine/core';
 import { useMemo, useState } from 'react';
 import { displayText, duplicateReview, type DuplicateReview as Review } from '../../engine';
-import { useCheckSides } from '../hooks';
+import { useCheckSides, useSideLabels } from '../hooks';
+import { labelOf, screenLabels, type SideLabels } from '../state/labels';
 import { parseThreshold, toEngineSetup } from '../state/setup';
 import { useAppStore } from '../store';
 
@@ -19,6 +20,7 @@ export function DuplicateReview() {
   const setup = useAppStore((state) => state.setup);
   const run = useAppStore((state) => state.results);
   const sides = useCheckSides();
+  const setupLabels = useSideLabels();
   const model = useMemo(() => {
     if (!review) return null;
     if (review.source === 'results') {
@@ -53,10 +55,18 @@ export function DuplicateReview() {
     return Math.max(0, index);
   };
 
+  // Opened from the results, the run's files name the sides; from the setup screen, the files chosen there (F26).
+  const labels = review?.source === 'results' ? (run ? screenLabels(run.results.setup) : null) : setupLabels;
+
   return (
     <Modal opened={review !== null} onClose={close} title="Duplicate Review" size="95%" centered>
-      {model && review ? (
-        <ReviewBody key={review.source === 'results' ? `run:${review.compositeKey}` : `setup:${review.side}`} model={model} initial={initial(model.keys)} />
+      {model && review && labels ? (
+        <ReviewBody
+          key={review.source === 'results' ? `run:${review.compositeKey}` : `setup:${review.side}`}
+          model={model}
+          labels={labels}
+          initial={initial(model.keys)}
+        />
       ) : (
         <Text size="sm" c="dimmed">
           No duplicate keys to review.
@@ -66,7 +76,7 @@ export function DuplicateReview() {
   );
 }
 
-function ReviewBody({ model, initial }: { model: Review; initial: number }) {
+function ReviewBody({ model, labels, initial }: { model: Review; labels: SideLabels; initial: number }) {
   const [selected, setSelected] = useState(initial);
   const key = model.keys[selected];
 
@@ -93,7 +103,7 @@ function ReviewBody({ model, initial }: { model: Review; initial: number }) {
                 key={entry.compositeKey}
                 active={index === selected}
                 onClick={() => setSelected(index)}
-                label={`${entry.displayedKey} — Comparison: ${entry.counts.comparison}, Reference: ${entry.counts.reference}`}
+                label={`${entry.displayedKey} — ${labels.comparison}: ${entry.counts.comparison}, ${labels.reference}: ${entry.counts.reference}`}
                 data-testid="review-key"
                 variant="light"
               />
@@ -107,7 +117,7 @@ function ReviewBody({ model, initial }: { model: Review; initial: number }) {
             <Text fw={600}>{key.displayedKey}</Text>
             {key.repeatsOn.map((side) => (
               <Badge key={side} variant="light" color="orange" tt="none">
-                Repeats in {side}
+                Repeats in {labelOf(side, labels)}
               </Badge>
             ))}
           </Group>
@@ -133,7 +143,7 @@ function ReviewBody({ model, initial }: { model: Review; initial: number }) {
                   <Table.Tr key={`${row.side}-${row.row}`} data-testid="review-row">
                     <Table.Td>
                       <Text size="sm" fw={500} style={{ whiteSpace: 'nowrap' }}>
-                        {row.side} row {row.row}
+                        {labelOf(row.side, labels)} row {row.row}
                       </Text>
                     </Table.Td>
                     {differing.map(({ c }) => (
