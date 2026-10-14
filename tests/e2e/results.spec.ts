@@ -545,7 +545,7 @@ test('LB-06 side labels, the legend and the headers follow the files after Swap 
   expect((await readResultsGrid(page)).headers.slice(4, 7)).toEqual(['Notional_Reference.xlsx', 'Notional_Comparison.xlsx', 'Notional_Match']);
 });
 
-test('a long side label is shortened in the middle on screen, with the full label on hover (F26)', async ({ page, folder }) => {
+test('a long side label is shortened in the middle on screen, with the full label on hover (F26, F27)', async ({ page, folder }) => {
   const long = 'Positions_2026_Q3_reconciliation_final_v2.xlsx';
   await folder.fill({ only: ['Reference.xlsx'] });
   await folder.put(long, 'Comparison.xlsx');
@@ -568,4 +568,14 @@ test('a long side label is shortened in the middle on screen, with the full labe
   await expect(panel.locator(`[data-testid=summary-side][data-side=Comparison] [title="${fullLabel}"]`)).toHaveCount(1);
   await page.getByTestId('results-grid').locator('.ag-row[row-index="0"] .ag-cell[col-id="Key"]').click();
   await expect(page.getByTestId('drill-down-side').first().locator(`[title="${fullLabel}"]`)).toHaveCount(1);
+  await page.keyboard.press('Escape');
+
+  // The Run settings pair tables and the setup sections show the shortened label, in full on hover (F27).
+  const settingsTag = page.getByTestId('summary-key-pairs').locator('[data-testid=side-tag][data-side=comparison]');
+  await expect(settingsTag).toHaveText(shortLabel);
+  await expect(settingsTag).toHaveAttribute('title', fullLabel);
+  await backToSetup(page);
+  const setupTag = page.getByTestId('table-keyPairs').locator('[data-testid=side-tag][data-side=comparison]');
+  await expect(setupTag).toHaveText(shortLabel);
+  await expect(setupTag).toHaveAttribute('title', fullLabel);
 });

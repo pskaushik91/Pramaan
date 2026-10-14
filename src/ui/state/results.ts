@@ -377,11 +377,23 @@ export interface ExceptionLine {
   values: Record<string, string>;
 }
 
+export interface ExceptionsDescription {
+  /** The heading: `Keys found only in <Reference side label>` (SPEC §9.3). */
+  summary: string;
+  /** The sentence under the heading, in parts; the parts that name a file and sheet are `strong` (decision F29). */
+  intro: { text: string; strong: boolean }[];
+  /** What the columns of the table hold: Source Row, then the compared columns. */
+  guide: { term: string; text: string }[];
+  /** What the table shows when no key is only on the Reference side. */
+  emptyText: string;
+}
+
 /**
  * What the Exceptions section lists, in words, for the run (decision F17): what an exception is, why it is not in the
- * results grid, and what the Source Row and value columns hold.
+ * results grid, and what the Source Row and value columns hold. Worded close to ASD-STE100 and shown as an info box
+ * (decision F29).
  */
-export function exceptionsDescription(results: Results, labels: SideLabels): { summary: string; details: string[] } {
+export function exceptionsDescription(results: Results, labels: SideLabels): ExceptionsDescription {
   const { comparison, reference } = results.setup;
   // Names written NFC, as in the legend (a Setup may name a file decomposed, as macOS can).
   const name = (side: { file: string; sheet: string }) => `${side.file} · ${side.sheet}`.normalize('NFC');
@@ -389,12 +401,23 @@ export function exceptionsDescription(results: Results, labels: SideLabels): { s
   const label = labels.reference;
   return {
     summary: `Keys found only in ${label}`,
-    details: [
-      `These keys are in ${name(reference)} but not in ${name(comparison)}, so there was nothing to compare them with. That is why they are not in the Results grid.`,
-      aggregated
-        ? `Source Row lists the ${label} rows that share the key. The other columns show their combined (aggregated) ${label} values for the compared columns.`
-        : `Source Row is the key's row number in ${label}. The other columns show its ${label} values for the compared columns.`,
+    intro: [
+      { text: 'These keys are in ', strong: false },
+      { text: name(reference), strong: true },
+      { text: ' but not in ', strong: false },
+      { text: name(comparison), strong: true },
+      { text: '. The Results grid does not show them, because there is no row to compare them with.', strong: false },
     ],
+    guide: aggregated
+      ? [
+          { term: 'Source Row', text: `The rows in ${label} that have this key.` },
+          { term: 'Other columns', text: `The aggregated values in ${label} for the compared columns.` },
+        ]
+      : [
+          { term: 'Source Row', text: `The row number of the key in ${label}.` },
+          { term: 'Other columns', text: `The values in ${label} for the compared columns.` },
+        ],
+    emptyText: `No keys are only in ${label}.`,
   };
 }
 

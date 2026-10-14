@@ -44,7 +44,7 @@ Use only these terms everywhere: in the UI, labels, column names, status values,
 
 The status values are defined in Section 8.5 and must be used exactly as written: `Found`, `Only in Comparison`, `Only in Reference`, `Duplicate (excluded)` and `Duplicate (not used)`. They are stored as these literal values; `Only in Comparison` and `Only in Reference` are shown as `Only in <side label>` (Section 8.5).
 
-**Side labels.** Role words name roles; side labels name data. The words Comparison and Reference stay on the setup screen's panel headings and field names, in the Run settings (Section 9.1) and in the export's sheet names. Everywhere else that the app or the export describes one side's data, it uses that side's label. Each side's label is the first of these that gives the two sides different labels, comparing names after Unicode NFC normalisation:
+**Side labels.** Role words name roles; side labels name data. The words Comparison and Reference stay on the setup screen's panel headings and field names, in the Run settings (Section 9.1) and in the export's sheet names. On the setup screen and in the Run settings, the side's label is shown next to the role word wherever a heading or field names a side: the Key Pairs and Compare Pairs column headings, Aggregation and Duplicate handling (F27); on the setup screen only once both sides have a file and a sheet. Everywhere else that the app or the export describes one side's data, it uses that side's label. Each side's label is the first of these that gives the two sides different labels, comparing names after Unicode NFC normalisation:
 
 1. The file name without its last extension: `Q3 Trades.xlsx` gives `Q3 Trades`. A file name that equals `Comparison` or `Reference` once its extension is removed keeps the extension (`Reference.xlsx`), so that a label never reads as the other role.
 2. The full file name, when the two names differ only by extension: `Trades.xlsx` and `Trades.csv`.
@@ -199,7 +199,7 @@ This table has the same layout and auto-fill behaviour as Key Pairs, plus one mo
 
 | Setting | Default | Meaning |
 |---|---|---|
-| **Threshold** | 0 | Numeric tolerance for numeric comparisons (Section 8.2). Must be a number of 0 or more. |
+| **Threshold** | 0 | Numeric tolerance for numeric comparisons (Section 8.2). Must be a number of 0 or more. It applies only when both values are read as numbers, including numeric text such as `"1,000"`; never to dates, text (including alphanumeric codes), booleans, blanks or Excel errors (Section 8, order of rules). |
 | **Ignore sign** | Off | When on, numbers are compared on their absolute values, so −500 matches +500 (Section 8.2). |
 | **Duplicate handling: Comparison** | Exclude | How duplicate keys on the Comparison side are treated (Section 6.6). Disabled while that side is aggregated. |
 | **Duplicate handling: Reference** | Exclude | As above, for the Reference side. |
@@ -625,7 +625,7 @@ The panel contains:
 
 **Run settings**
 
-So the result can be traced back, the panel also lists the following. They repeat the setup, so they name the sides by role (Comparison, Reference), not by side label:
+So the result can be traced back, the panel also lists the following. They repeat the setup, so they name the sides by role (Comparison, Reference); the Key Pairs and Compare Pairs column headings show each side's label next to the role word (Section 2, F27):
 
 - files and sheets
 - Key Pairs
@@ -688,11 +688,14 @@ There is one row per Comparison key whose status is `Found` or `Only in Comparis
   - the row count on each side, in columns headed `<side label> rows`
   - the handling applied: `Excluded`, `First row used` or `Last row used`
 - Each key links to the Duplicate Review screen (Section 6.7).
+- An info box above the table says what it lists (F29).
 
 **Exceptions section**
 
 - Lists keys with the status `Only in Reference`, with the Reference source row (or, on an aggregated side, the group's source rows) and the Reference compare values.
 - It is headed `Keys found only in <Reference side label>`.
+- An info box above the table holds the heading, the sentence "These keys are in `<Reference file · sheet>` but not in `<Comparison file · sheet>`. The Results grid does not show them, because there is no row to compare them with." and a guide to the columns: Source Row, "The row number of the key in `<Reference side label>`." (on an aggregated side, "The rows in `<label>` that have this key."), and Other columns, "The values in `<label>` for the compared columns." (aggregated: "The aggregated values in `<label>` for the compared columns."). The text is worded close to ASD-STE100 (F29).
+- With no such keys, the table reads `No keys are only in <Reference side label>.`
 
 **Data issues section**
 
@@ -713,7 +716,7 @@ The **Export to Excel** button writes an `.xlsx` workbook to the chosen folder, 
 
 | Sheet | Contents |
 |---|---|
-| **Summary** | The legend first (Section `Files`, one row per role, with the full `<file> · <sheet>`), then the contents of the Summary panel, including the run settings. |
+| **Summary** | The legend first (Section `Files`, one row per role, with the full `<file> · <sheet>`), then the contents of the Summary panel, including the run settings. In the run settings each side is named by its role with its full side label after it, for example `Key Pair 1` = `Comparison (Q3 Trades): Trade ID; Reference (Ledger): TradeRef` and `Aggregation: Comparison (Q3 Trades)` (F27). |
 | **Results** | The results grid, with the same columns and highlighting. |
 | **Annotated Comparison** | Produced only when the Comparison side is **not** aggregated. A copy of the Comparison sheet (after unmerging) with extra columns, described below. |
 | **Duplicates** | Every row of every duplicate key, from both sides. Columns: Side (the side label), Source Row, Key, Key Status, Handling Applied and Differing Columns, then the row's columns laid out as in Section 6.7. |

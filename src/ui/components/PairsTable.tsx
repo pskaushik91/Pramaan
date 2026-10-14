@@ -4,9 +4,10 @@ import { CSS } from '@dnd-kit/utilities';
 import { ActionIcon, Button, Group, Select, Table, Text, Tooltip } from '@mantine/core';
 import { IconArrowDown, IconArrowUp, IconGripVertical, IconPlus, IconTrash } from '@tabler/icons-react';
 import type { AggregationFunction } from '../../engine';
-import { useHeaderOptions } from '../hooks';
+import { useHeaderOptions, useSideLabels } from '../hooks';
 import { TABLE_LABEL, functionColumnEnabled, type ComparePairRow, type PairRow, type PairTable, type SideKey } from '../state/setup';
 import { useAppStore } from '../store';
+import { RoleWithTag } from './SideTag';
 
 const FUNCTIONS: AggregationFunction[] = ['Sum', 'Count', 'Min', 'Max', 'Avg'];
 
@@ -19,6 +20,7 @@ export function PairsTable({ table }: { table: PairTable }) {
   const addPair = useAppStore((state) => state.addPair);
   const movePair = useAppStore((state) => state.movePair);
   const enabled = useAppStore((state) => functionColumnEnabled(state.setup));
+  const labels = useSideLabels();
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -39,8 +41,16 @@ export function PairsTable({ table }: { table: PairTable }) {
             <Table.Thead>
               <Table.Tr>
                 <Table.Th w={64}>#</Table.Th>
-                <Table.Th>Comparison header</Table.Th>
-                <Table.Th>Reference header</Table.Th>
+                <Table.Th>
+                  <RoleWithTag side="comparison" label={labels?.comparison}>
+                    Comparison header
+                  </RoleWithTag>
+                </Table.Th>
+                <Table.Th>
+                  <RoleWithTag side="reference" label={labels?.reference}>
+                    Reference header
+                  </RoleWithTag>
+                </Table.Th>
                 {isCompare && (
                   <Table.Th w={190}>
                     <Text size="sm" fw={600} c={enabled ? undefined : 'dimmed'}>
