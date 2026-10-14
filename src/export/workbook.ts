@@ -18,7 +18,7 @@ import {
   type Side,
   type Value,
 } from '../engine';
-import { DATA_ISSUE_TYPES, gridColumnHeaders, gridRowHighlights, rowStatusHighlight, summaryModel, type Highlight } from '../ui/state/results';
+import { DATA_ISSUE_TYPES, gridColumns, gridRowHighlights, rowStatusHighlight, summaryModel, type Highlight } from '../ui/state/results';
 
 /** What the export needs from a finished run: its results, when Run was clicked and the sheets it read. */
 export interface ExportRun {
@@ -85,12 +85,15 @@ const sourceRowCell = (rows: readonly number[]): OutCell => (rows.length === 1 ?
 
 const pickOf = (side: Side) => (side === 'Comparison' ? 'comparison' : 'reference');
 
+// Temporary (F26 Task 5): the export keeps the role words until it takes side labels in Task 8.
+const ROLE_LABELS = { comparison: 'Comparison', reference: 'Reference' };
+
 // ---- Summary ---------------------------------------------------------------------------------------------------
 
 function summaryTable(run: ExportRun): Table {
   const { results } = run;
   const { summary, setup } = results;
-  const model = summaryModel({ results, ranAt: run.ranAt });
+  const model = summaryModel({ results, ranAt: run.ranAt }, ROLE_LABELS);
   const rows: OutCell[][] = [];
   const line = (section: string, item: string, value: OutCell) => rows.push([text(section), text(item), value]);
 
@@ -143,7 +146,7 @@ function resultsTable(results: Results): Table {
     ];
   });
   const bands = results.compareColumns.map((_, i) => ({ first: 4 + 3 * i, width: 3 }));
-  return { name: SHEET_NAMES.results, headers: gridColumnHeaders(results.compareColumns), rows, bands };
+  return { name: SHEET_NAMES.results, headers: gridColumns(results.compareColumns, ROLE_LABELS).map((column) => column.header), rows, bands };
 }
 
 // ---- Annotated Comparison --------------------------------------------------------------------------------------

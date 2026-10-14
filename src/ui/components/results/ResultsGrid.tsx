@@ -3,9 +3,10 @@ import { IconSearch } from '@tabler/icons-react';
 import type { CellClassRules, ColDef, GridApi } from 'ag-grid-community';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GridRow, Results } from '../../../engine';
+import { screenLabels } from '../../state/labels';
 import { formatCount } from '../../state/messages';
 import {
-  gridColumnHeaders,
+  gridColumns,
   gridFilterActive,
   gridRowPasses,
   gridRowTexts,
@@ -40,19 +41,23 @@ export function ResultsGrid({ results, onDrillDown }: { results: Results; onDril
   const filterRef = useRef(filter);
   const api = useRef<GridApi<GridLine> | null>(null);
 
-  const lines = useMemo(() => results.grid.map((row): GridLine => ({ row, texts: gridRowTexts(row), highlights: gridRowHighlights(row) })), [results]);
+  const labels = useMemo(() => screenLabels(results.setup), [results]);
+  const lines = useMemo(
+    () => results.grid.map((row): GridLine => ({ row, texts: gridRowTexts(row, labels), highlights: gridRowHighlights(row) })),
+    [results, labels],
+  );
   const shown = useMemo(() => results.grid.filter((row) => gridRowPasses(row, filter)).length, [results, filter]);
   const columnDefs = useMemo(
     (): ColDef<GridLine>[] =>
-      gridColumnHeaders(results.compareColumns).map((header, i) => ({
-        colId: header,
+      gridColumns(results.compareColumns, labels).map(({ id, header }, i) => ({
+        colId: id,
         headerName: header,
-        valueGetter: (params) => params.data?.texts[header] ?? '',
+        valueGetter: (params) => params.data?.texts[id] ?? '',
         pinned: i === 0 ? 'left' : undefined,
         cellClass: 'pramaan-value',
         cellClassRules: highlightRules,
       })),
-    [results],
+    [results, labels],
   );
 
   // The grid filters through its external filter; it reads the current filter from a ref.
@@ -61,7 +66,7 @@ export function ResultsGrid({ results, onDrillDown }: { results: Results; onDril
     api.current?.onFilterChanged();
   }, [filter]);
 
-  const options = gridViewOptions(results.compareColumns);
+  const options = gridViewOptions(results.compareColumns, labels);
   return (
     <div>
       <Group gap="sm" mb="sm" align="flex-end" wrap="wrap">

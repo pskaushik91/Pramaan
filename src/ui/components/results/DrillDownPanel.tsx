@@ -31,7 +31,7 @@ function SideRows({ side }: { side: DrillDownSide }) {
   return (
     <Stack gap="xs" data-testid="drill-down-side" data-side={side.side}>
       <Group gap="xs">
-        <Text fw={600}>{side.side}</Text>
+        <Text fw={600}>{side.label}</Text>
         <Badge variant="light" color={side.aggregated ? 'indigo' : 'gray'} tt="none">
           {side.aggregated ? 'Aggregate by key' : 'Not aggregated'}
         </Badge>
@@ -41,7 +41,7 @@ function SideRows({ side }: { side: DrillDownSide }) {
       </Group>
       {side.rows.length === 0 ? (
         <Text size="sm" c="dimmed" data-testid="drill-down-empty">
-          No {side.side} rows: the key is only in Comparison.
+          {side.emptyText}
         </Text>
       ) : (
         <ScrollArea type="auto">

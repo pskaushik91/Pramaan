@@ -3,6 +3,10 @@
  * panel's lines, the results grid's display text, highlights and filters, the drill-down, and the rows of the
  * Duplicates, Exceptions and Data issues sections. The engine has already done every comparison; nothing here applies
  * a comparison rule. Kept free of React and the DOM so Node tests can run it.
+ *
+ * Text that describes one side's data names the side by its label (decision F26): every function that writes such
+ * text takes the labels, short ones for the screen (`screenLabels`) and full ones for the export (`sideLabels`).
+ * Column ids, filters and highlights stay keyed on the role and the status, never on a label.
  */
 import {
   displayText,
@@ -14,6 +18,7 @@ import {
   type Side,
   type Value,
 } from '../../engine';
+import { duplicateNoteText, labelOf, onlyInText, rowStatusText, type SideLabels } from './labels';
 import { formatCount } from './messages';
 
 /** A finished run as the results screens get it: the results and when Run was clicked (ms since the epoch). */
@@ -34,6 +39,8 @@ export interface SummaryLine {
 
 export interface SideCounts {
   side: Side;
+  /** The side's label (decision F26), heading its counts. */
+  label: string;
   lines: SummaryLine[];
 }
 
@@ -85,7 +92,7 @@ export function formatRunTime(ms: number): string {
 /** A number as the Summary shows it (Threshold): its shortest form, without a thousands separator. */
 const numberText = (n: number) => String(n);
 
-export function summaryModel(run: RunView): SummaryModel {
+export function summaryModel(run: RunView, labels: SideLabels): SummaryModel {
   const { results, ranAt } = run;
   const { summary, setup } = results;
   const aggregating = setup.comparison.aggregation === 'Aggregate by key' || setup.reference.aggregation === 'Aggregate by key';
@@ -95,6 +102,7 @@ export function summaryModel(run: RunView): SummaryModel {
     const aggregated = setup[pickOf(side)].aggregation === 'Aggregate by key';
     return {
       side,
+      label: labelOf(side, labels),
       lines: [
         { label: 'Source rows', value: formatCount(counts.sourceRows) },
         { label: aggregated ? 'Groups compared' : 'Rows compared', value: formatCount(counts.comparedRows) },
@@ -109,7 +117,7 @@ export function summaryModel(run: RunView): SummaryModel {
   const hiddenRowsNote =
     hidden === 0
       ? 'All rows were included, whether hidden or filtered. Neither sheet has hidden or filtered rows.'
-      : `All rows were included, whether hidden or filtered (Comparison: ${formatCount(summary.comparison.hiddenRows)}, Reference: ${formatCount(summary.reference.hiddenRows)} hidden or filtered).`;
+      : `All rows were included, whether hidden or filtered (${labels.comparison}: ${formatCount(summary.comparison.hiddenRows)}, ${labels.reference}: ${formatCount(summary.reference.hiddenRows)} hidden or filtered).`;
 
   const pairLine = (pair: { comparison: string | null; reference: string | null }, fn: AggregationFunction | null): PairLine => ({
     comparison: pair.comparison ?? '',
@@ -121,8 +129,8 @@ export function summaryModel(run: RunView): SummaryModel {
     rowCounts,
     keyCounts: [
       { label: 'Found', value: formatCount(summary.found) },
-      { label: 'Only in Comparison', value: formatCount(summary.onlyInComparison) },
-      { label: 'Only in Reference', value: formatCount(summary.onlyInReference) },
+      { label: onlyInText(labels.comparison), value: formatCount(summary.onlyInComparison) },
+      { label: onlyInText(labels.reference), value: formatCount(summary.onlyInReference) },
       { label: 'Keys Duplicate (excluded)', value: formatCount(summary.duplicateExcludedKeys) },
       { label: 'Rows Duplicate (not used)', value: formatCount(summary.duplicateNotUsedRows) },
     ],
@@ -166,11 +174,11 @@ export const valueText = (value: Value | null): string => (value ? displayText(v
 
 export const matchText = (match: boolean | null): string => (match === null ? '' : match ? 'TRUE' : 'FALSE');
 
-export const allMatchText = (row: GridRow): string =>
-  row.allMatch === 'Only in Comparison' ? 'Only in Comparison' : row.allMatch ? 'TRUE' : 'FALSE';
+export const allMatchText = (row: GridRow, labels: SideLabels): string =>
+  row.allMatch === 'Only in Comparison' ? onlyInText(labels.comparison) : row.allMatch ? 'TRUE' : 'FALSE';
 
 /**
- * The highlighted cells of a grid row, keyed by column header (SPEC §9.2): a FALSE All Match or Match is light red;
+ * The highlighted cells of a grid row, keyed by column id (SPEC §9.2): a FALSE All Match or Match is light red;
  * the Key Status and All Match of a key only on the Comparison side are light amber. Decided from the status and the
  * Match results, never from the text a cell shows (decision F26), so a value or a label that reads `FALSE` or
  * `Only in Comparison` is never highlighted.
@@ -190,24 +198,33 @@ export function gridRowHighlights(row: GridRow): Record<string, Exclude<Highligh
 /** The highlight of a row's Key Status in the Annotated Comparison sheet (SPEC §9.4): light amber for a key only on the Comparison side. */
 export const rowStatusHighlight = (status: RowStatus): Highlight => (status === 'Only in Comparison' ? 'only-in-comparison' : null);
 
-/** The grid's column headers, left to right (SPEC §9.2). */
-export function gridColumnHeaders(compareColumns: readonly string[]): string[] {
+/**
+ * The grid's columns, left to right (SPEC §9.2): a stable id, which names the side by its role, and the header shown,
+ * which names it by its label (decision F26): `<Column>_<Reference side label>`, `<Column>_<Comparison side label>`,
+ * `<Column>_Match`.
+ */
+export function gridColumns(compareColumns: readonly string[], labels: SideLabels): { id: string; header: string }[] {
+  const plain = (id: string) => ({ id, header: id });
   return [
-    'Key',
-    'Key Status',
-    'Duplicate Note',
-    'All Match',
-    ...compareColumns.flatMap((column) => [`${column}_Reference`, `${column}_Comparison`, `${column}_Match`]),
+    plain('Key'),
+    plain('Key Status'),
+    plain('Duplicate Note'),
+    plain('All Match'),
+    ...compareColumns.flatMap((column) => [
+      { id: `${column}_Reference`, header: `${column}_${labels.reference}` },
+      { id: `${column}_Comparison`, header: `${column}_${labels.comparison}` },
+      plain(`${column}_Match`),
+    ]),
   ];
 }
 
-/** One grid row as display text, keyed by column header. */
-export function gridRowTexts(row: GridRow): Record<string, string> {
+/** One grid row as display text, keyed by column id. */
+export function gridRowTexts(row: GridRow, labels: SideLabels): Record<string, string> {
   const texts: Record<string, string> = {
     Key: row.key,
-    'Key Status': row.keyStatus,
-    'Duplicate Note': row.duplicateNote,
-    'All Match': allMatchText(row),
+    'Key Status': rowStatusText(row.keyStatus, labels),
+    'Duplicate Note': duplicateNoteText(row.duplicateNoteParts, labels),
+    'All Match': allMatchText(row, labels),
   };
   for (const column of row.columns) {
     texts[`${column.column}_Reference`] = valueText(column.reference);
@@ -230,11 +247,11 @@ export interface GridFilter {
 
 export const NO_GRID_FILTER: GridFilter = { view: 'all', search: '' };
 
-export function gridViewOptions(compareColumns: readonly string[]): { value: GridView; label: string }[] {
+export function gridViewOptions(compareColumns: readonly string[], labels: SideLabels): { value: GridView; label: string }[] {
   return [
     { value: 'all', label: 'All rows' },
     { value: 'all-match-false', label: 'All Match = FALSE' },
-    { value: 'only-in-comparison', label: 'Only in Comparison' },
+    { value: 'only-in-comparison', label: onlyInText(labels.comparison) },
     ...compareColumns.map((column, i) => ({ value: `mismatches:${i}` as GridView, label: `Mismatches in ${column}` })),
   ];
 }
@@ -258,6 +275,10 @@ export function gridRowPasses(row: GridRow, filter: GridFilter): boolean {
 
 export interface DrillDownSide {
   side: Side;
+  /** The side's label (decision F26), heading its rows. */
+  label: string;
+  /** What the panel says when the side has no rows (a key only on the Comparison side); null when it has rows. */
+  emptyText: string | null;
   aggregated: boolean;
   /** This side's headers of the Compare Pairs, in table order. */
   columns: string[];
@@ -276,7 +297,7 @@ export interface DrillDown {
 }
 
 /** The source rows behind each side's values for one grid row. */
-export function drillDown(results: Results, row: GridRow): DrillDown {
+export function drillDown(results: Results, row: GridRow, labels: SideLabels): DrillDown {
   return {
     key: row.key,
     keyStatus: row.keyStatus,
@@ -295,6 +316,8 @@ export function drillDown(results: Results, row: GridRow): DrillDown {
             : row.columns.map((column) => column.reference!);
       return {
         side,
+        label: labelOf(side, labels),
+        emptyText: rows.length === 0 ? `No ${labelOf(side, labels)} rows: the key is only in ${labels.comparison}.` : null,
         aggregated: resultsSide.aggregated,
         columns: resultsSide.compareColumns.map((c) => resultsSide.headers[c]!),
         functions: results.setup.comparePairs.map((pair) => (resultsSide.aggregated ? pair.function : null)),
@@ -316,26 +339,29 @@ export interface DuplicateLine {
   handling: string;
 }
 
-const joinSides = (names: readonly Side[]) => names.join(' and ');
+const joinSides = (names: readonly Side[], labels: SideLabels) => names.map((side) => labelOf(side, labels)).join(' and ');
 
 /**
  * The Duplicates section: each duplicate key with the sides on which it repeats, its row count on each side and the
  * handling applied. When the handling differs between the sides it repeats on, each side's handling is named.
  */
-export function duplicateLines(results: Results): DuplicateLine[] {
+export function duplicateLines(results: Results, labels: SideLabels): DuplicateLine[] {
   return results.duplicates.map((key) => {
     const applied = key.repeatsOn.map((side) => ({ side, handling: key.handling[pickOf(side)]! }));
     const same = applied.every((entry) => entry.handling === applied[0]!.handling);
     return {
       compositeKey: key.compositeKey,
       key: key.displayedKey,
-      repeatsOn: joinSides(key.repeatsOn),
+      repeatsOn: joinSides(key.repeatsOn, labels),
       comparisonRows: key.rows.comparison.length,
       referenceRows: key.rows.reference.length,
-      handling: same ? applied[0]!.handling : applied.map((entry) => `${entry.side}: ${entry.handling}`).join('; '),
+      handling: same ? applied[0]!.handling : applied.map((entry) => `${labelOf(entry.side, labels)}: ${entry.handling}`).join('; '),
     };
   });
 }
+
+/** The Duplicates section's row-count column headers, one per side: `<side label> rows` (decision F26). */
+export const duplicateRowCountHeaders = (labels: SideLabels): [string, string] => [`${labels.comparison} rows`, `${labels.reference} rows`];
 
 export const rowsText = (rows: readonly number[]): string => rows.join(', ');
 
@@ -351,17 +377,18 @@ export interface ExceptionLine {
  * What the Exceptions section lists, in words, for the run (decision F17): what an exception is, why it is not in the
  * results grid, and what the Source Row and value columns hold.
  */
-export function exceptionsDescription(results: Results): { summary: string; details: string[] } {
+export function exceptionsDescription(results: Results, labels: SideLabels): { summary: string; details: string[] } {
   const { comparison, reference } = results.setup;
   const name = (side: { file: string; sheet: string }) => `${side.file} · ${side.sheet}`;
   const aggregated = reference.aggregation === 'Aggregate by key';
+  const label = labels.reference;
   return {
-    summary: 'Keys found only in the Reference sheet',
+    summary: `Keys found only in ${label}`,
     details: [
       `These keys are in ${name(reference)} but not in ${name(comparison)}, so there was nothing to compare them with. That is why they are not in the Results grid.`,
       aggregated
-        ? 'Source Row lists the Reference rows that share the key. The other columns show their combined (aggregated) Reference values for the compared columns.'
-        : "Source Row is the key's row number in the Reference sheet. The other columns show its Reference values for the compared columns.",
+        ? `Source Row lists the ${label} rows that share the key. The other columns show their combined (aggregated) ${label} values for the compared columns.`
+        : `Source Row is the key's row number in ${label}. The other columns show its ${label} values for the compared columns.`,
     ],
   };
 }
@@ -378,6 +405,8 @@ export function exceptionLines(results: Results): ExceptionLine[] {
 export interface DataIssueLine {
   id: string;
   side: Side;
+  /** The side's label (decision F26), shown in the Side column; `side` is what the side filter uses. */
+  sideLabel: string;
   sourceRows: string;
   column: string;
   value: string;
@@ -389,10 +418,11 @@ export interface DataIssueFilter {
   side: Side | null;
 }
 
-export function dataIssueLines(results: Results): DataIssueLine[] {
+export function dataIssueLines(results: Results, labels: SideLabels): DataIssueLine[] {
   return results.dataIssues.map((issue, i) => ({
     id: String(i),
     side: issue.side,
+    sideLabel: labelOf(issue.side, labels),
     sourceRows: rowsText(issue.rows),
     column: issue.column,
     value: displayText(issue.value),
@@ -403,6 +433,10 @@ export function dataIssueLines(results: Results): DataIssueLine[] {
 export function dataIssuePasses(line: DataIssueLine, filter: DataIssueFilter): boolean {
   return (filter.type === null || line.type === filter.type) && (filter.side === null || line.side === filter.side);
 }
+
+/** The Data issues side filter's options: each side, shown by its label (decision F26). */
+export const dataIssueSideOptions = (labels: SideLabels): { value: Side; label: string }[] =>
+  sides.map((side) => ({ value: side, label: labelOf(side, labels) }));
 
 /** Every issue type, each with its count in the run, for the Data issues type filter. */
 export function dataIssueTypeOptions(results: Results): { value: DataIssueType; label: string }[] {
