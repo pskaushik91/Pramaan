@@ -74,6 +74,8 @@ export function DataGrid<T>({ rows, rowId, testId, emptyText, noMatchText, ...pr
         enableCellTextSelection
         suppressMovableColumns
         localeText={{ noRowsToShow: emptyText, noMatchingRows: noMatchText ?? emptyText }}
+        // Hover text (a shortened side label in full, SPEC §2) shows as the browser's own tooltip.
+        enableBrowserTooltips
         {...props}
       />
     </div>

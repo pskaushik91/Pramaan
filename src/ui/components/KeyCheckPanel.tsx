@@ -2,6 +2,7 @@ import { Button, Group, Paper, Stack, Text } from '@mantine/core';
 import { IconAlertTriangle, IconCircleCheck, IconStack2 } from '@tabler/icons-react';
 import { useMemo } from 'react';
 import { useKeyCheck, useSideLabels } from '../hooks';
+import { useLabelTitle } from '../labelTitle';
 import { keyCheckLines, type KeyCheckLine } from '../state/messages';
 import { useAppStore } from '../store';
 
@@ -9,6 +10,7 @@ import { useAppStore } from '../store';
 export function KeyCheckPanel() {
   const check = useKeyCheck();
   const labels = useSideLabels();
+  const labelTitle = useLabelTitle();
   const lines = useMemo(() => (check && labels ? keyCheckLines(check, labels) : []), [check, labels]);
   const openReview = useAppStore((state) => state.openReview);
   const setAggregation = useAppStore((state) => state.setAggregation);
@@ -25,7 +27,7 @@ export function KeyCheckPanel() {
             <Group key={line.text} gap="sm" justify="space-between" wrap="nowrap" data-testid="key-check-line" data-kind={line.kind}>
               <Group gap={8} wrap="nowrap">
                 <LineIcon line={line} />
-                <Text size="sm" c={line.kind === 'duplicates' || line.kind === 'long-numeric-id' ? 'orange.9' : undefined} data-testid="key-check-text">
+                <Text size="sm" c={line.kind === 'duplicates' || line.kind === 'long-numeric-id' ? 'orange.9' : undefined} data-testid="key-check-text" title={labelTitle(line.text)}>
                   {line.text}
                 </Text>
               </Group>

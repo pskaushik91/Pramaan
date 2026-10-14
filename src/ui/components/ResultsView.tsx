@@ -2,6 +2,7 @@ import { Alert, Badge, Button, Group, Paper, Stack, Tabs, Text, Title } from '@m
 import { IconArrowLeft, IconFileSpreadsheet } from '@tabler/icons-react';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { GridRow } from '../../engine';
+import { LabelTitleProvider } from '../labelTitle';
 import { screenLabels } from '../state/labels';
 import { formatCount } from '../state/messages';
 import { drillDown, summaryModel } from '../state/results';
@@ -59,70 +60,72 @@ export function ResultsView() {
   );
 
   return (
-    <Stack gap="lg" data-testid="results-screen">
-      <Group justify="space-between" align="flex-end">
-        <div>
-          <Title order={2} mb={4}>
-            Results
-          </Title>
-          <SideLegend setup={results.setup} />
-        </div>
-        <Group gap="sm">
-          <Button variant="default" leftSection={<IconArrowLeft size={16} />} onClick={back}>
-            Back to setup
-          </Button>
-          <Button leftSection={<IconFileSpreadsheet size={16} />} onClick={() => void exportResults()} loading={exporting}>
-            Export to Excel
-          </Button>
+    <LabelTitleProvider names={results.setup}>
+      <Stack gap="lg" data-testid="results-screen">
+        <Group justify="space-between" align="flex-end">
+          <div>
+            <Title order={2} mb={4}>
+              Results
+            </Title>
+            <SideLegend setup={results.setup} />
+          </div>
+          <Group gap="sm">
+            <Button variant="default" leftSection={<IconArrowLeft size={16} />} onClick={back}>
+              Back to setup
+            </Button>
+            <Button leftSection={<IconFileSpreadsheet size={16} />} onClick={() => void exportResults()} loading={exporting}>
+              Export to Excel
+            </Button>
+          </Group>
         </Group>
-      </Group>
 
-      {exportNotice && (
-        <Alert
-          color={exportNotice.tone === 'error' ? 'red' : 'indigo'}
-          variant="light"
-          withCloseButton
-          onClose={dismissExportNotice}
-          data-testid="export-notice"
-          data-tone={exportNotice.tone}
-        >
-          <Text size="sm">{exportNotice.title}</Text>
-        </Alert>
-      )}
+        {exportNotice && (
+          <Alert
+            color={exportNotice.tone === 'error' ? 'red' : 'indigo'}
+            variant="light"
+            withCloseButton
+            onClose={dismissExportNotice}
+            data-testid="export-notice"
+            data-tone={exportNotice.tone}
+          >
+            <Text size="sm">{exportNotice.title}</Text>
+          </Alert>
+        )}
 
-      <SummaryPanel model={summary} />
+        <SummaryPanel model={summary} />
 
-      <Paper withBorder p="lg" ref={tabsTop} mih="calc(100vh - 32px)" style={{ scrollMarginTop: 16 }} data-testid="results-tabs">
-        <Tabs
-          value={activeTab}
-          onChange={(value) => {
-            tabChanged.current = true;
-            setActiveTab(value ?? 'grid');
-          }}
-          keepMounted={false}
-        >
-          <Tabs.List mb="md">
-            {tab('grid', 'Results grid', results.grid.length)}
-            {tab('duplicates', 'Duplicates', results.duplicates.length)}
-            {tab('exceptions', 'Exceptions', results.exceptions.length)}
-            {tab('data-issues', 'Data issues', results.dataIssues.length)}
-          </Tabs.List>
-          <Tabs.Panel value="grid">
-            <ResultsGrid results={results} onDrillDown={setDrilled} />
-          </Tabs.Panel>
-          <Tabs.Panel value="duplicates">
-            <DuplicatesSection results={results} />
-          </Tabs.Panel>
-          <Tabs.Panel value="exceptions">
-            <ExceptionsSection results={results} />
-          </Tabs.Panel>
-          <Tabs.Panel value="data-issues">
-            <DataIssuesSection results={results} />
-          </Tabs.Panel>
-        </Tabs>
-      </Paper>
+        <Paper withBorder p="lg" ref={tabsTop} mih="calc(100vh - 32px)" style={{ scrollMarginTop: 16 }} data-testid="results-tabs">
+          <Tabs
+            value={activeTab}
+            onChange={(value) => {
+              tabChanged.current = true;
+              setActiveTab(value ?? 'grid');
+            }}
+            keepMounted={false}
+          >
+            <Tabs.List mb="md">
+              {tab('grid', 'Results grid', results.grid.length)}
+              {tab('duplicates', 'Duplicates', results.duplicates.length)}
+              {tab('exceptions', 'Exceptions', results.exceptions.length)}
+              {tab('data-issues', 'Data issues', results.dataIssues.length)}
+            </Tabs.List>
+            <Tabs.Panel value="grid">
+              <ResultsGrid results={results} onDrillDown={setDrilled} />
+            </Tabs.Panel>
+            <Tabs.Panel value="duplicates">
+              <DuplicatesSection results={results} />
+            </Tabs.Panel>
+            <Tabs.Panel value="exceptions">
+              <ExceptionsSection results={results} />
+            </Tabs.Panel>
+            <Tabs.Panel value="data-issues">
+              <DataIssuesSection results={results} />
+            </Tabs.Panel>
+          </Tabs>
+        </Paper>
 
-      <DrillDownPanel drill={drilled ? drillDown(results, drilled, labels) : null} onClose={() => setDrilled(null)} />
-    </Stack>
+        <DrillDownPanel drill={drilled ? drillDown(results, drilled, labels) : null} onClose={() => setDrilled(null)} />
+      </Stack>
+    </LabelTitleProvider>
   );
 }

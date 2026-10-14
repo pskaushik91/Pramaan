@@ -46,9 +46,16 @@ describe('results view helpers', () => {
     ...overrides,
   });
 
-  it('highlights by status and Match, never by the text in a cell (F26)', () => {
-    expect(gridRowHighlights(row({}))).toEqual({});
-    expect(gridRowHighlights(row({ allMatch: false, columns: [{ ...row({}).columns[0]!, match: false }] }))).toEqual({
+  it('highlights by status and Match, never by a label (F26)', () => {
+    // The value cells read `FALSE` (text) and `Only in Comparison`: the first is red as any value showing FALSE is
+    // (Phase 5 decision F6), the second is not amber, since amber follows the status.
+    expect(gridRowHighlights(row({}))).toEqual({ Notional_Reference: 'false' });
+    expect(gridRowHighlights(row({ columns: [{ column: 'Notional', reference: { type: 'boolean', boolean: false }, comparison: { type: 'boolean', boolean: true }, match: false }] }))).toEqual({
+      Notional_Reference: 'false',
+      Notional_Match: 'false',
+    });
+    const plain = { column: 'Notional', reference: { type: 'text' as const, text: 'x' }, comparison: { type: 'text' as const, text: 'x' }, match: true };
+    expect(gridRowHighlights(row({ allMatch: false, columns: [{ ...plain, match: false }] }))).toEqual({
       'All Match': 'false',
       Notional_Match: 'false',
     });
