@@ -16,7 +16,7 @@ import {
   gridColumnHeaders,
   gridRowPasses,
   gridRowTexts,
-  highlightOf,
+  gridRowHighlights,
   summaryModel,
   valueText,
   type GridView,
@@ -127,14 +127,10 @@ describe('Results grid (SPEC §9.2)', () => {
   });
 
   it('RS-03 highlights FALSE and Only in Comparison only', () => {
-    expect(highlightOf('FALSE')).toBe('false');
-    expect(highlightOf('Only in Comparison')).toBe('only-in-comparison');
-    expect(highlightOf('TRUE')).toBeNull();
-    expect(highlightOf('')).toBeNull();
-    expect(highlightOf('Found')).toBeNull();
-    const cells = main.grid.flatMap((row) => Object.values(gridRowTexts(row)));
-    expect(cells.filter((text) => highlightOf(text) === 'false')).toHaveLength(11);
-    expect(cells.filter((text) => highlightOf(text) === 'only-in-comparison')).toHaveLength(4);
+    const highlights = main.grid.flatMap((row) => Object.values(gridRowHighlights(row)));
+    expect(highlights.filter((highlight) => highlight === 'false')).toHaveLength(11);
+    expect(highlights.filter((highlight) => highlight === 'only-in-comparison')).toHaveLength(4);
+    expect(highlights).toHaveLength(15);
   });
 
   it('RS-04 filters', () => {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { formatRunTime, gridFilterActive, gridViewOptions, matchText, valueText } from './results';
+import type { GridRow } from '../../engine';
+import { formatRunTime, gridFilterActive, gridRowHighlights, gridViewOptions, matchText, rowStatusHighlight, valueText } from './results';
 
 describe('results view helpers', () => {
   it('formats the run time as dd/mm/yyyy hh:mm in local time', () => {
@@ -31,5 +32,34 @@ describe('results view helpers', () => {
     expect(valueText({ type: 'error', error: '#N/A' })).toBe('#N/A');
     expect(valueText({ type: 'boolean', boolean: false })).toBe('FALSE');
     expect([matchText(true), matchText(false), matchText(null)]).toEqual(['TRUE', 'FALSE', '']);
+  });
+
+  const row = (overrides: Partial<GridRow>): GridRow => ({
+    compositeKey: 'T1',
+    key: 'T1',
+    keyStatus: 'Found',
+    duplicateNote: '',
+    duplicateNoteParts: [],
+    allMatch: true,
+    columns: [{ column: 'Notional', reference: { type: 'text', text: 'FALSE' }, comparison: { type: 'text', text: 'Only in Comparison' }, match: true }],
+    sourceRows: { comparison: [2], reference: [2] },
+    ...overrides,
+  });
+
+  it('highlights by status and Match, never by the text in a cell (F26)', () => {
+    expect(gridRowHighlights(row({}))).toEqual({});
+    expect(gridRowHighlights(row({ allMatch: false, columns: [{ ...row({}).columns[0]!, match: false }] }))).toEqual({
+      'All Match': 'false',
+      Notional_Match: 'false',
+    });
+    expect(
+      gridRowHighlights(row({ keyStatus: 'Only in Comparison', allMatch: 'Only in Comparison', columns: [{ column: 'Notional', reference: null, comparison: { type: 'blank' }, match: null }] })),
+    ).toEqual({ 'Key Status': 'only-in-comparison', 'All Match': 'only-in-comparison' });
+  });
+
+  it('highlights an Annotated Comparison Key Status only for a key only on the Comparison side', () => {
+    expect(rowStatusHighlight('Only in Comparison')).toBe('only-in-comparison');
+    expect(rowStatusHighlight('Only in Reference')).toBeNull();
+    expect(rowStatusHighlight('Found')).toBeNull();
   });
 });

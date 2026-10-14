@@ -9,7 +9,7 @@ import path from 'node:path';
 import type ExcelJS from 'exceljs';
 import { describe, expect, it } from 'vitest';
 import { BAND_FILLS, buildExportWorkbook, FILL_FALSE, FILL_ONLY_IN_COMPARISON } from '../../src/export/workbook';
-import { gridColumnHeaders, gridRowTexts, highlightOf } from '../../src/ui/state/results';
+import { gridColumnHeaders, gridRowHighlights, gridRowTexts } from '../../src/ui/state/results';
 import type { ExpectedFile, RunExpectation } from '../../scripts/test-data/expected-schema';
 import { expectedDisplay, findRunExpectation, loadExpected, runFull, TEST_DATA } from '../engine/harness';
 import { cellDisplay, cellShape, fillOf, openWorkbook, sheetRecords, sheetTable, type CellShape } from './read-export';
@@ -351,11 +351,12 @@ describe('EX-07 Results sheet against the screen', () => {
     expect(rows.length).toBe(outcome.results.grid.length);
     outcome.results.grid.forEach((gridRow, r) => {
       const screen = gridRowTexts(gridRow);
+      const highlights = gridRowHighlights(gridRow);
       headers.forEach((header, c) => {
         const cell = rows[r]![c]!;
         const where = `run ${run}, key ${gridRow.key}, column ${header}`;
         expect(cellDisplay(cell), where).toBe(screen[header]);
-        const highlight = highlightOf(screen[header]!);
+        const highlight = highlights[header];
         expect(fillOf(cell), where).toBe(highlight === 'false' ? FILL_FALSE : highlight === 'only-in-comparison' ? FILL_ONLY_IN_COMPARISON : null);
         if (header === 'All Match' || header.endsWith('_Match')) {
           const shape = cellShape(cell);
