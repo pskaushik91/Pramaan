@@ -191,6 +191,13 @@ Tests: `usability.spec.ts` checks that Save setup is in the Run section only, th
 
 Results after F25: `npm run test:e2e` `514 passed`, `146 skipped` (Chromium and WebKit, 4.3 min); `npm test` 1,164 of 1,165 passing in each time zone. The one failure is the determinism check on `test-data/.DS_Store`, which macOS Finder rewrote in the working copy before this change; the committed file is unchanged. Type-check and lint clean.
 
+
+### 4.8 Changes after owner feedback (2026-10-14)
+
+| # | Change | Why |
+|---|---|---|
+| F26 | **Side labels name the files.** Wherever the app or the export describes one side's data, it names the side by a *side label* derived from its file name, instead of the role words: `Only in Q3 Trades`, `Notional_Ledger`, `Q3 Trades: first of 3 rows used`, `⚠ 2 keys repeat in Q3 Trades (5 rows)`, the Side columns, the Duplicates section, Duplicate Review, the drill-down and the Exceptions heading. The label is the file name without its extension; a name that is `Comparison` or `Reference` keeps its extension; names that differ only by extension use the full name; one workbook on both sides adds ` · <sheet>`, and the same file and sheet add ` (Comparison)` / ` (Reference)`. On screen a label over 24 characters is shortened in the middle, with the full label on hover; the export writes it in full. A legend above the results and at the top of the Summary sheet names the file and sheet behind each role. Unchanged: the stored statuses and engine results, the setup screen's headings and field names, Run settings, the export's sheet names and file name, and the setup file format. Design: `docs/superpowers/specs/2026-10-14-side-labels-design.md`. | User feedback: `Only in Comparison` and `Only in Reference` did not say which file was meant, especially after Swap, when the same words stood for the other file. |
+
 ---
 
 ## 5. Open questions
