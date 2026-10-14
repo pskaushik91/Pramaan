@@ -9,7 +9,6 @@ import {
   backToSetup,
   gridKeys,
   lastRun,
-  loadFromDisk,
   openResultsTab,
   pick,
   readResultsGrid,
@@ -530,15 +529,20 @@ async function runOnScreen(page: Page): Promise<void> {
 test('LB-06 side labels, the legend and the headers follow the files after Swap (F26)', async ({ page, folder }) => {
   await folder.fill({ only: ['Comparison.xlsx', 'Reference.xlsx'] });
   await folder.choose();
-  await loadFromDisk(page, setupPath('UI-10'));
-  await page.getByRole('button', { name: 'Swap', exact: true }).click();
-  await runOnScreen(page);
+  // Run LB-06 is Setup UI-10 after Swap: Reference.xlsx is on the Comparison side.
+  await runSetupToResults(page, setupPath('LB-06'));
   await expect(page.getByTestId('side-legend-item')).toHaveText(['Comparison: Reference.xlsx · UI-10b', 'Reference: Comparison.xlsx · UI-10a']);
   await expect(summaryValue(page, 'keys', 'Only in Reference.xlsx')).toBeVisible();
   await expect(summaryValue(page, 'keys', 'Only in Comparison.xlsx')).toBeVisible();
   const headers = (await readResultsGrid(page)).headers;
-  expect(headers).toContain('Notional Amt_Reference.xlsx');
-  expect(headers).toContain('Notional Amt_Comparison.xlsx');
+  expect(headers.slice(4, 7)).toEqual(['Notional Amt_Comparison.xlsx', 'Notional Amt_Reference.xlsx', 'Notional Amt_Match']);
+
+  // Swap back: every label moves with its file.
+  await backToSetup(page);
+  await page.getByRole('button', { name: 'Swap', exact: true }).click();
+  await runOnScreen(page);
+  await expect(page.getByTestId('side-legend-item')).toHaveText(['Comparison: Comparison.xlsx · UI-10a', 'Reference: Reference.xlsx · UI-10b']);
+  expect((await readResultsGrid(page)).headers.slice(4, 7)).toEqual(['Notional_Reference.xlsx', 'Notional_Comparison.xlsx', 'Notional_Match']);
 });
 
 test('a long side label is shortened in the middle on screen, with the full label on hover (F26)', async ({ page, folder }) => {

@@ -2820,6 +2820,130 @@ For every scenario run whose expectation is `full`, or `sameResultsAs` with a ch
 
 Run `RS-08` reuses the `Main` Setup, because every scenario needs a run. The referenced scenarios are those listed in `expected/RS-08.json`: every scenario, other than RS-08 and EX-07, with a run whose expectation is `full` or whose `sameResultsAs` chain ends at a `full` expectation. `npm run check:test-data` enforces the list. Runs whose chain ends at a summary-only run (`RS-07` and `EX-09` name `DU-12`, `UI-13` names `DU-09-aggregated`) have no expected grid and are not included.
 
+### LB-01 — Files with different names
+
+- **Kind:** results-screen
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Large Comparison.xlsx`, `Large Reference.xlsx`
+
+**Setup `LB-01`** (`setups/LB-01.pramaan.json`)
+
+- Comparison: file `Large Comparison.xlsx`, sheet `Trades`; aggregation None; duplicate handling Exclude
+- Reference: file `Large Reference.xlsx`, sheet `Trades`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Labels `Large Comparison` and `Large Reference`: each file name without its extension (rule 1).
+
+**Notes**
+
+Run `LB-01` reuses the Setup of run `UI-19`.
+
+### LB-02 — Files named after the roles (`Comparison.xlsx` against `Comparison.csv`)
+
+- **Kind:** results-screen
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Comparison.csv`
+
+**Setup `LB-02`** (`setups/LB-02.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Comparison.csv`, sheet `Comparison`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Labels `Comparison.xlsx` and `Comparison.csv`: a file name that is `Comparison` or `Reference` without its extension keeps the extension, so the label never reads as the other role.
+
+### LB-03 — One workbook, two sheets
+
+- **Kind:** results-screen
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`
+
+**Setup `LB-03`** (`setups/LB-03.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Comparison.xlsx`, sheet `IN-13`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Labels `Comparison · Main` and `Comparison · IN-13`: the file names are the same, so each label is the file name without its extension, then ` · ` and the sheet (rule 3).
+
+### LB-04 — Same file and sheet on both sides
+
+- **Kind:** results-screen
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`
+
+**Setup `LB-04`** (`setups/LB-04.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Labels `Comparison · Main (Comparison)` and `Comparison · Main (Reference)`: the role is added in brackets (rule 4).
+
+**Notes**
+
+Run `LB-04` reuses the Setup of run `UI-09`.
+
+### LB-05 — File and sheet names written decomposed (as macOS can)
+
+- **Kind:** results-screen
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Société.xlsx`
+
+**Setup `LB-05`** (`setups/LB-05.pramaan.json`)
+
+- Comparison: file `Société.xlsx`, sheet `Opérations`; aggregation None; duplicate handling Exclude
+- Reference: file `Société.xlsx`, sheet `Référence`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Counterparty` = Reference `Counterparty`; Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Labels `Société · Opérations` and `Société · Référence`, written NFC although the Setup names the file and sheets in NFD (rule 3: one workbook on both sides).
+
+**Notes**
+
+Run `LB-05` reuses the Setup of run `UI-25 Société`, written to `setups/`.
+
+### LB-06 — Swap
+
+- **Kind:** results-screen
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Reference.xlsx`
+
+**Setup `LB-06`** (`setups/LB-06.pramaan.json`)
+
+- Comparison: file `Reference.xlsx`, sheet `UI-10b`; aggregation None; duplicate handling Last occurrence
+- Reference: file `Comparison.xlsx`, sheet `UI-10a`; aggregation Aggregate by key; duplicate handling First occurrence
+- Key Pairs: Comparison `TradeRef` = Reference `Trade ID`; Comparison `Portfolio` = Reference `Book`
+- Compare Pairs: Comparison `Notional Amt` = Reference `Notional` (Sum); Comparison `Cpty Name` = Reference `Counterparty` (Count)
+- Threshold: 0.01; Ignore sign: on
+
+**Expected outcome**
+
+Labels `Reference.xlsx` (Comparison side) and `Comparison.xlsx` (Reference side): they follow the files through the Swap. The key counts read `Only in Reference.xlsx` for keys only on the Comparison side; the legend reads `Comparison: Reference.xlsx · UI-10b` and `Reference: Comparison.xlsx · UI-10a`.
+
+**Notes**
+
+Run `LB-06` reuses the Setup of run `UI-10-swapped` (Setup `UI-10` after Swap).
+
 ### EX-01 — Export to the folder
 
 - **Kind:** export

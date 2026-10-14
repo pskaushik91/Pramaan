@@ -1134,6 +1134,17 @@ Each scenario has an ID that the acceptance criteria in Section 12 refer to. Pha
 | RS-07 | Duplicate Review opened from the Duplicates section | Opens on the selected key. |
 | RS-08 | Grid against expected results | Every value matches the expected results for every scenario that produces a grid. |
 
+### Side labels (LB)
+
+| ID | Scenario | Expected |
+|---|---|---|
+| LB-01 | Files with different names | Each side labelled with its file name without the extension (`Large Comparison`, `Large Reference`). |
+| LB-02 | Files named after the roles (`Comparison.xlsx` against `Comparison.csv`) | Labels keep the extension (`Comparison.xlsx`, `Comparison.csv`). |
+| LB-03 | One workbook, two sheets | Labels are `name · sheet` (`Comparison · Main`, `Comparison · IN-13`). |
+| LB-04 | Same file and sheet on both sides | The role is added in brackets (`Comparison · Main (Comparison)`, `Comparison · Main (Reference)`). |
+| LB-05 | File and sheet names written decomposed (as macOS can) | Labels are shown NFC (`Société · Opérations`, `Société · Référence`). |
+| LB-06 | Swap | Labels, the legend and the headers follow the files: `Only in Reference.xlsx` names the file now on the Comparison side. |
+
 ### Export (EX)
 
 | ID | Scenario | Expected |

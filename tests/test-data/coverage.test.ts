@@ -15,12 +15,12 @@ const specText = readFileSync(join(repoRoot, 'SPEC.md'), 'utf8');
 
 describe('specScenarioIds', () => {
   const ids = specScenarioIds(specText);
-  it('returns the 149 IDs of the SPEC section 13 tables, in order', () => {
-    expect(ids).toHaveLength(149);
+  it('returns the 155 IDs of the SPEC section 13 tables, in order', () => {
+    expect(ids).toHaveLength(155);
     expect(ids[0]).toBe('IN-01');
     expect(ids[ids.length - 1]).toBe('EX-11');
     expect(ids).toContain('KY-07');
-    expect(new Set(ids).size).toBe(149);
+    expect(new Set(ids).size).toBe(155);
   });
 });
 

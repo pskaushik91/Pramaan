@@ -198,6 +198,8 @@ const assertionSchema = z.discriminatedUnion('type', [
   // `lines` must appear in the live key check; they are not a complete list (other lines may also be shown).
   z.strictObject({ type: z.literal('liveKeyCheck'), run: z.string(), lines: z.array(z.string()) }),
   z.strictObject({ type: z.literal('duplicatePopup'), run: z.string(), text: z.string().nullable() }),
+  // Each side's label for a run's Setup (decision F26, SPEC §2), as the results and the export name the sides.
+  z.strictObject({ type: z.literal('sideLabels'), run: z.string(), comparison: z.string(), reference: z.string() }),
   z.strictObject({ type: z.literal('exportFileName'), run: z.string(), pattern: z.string() }), // regex
   z.strictObject({ type: z.literal('exportSheets'), run: z.string(), sheets: z.array(z.string()) }),
   z.strictObject({ type: z.literal('sourceFilesUnchanged'), files: z.array(z.string()) }),

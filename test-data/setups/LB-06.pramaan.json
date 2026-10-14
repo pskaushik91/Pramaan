@@ -1,0 +1,40 @@
+{
+  "format": "pramaan-setup",
+  "formatVersion": 1,
+  "comparison": {
+    "file": "Reference.xlsx",
+    "sheet": "UI-10b",
+    "aggregation": "None",
+    "duplicateHandling": "Last occurrence"
+  },
+  "reference": {
+    "file": "Comparison.xlsx",
+    "sheet": "UI-10a",
+    "aggregation": "Aggregate by key",
+    "duplicateHandling": "First occurrence"
+  },
+  "keyPairs": [
+    {
+      "comparison": "TradeRef",
+      "reference": "Trade ID"
+    },
+    {
+      "comparison": "Portfolio",
+      "reference": "Book"
+    }
+  ],
+  "comparePairs": [
+    {
+      "comparison": "Notional Amt",
+      "reference": "Notional",
+      "function": "Sum"
+    },
+    {
+      "comparison": "Cpty Name",
+      "reference": "Counterparty",
+      "function": "Count"
+    }
+  ],
+  "threshold": 0.01,
+  "ignoreSign": true
+}
