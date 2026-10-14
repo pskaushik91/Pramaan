@@ -28,6 +28,7 @@ Use only these terms everywhere: in the UI, labels, column names, status values,
 | **Comparison file / Comparison sheet** | The dataset whose keys drive the results. |
 | **Reference file / Reference sheet** | The dataset that values are looked up from, by key. |
 | **Side** | Either the Comparison side or the Reference side. |
+| **Side label** | The short name that stands for a side wherever the app or the export describes that side's data (F26). It is derived from the side's file name; see below. |
 | **Key Pair** | A row of the Key Pairs table: one Comparison header paired with one Reference header. Key Pairs build the composite key. |
 | **Compare Pair** | A row of the Compare Pairs table: one Comparison header paired with one Reference header whose values are compared. |
 | **Composite key** | The normalised Key Pair values for a row, joined with `\|` (Section 6). Used only for matching. |
@@ -41,7 +42,16 @@ Use only these terms everywhere: in the UI, labels, column names, status values,
 | **Live folder mode** | How the app reaches the folder in browsers that support `showDirectoryPicker` (Chrome, Edge). The app reads the folder's current contents and can save files to it (Section 3). |
 | **Read-only folder mode** | How the app reaches the folder in browsers that don't (Safari). The app gets read-only copies of the folder's files and saves files as browser downloads (Section 3). |
 
-The status values are defined in Section 8.5 and must be used exactly as written: `Found`, `Only in Comparison`, `Only in Reference`, `Duplicate (excluded)` and `Duplicate (not used)`.
+The status values are defined in Section 8.5 and must be used exactly as written: `Found`, `Only in Comparison`, `Only in Reference`, `Duplicate (excluded)` and `Duplicate (not used)`. They are stored as these literal values; `Only in Comparison` and `Only in Reference` are shown as `Only in <side label>` (Section 8.5).
+
+**Side labels.** Role words name roles; side labels name data. The words Comparison and Reference stay on the setup screen's panel headings and field names, in the Run settings (Section 9.1) and in the export's sheet names. Everywhere else that the app or the export describes one side's data, it uses that side's label. Each side's label is the first of these that gives the two sides different labels, comparing names after Unicode NFC normalisation:
+
+1. The file name without its last extension: `Q3 Trades.xlsx` gives `Q3 Trades`. A file name that equals `Comparison` or `Reference` once its extension is removed keeps the extension (`Reference.xlsx`), so that a label never reads as the other role.
+2. The full file name, when the two names differ only by extension: `Trades.xlsx` and `Trades.csv`.
+3. The file name without its extension, then ` · ` and the sheet name, when both sides use the same file: `Book · Jan` and `Book · Feb`.
+4. As rule 3, followed by the role in brackets, when both sides use the same file and sheet: `Book · Main (Comparison)` and `Book · Main (Reference)`.
+
+A file name with no extension is its own stem, and a leading dot is not an extension. Labels are shown NFC. On screen, a label longer than 24 characters is shortened in the middle to its first 12 and last 11 characters around `…`, and the full label is shown on hover. The export always writes labels in full.
 
 **Reversing the direction.** The user can compare file A against file B, or file B against file A, by choosing which is Reference and which is Comparison. A **Swap** button exchanges everything that belongs to a side:
 
@@ -329,11 +339,12 @@ The check appears under the Key Pairs table. It recalculates whenever the files,
 | Situation | Status line |
 |---|---|
 | Key unique on both sides | `✓ Key is unique in both files (1,204 and 1,198 rows)` |
-| Duplicates on a side | `⚠ 3 keys repeat in Comparison (7 rows). Handling: Exclude.` **[Review]** **[Aggregate this side]** |
-| Side set to *Aggregate by key* | `Comparison: 1,204 rows → 312 groups after aggregation` |
+| Duplicates on a side | `⚠ 3 keys repeat in <side label> (7 rows). Handling: Exclude.` **[Review]** **[Aggregate this side]** |
+| Side set to *Aggregate by key* | `<side label>: 1,204 rows → 312 groups after aggregation` |
 | Long numeric IDs in a key column | `⚠ Trade ID holds numbers longer than 15 digits. Excel may already have changed their last digits.` |
 
 - Row counts are rows after empty rows are skipped.
+- `<side label>` is the side's label (Section 2), for example `⚠ 3 keys repeat in Q3 Trades (7 rows). Handling: Exclude.`
 - The duplicate status line names the duplicate handling currently set for that side.
 - **[Review]** opens the Duplicate Review screen (Section 6.7).
 - **[Aggregate this side]** sets that side to *Aggregate by key*. The Aggregation function column is enabled, with Sum as the default (Section 4.5).
@@ -345,11 +356,12 @@ When Run is clicked and validation passes, the app checks for duplicate keys on 
 - **No duplicates:** the run goes ahead with no pop-up.
 - **Duplicates found:** show a pop-up with this message and two buttons, and nothing else:
 
-  > There are 5 duplicate keys (Comparison: 3, Reference: 2). Do you want to proceed?
+  > There are 5 duplicate keys (<Comparison side label>: 3, <Reference side label>: 2). Do you want to proceed?
   >
   > **[Proceed]** **[Cancel]**
 
   - The counts are duplicate keys, not rows. Repeated blank keys are included.
+  - The side labels are those of Section 2, for example `(Q3 Trades: 3, Ledger: 2)`.
   - **Proceed** runs the comparison, using each side's duplicate handling setting.
   - **Cancel** returns to the setup screen without running.
 
@@ -367,7 +379,7 @@ There is one setting per side. It applies only to a side that is **not** aggrega
 
 - **Exclude:** every row of the key, on both sides, has the status `Duplicate (excluded)`.
 - **First or Last occurrence:**
-  - The row used is compared normally, so its key is `Found` or `Only in Comparison`. The **Duplicate Note** column (Section 9.2) shows which row was used, for example `Comparison: first of 3 rows used`.
+  - The row used is compared normally, so its key is `Found` or `Only in Comparison`. The **Duplicate Note** column (Section 9.2) shows which row was used, for example `<side label>: first of 3 rows used`.
   - The other rows of the key have the status `Duplicate (not used)`.
 
 **Cross-side effects**
@@ -379,8 +391,8 @@ There is one setting per side. It applies only to a side that is **not** aggrega
 
 A single screen opened from **[Review]** in the live key check, or from the Duplicates section of the results. It is read-only. Its only job is to explain why a key repeats.
 
-- **Left:** a list of duplicate keys with row counts on each side, for example `T123|BOOKA — Comparison: 3, Reference: 1`.
-- **Right:** for the selected key, **all rows for that key from both files, stacked**, each labelled with its side and source row number.
+- **Left:** a list of duplicate keys with row counts on each side, by side label (Section 2), for example `T123|BOOKA — Q3 Trades: 3, Ledger: 1`.
+- **Right:** for the selected key, **all rows for that key from both files, stacked**, each labelled with its side label and source row number, for example `Q3 Trades row 4`.
 
 **Column layout.** The two sheets have different headers, so the columns are lined up as follows:
 
@@ -566,6 +578,8 @@ For each Comparison key, and each Compare Pair, compare the Comparison value wit
 | `Duplicate (excluded)` | Key, and every row of it on both sides | The key was excluded under Section 6.6. It is listed in the Duplicates section, not in the results grid. |
 | `Duplicate (not used)` | Row | The row belongs to a duplicate key, but First or Last occurrence chose a different row. |
 
+The statuses are stored as these literal values. On screen and in the export, `Only in Comparison` is shown as `Only in <Comparison side label>` and `Only in Reference` as `Only in <Reference side label>` (Section 2), for example `Only in Q3 Trades`. The other three are shown as written.
+
 ### 8.6 Data issues
 
 These conditions never stop the run. Data issues are recorded only for key columns and compare columns. Each one is recorded with the side, the source row number (or rows), the column, the original value and the issue type.
@@ -585,9 +599,11 @@ These conditions never stop the run. Data issues are recorded only for key colum
 
 ### 9.1 Summary panel
 
-Shown at the top of the results screen. It contains:
+Shown at the top of the results screen. Above it, a **legend** names the file and sheet behind each role, in full, for example `Comparison: Q3 Trades.xlsx · Main   Reference: Ledger.xlsx · Main`. It wraps rather than being shortened.
 
-**Row counts, per side**
+The panel contains:
+
+**Row counts, per side**, each headed by the side label:
 
 - source rows, after skipping empty rows
 - rows or groups compared
@@ -596,8 +612,8 @@ Shown at the top of the results screen. It contains:
 **Key counts**
 
 - `Found`
-- `Only in Comparison`
-- `Only in Reference`
+- `Only in <Comparison side label>`
+- `Only in <Reference side label>`
 - keys `Duplicate (excluded)`, and rows `Duplicate (not used)`
 
 **Results**
@@ -605,11 +621,11 @@ Shown at the top of the results screen. It contains:
 - Mismatch count (FALSE results) for each compare column.
 - Number of keys where All Match is FALSE.
 - Data issue count, by issue type.
-- A note that hidden and filtered rows were included.
+- A note that hidden and filtered rows were included, with each side's count by side label.
 
 **Run settings**
 
-So the result can be traced back, the panel also lists:
+So the result can be traced back, the panel also lists the following. They repeat the setup, so they name the sides by role (Comparison, Reference), not by side label:
 
 - files and sheets
 - Key Pairs
@@ -627,18 +643,18 @@ There is one row per Comparison key whose status is `Found` or `Only in Comparis
 **Columns, left to right**
 
 1. **Key**: the displayed key (Section 6.2).
-2. **Key Status**: `Found` or `Only in Comparison`.
-3. **Duplicate Note**: blank unless First or Last occurrence chose the row used on a side, for example `Comparison: first of 3 rows used`. If both sides chose a row, both notes are shown, separated by `; `.
+2. **Key Status**: `Found` or `Only in <Comparison side label>`.
+3. **Duplicate Note**: blank unless First or Last occurrence chose the row used on a side, for example `Q3 Trades: first of 3 rows used` (`<side label>: first of 3 rows used`). If both sides chose a row, both notes are shown, separated by `; `.
 4. **All Match**
    - `TRUE`: every compare column matches.
    - `FALSE`: at least one compare column does not match.
-   - `Only in Comparison`: the key exists on the Comparison side only.
+   - `Only in <Comparison side label>`: the key exists on the Comparison side only.
 5. For each Compare Pair, in table order, three columns:
-   - `<Column>_Reference`: the Reference value. Blank when the status is `Only in Comparison`.
-   - `<Column>_Comparison`: the Comparison value.
+   - `<Column>_<Reference side label>`: the Reference value. Blank when the status is `Only in Comparison`.
+   - `<Column>_<Comparison side label>`: the Comparison value.
    - `<Column>_Match`: TRUE or FALSE. Blank when the status is `Only in Comparison`.
 
-`<Column>` is the **Comparison header** of the Compare Pair.
+`<Column>` is the **Comparison header** of the Compare Pair. For example, with labels `Q3 Trades` and `Ledger`: `Notional_Ledger`, `Notional_Q3 Trades`, `Notional_Match`. On screen a shortened label (Section 2) is shown with the full header on hover.
 
 **Values shown**
 
@@ -648,12 +664,12 @@ There is one row per Comparison key whose status is `Found` or `Only in Comparis
 **Formatting**
 
 - FALSE cells, including in All Match, are highlighted light red (`#FFC7CE`).
-- `Only in Comparison` cells are highlighted light amber (`#FFEB9C`).
+- Cells showing that a key is only on the Comparison side (`Only in <Comparison side label>`, in Key Status and All Match) are highlighted light amber (`#FFEB9C`). Highlights follow the status, never the text of the cell.
 
 **Filters**
 
 - All Match = FALSE
-- `Only in Comparison`
+- `Only in <Comparison side label>`
 - Mismatches in a specific compare column
 - Free-text search on the Key
 
@@ -661,24 +677,26 @@ There is one row per Comparison key whose status is `Found` or `Only in Comparis
 
 - When either side is aggregated, clicking a row opens a panel showing the **source rows that make up each value**, per side, with source row numbers.
 - A non-aggregated side shows its single source row.
+- Each side is headed by its side label.
 
 ### 9.3 Duplicates, Exceptions and Data issues sections
 
 **Duplicates section**
 
 - Lists every duplicate key with:
-  - the side or sides on which it repeats
-  - the row count on each side
+  - the side or sides on which it repeats, by side label (for example `Q3 Trades and Ledger`)
+  - the row count on each side, in columns headed `<side label> rows`
   - the handling applied: `Excluded`, `First row used` or `Last row used`
 - Each key links to the Duplicate Review screen (Section 6.7).
 
 **Exceptions section**
 
 - Lists keys with the status `Only in Reference`, with the Reference source row (or, on an aggregated side, the group's source rows) and the Reference compare values.
+- It is headed `Keys found only in <Reference side label>`.
 
 **Data issues section**
 
-- Lists every data issue (Section 8.6), filterable by issue type and side.
+- Lists every data issue (Section 8.6), filterable by issue type and side. The Side column and the side filter show side labels.
 
 ### 9.4 Excel export
 
@@ -695,19 +713,21 @@ The **Export to Excel** button writes an `.xlsx` workbook to the chosen folder, 
 
 | Sheet | Contents |
 |---|---|
-| **Summary** | The contents of the Summary panel, including the run settings. |
+| **Summary** | The legend first (Section `Files`, one row per role, with the full `<file> · <sheet>`), then the contents of the Summary panel, including the run settings. |
 | **Results** | The results grid, with the same columns and highlighting. |
 | **Annotated Comparison** | Produced only when the Comparison side is **not** aggregated. A copy of the Comparison sheet (after unmerging) with extra columns, described below. |
-| **Duplicates** | Every row of every duplicate key, from both sides. Columns: Side, Source Row, Key, Key Status, Handling Applied and Differing Columns, then the row's columns laid out as in Section 6.7. |
+| **Duplicates** | Every row of every duplicate key, from both sides. Columns: Side (the side label), Source Row, Key, Key Status, Handling Applied and Differing Columns, then the row's columns laid out as in Section 6.7. |
 | **Exceptions** | Keys with the status `Only in Reference`: Key, Source Row (or rows), then the Reference compare values. |
-| **Data Issues** | Every data issue, with Side, Source Row, Column, Original Value and Issue Type. |
+| **Data Issues** | Every data issue, with Side (the side label), Source Row, Column, Original Value and Issue Type. |
+
+Sheet names do not change with the side labels. Every side label in the workbook is written in full.
 
 **Annotated Comparison columns**
 
 - **Key**, **Key Status** and **Duplicate Note** are added at the front.
 - Every source row is included, in source row order. Rows skipped as empty keep blank added columns.
-- Key Status is set per row: `Found`, `Only in Comparison`, `Duplicate (excluded)` or `Duplicate (not used)`.
-- After each compared column, `<Column>_Reference` and `<Column>_Match` are inserted. If a header with that name already exists in the sheet, add ` (2)` to the inserted header.
+- Key Status is set per row: `Found`, `Only in <Comparison side label>`, `Duplicate (excluded)` or `Duplicate (not used)`.
+- After each compared column, `<Column>_<Reference side label>` and `<Column>_Match` are inserted. If a header with that name already exists in the sheet, add ` (2)` to the inserted header.
 - FALSE cells are highlighted light red.
 
 **Cell values and formatting**
@@ -718,9 +738,9 @@ The **Export to Excel** button writes an `.xlsx` workbook to the chosen folder, 
   - text as text, and booleans as booleans
   - Excel error values as the text of the error code
 - Aggregated results are written as numbers.
-- Match and All Match values are written as booleans, except `Only in Comparison`, which is text.
+- Match and All Match values are written as booleans, except `Only in <Comparison side label>`, which is text.
 - On every sheet, the header row is bold, frozen and has a filter.
-- Highlight colours are the same as in the app: light red `#FFC7CE` for FALSE and light amber `#FFEB9C` for `Only in Comparison`.
+- Highlight colours are the same as in the app: light red `#FFC7CE` for FALSE and light amber `#FFEB9C` for `Only in <Comparison side label>`.
 
 ## 10. Out of scope
 
@@ -1068,7 +1088,7 @@ Each scenario has an ID that the acceptance criteria in Section 12 refer to. Pha
 
 | ID | Scenario | Expected |
 |---|---|---|
-| ST-01 | Keys only on the Comparison side | `Only in Comparison`; Reference values and Match blank; All Match shows `Only in Comparison`; not counted as mismatches. |
+| ST-01 | Keys only on the Comparison side | `Only in Comparison`; Reference values and Match blank; All Match shows `Only in <Comparison side label>`; not counted as mismatches. |
 | ST-02 | Keys only on the Reference side | `Only in Reference`; listed in Exceptions only. |
 
 ### Setup screen (UI)
@@ -1107,8 +1127,8 @@ Each scenario has an ID that the acceptance criteria in Section 12 refer to. Pha
 |---|---|---|
 | RS-01 | Summary panel | Every count, the hidden-rows note and every run setting in Section 9.1. |
 | RS-02 | Results grid | Columns and order as in Section 9.2; original values shown. |
-| RS-03 | Highlighting | FALSE light red; `Only in Comparison` light amber. |
-| RS-04 | Filters | All Match = FALSE; `Only in Comparison`; mismatches in one compare column; Key search. |
+| RS-03 | Highlighting | FALSE light red; `Only in <Comparison side label>` light amber. |
+| RS-04 | Filters | All Match = FALSE; `Only in <Comparison side label>`; mismatches in one compare column; Key search. |
 | RS-05 | Duplicate Note | Shows the row used for First and Last occurrence keys. |
 | RS-06 | Duplicates, Exceptions and Data issues sections | Contents as in Section 9.3; Data issues filterable by type and side. |
 | RS-07 | Duplicate Review opened from the Duplicates section | Opens on the selected key. |
@@ -1125,7 +1145,7 @@ Each scenario has an ID that the acceptance criteria in Section 12 refer to. Pha
 | EX-05 | Values and types | Original values with original types; Match columns as booleans; aggregated results as numbers. |
 | EX-06 | Formatting | Fills as in Section 9.4 on Results and Annotated Comparison; header rows bold, frozen and filtered. |
 | EX-07 | Results sheet against the screen | Identical to the on-screen grid for every scenario. |
-| EX-08 | Annotated Comparison | Key, Key Status and Duplicate Note at the front; `<Column>_Reference` and `<Column>_Match` after each compared column; a clash with an existing header gets ` (2)`. |
+| EX-08 | Annotated Comparison | Key, Key Status and Duplicate Note at the front; `<Column>_<Reference side label>` and `<Column>_Match` after each compared column; a clash with an existing header gets ` (2)`. |
 | EX-09 | Duplicates sheet | Every row of every duplicate key, laid out as in Section 6.7. |
 | EX-10 | Network | No network requests other than the app's own files during a full run and export. |
 | EX-11 | Export in read-only folder mode (WebKit) | Workbook saved as a download, with the same name and contents as in live folder mode. |
