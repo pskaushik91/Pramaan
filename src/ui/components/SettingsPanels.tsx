@@ -7,6 +7,7 @@ import type { Aggregation, DuplicateHandling } from '../../engine';
 import { SIDE_KEYS, SIDE_LABEL, duplicateHandlingDisabled } from '../state/setup';
 import { useAppStore } from '../store';
 import { Section } from './Section';
+import { RoleWithTag } from './SideTag';
 
 /** Aggregation, one setting per side (SPEC §4.4). */
 export function AggregationPanel() {
@@ -26,8 +27,10 @@ export function AggregationPanel() {
       <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="lg">
         {SIDE_KEYS.map((side) => (
           <Stack gap={6} key={side}>
-            <Text size="sm" fw={500} id={`aggregation-${side}`}>
-              {SIDE_LABEL[side]}
+            <Text size="sm" fw={500}>
+              <RoleWithTag side={side} label={labels?.[side]} id={`aggregation-${side}`}>
+                {SIDE_LABEL[side]}
+              </RoleWithTag>
             </Text>
             <SegmentedControl
               aria-labelledby={`aggregation-${side}`}
@@ -65,16 +68,21 @@ export function SettingsPanel() {
   const setThreshold = useAppStore((state) => state.setThreshold);
   const setIgnoreSign = useAppStore((state) => state.setIgnoreSign);
   const setDuplicateHandling = useAppStore((state) => state.setDuplicateHandling);
+  const labels = useSideLabels();
   return (
     <Section step={6} title="Settings" testId="settings-panel">
       <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="lg" verticalSpacing="lg">
         <TextInput
           label="Threshold"
-          description="Numeric tolerance; 0 means the numbers must be equal. Not applied to dates."
+          description={
+            'The maximum difference between two numbers that still gives a match. Use 0 for an exact match. Threshold applies ' +
+            'only when both values are numbers, including numbers in text format, such as "1,000". It does not apply to dates, ' +
+            'text, alphanumeric codes, TRUE/FALSE values, blanks or Excel errors.'
+          }
           value={setup.threshold}
           onChange={(event) => setThreshold(event.currentTarget.value)}
           inputMode="decimal"
-          w={260}
+          styles={{ wrapper: { width: 260 } }}
         />
         <Group align="flex-end" pb={4}>
           <Switch
@@ -87,14 +95,19 @@ export function SettingsPanel() {
         {SIDE_KEYS.map((side) => (
           <Select
             key={side}
-            label={`Duplicate handling: ${SIDE_LABEL[side]}`}
+            label={
+              <RoleWithTag side={side} label={labels?.[side]}>
+                Duplicate handling: {SIDE_LABEL[side]}
+              </RoleWithTag>
+            }
+            aria-label={`Duplicate handling: ${SIDE_LABEL[side]}`}
             description={duplicateHandlingDisabled(setup, side) ? 'Not used while this side is aggregated.' : 'How duplicate keys on this side are treated.'}
             data={['Exclude', 'First occurrence', 'Last occurrence']}
             value={setup[side].duplicateHandling}
             onChange={(value) => value && setDuplicateHandling(side, value as DuplicateHandling)}
             disabled={duplicateHandlingDisabled(setup, side)}
             allowDeselect={false}
-            w={260}
+            styles={{ wrapper: { width: 260 } }}
           />
         ))}
       </SimpleGrid>

@@ -262,20 +262,30 @@ describe('Duplicates, Exceptions and Data issues sections (SPEC §9.3)', () => {
     ]);
   });
 
-  it('describes what the Exceptions section lists (decision F17)', () => {
+  it('describes what the Exceptions section lists (decisions F17, F29)', () => {
     const main = exceptionsDescription(results('Main'), labelsOf('Main'));
     expect(main).toEqual({
       summary: 'Keys found only in Reference.xlsx',
-      details: [
-        'These keys are in Reference.xlsx · Main but not in Comparison.xlsx · Main, so there was nothing to compare them with. That is why they are not in the Results grid.',
-        "Source Row is the key's row number in Reference.xlsx. The other columns show its Reference.xlsx values for the compared columns.",
+      intro: [
+        { text: 'These keys are in ', strong: false },
+        { text: 'Reference.xlsx · Main', strong: true },
+        { text: ' but not in ', strong: false },
+        { text: 'Comparison.xlsx · Main', strong: true },
+        { text: '. The Results grid does not show them, because there is no row to compare them with.', strong: false },
       ],
+      guide: [
+        { term: 'Source Row', text: 'The row number of the key in Reference.xlsx.' },
+        { term: 'Other columns', text: 'The values in Reference.xlsx for the compared columns.' },
+      ],
+      emptyText: 'No keys are only in Reference.xlsx.',
     });
     const aggregated = exceptionsDescription(results('UI-12-reference-aggregated'), named);
     expect(aggregated.summary).toBe('Keys found only in Ledger');
-    expect(aggregated.details[1]).toBe(
-      'Source Row lists the Ledger rows that share the key. The other columns show their combined (aggregated) Ledger values for the compared columns.',
-    );
+    expect(aggregated.guide).toEqual([
+      { term: 'Source Row', text: 'The rows in Ledger that have this key.' },
+      { term: 'Other columns', text: 'The aggregated values in Ledger for the compared columns.' },
+    ]);
+    expect(aggregated.emptyText).toBe('No keys are only in Ledger.');
   });
 
   it('RS-06 data issues, filterable by type and side', () => {
@@ -313,8 +323,9 @@ describe('side labels for every sideLabels assertion (LB-01 to LB-06, F26)', () 
 
   it('LB-05 names the files NFC in the Exceptions description, as in the legend', () => {
     // The Setup names the file and sheets decomposed (NFD); the description shows them composed, like the legend.
-    expect(exceptionsDescription(results('LB-05'), labelsOf('LB-05')).details[0]).toBe(
-      'These keys are in Soci\u00e9t\u00e9.xlsx · R\u00e9f\u00e9rence but not in Soci\u00e9t\u00e9.xlsx · Op\u00e9rations, so there was nothing to compare them with. That is why they are not in the Results grid.',
+    const { intro } = exceptionsDescription(results('LB-05'), labelsOf('LB-05'));
+    expect(intro.map((part) => part.text).join('')).toBe(
+      'These keys are in Soci\u00e9t\u00e9.xlsx · R\u00e9f\u00e9rence but not in Soci\u00e9t\u00e9.xlsx · Op\u00e9rations. The Results grid does not show them, because there is no row to compare them with.',
     );
   });
 

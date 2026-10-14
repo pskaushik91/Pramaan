@@ -90,10 +90,11 @@ describe('EX-04 sheets', () => {
     expect(value('Comparison sheet')).toBe('Main');
     expect(value('Reference file')).toBe('Reference.xlsx');
     expect(value('Reference sheet')).toBe('Main');
-    expect(value('Key Pair 1')).toBe('Comparison: Trade ID; Reference: Trade ID');
-    expect(value('Compare Pair 1')).toBe('Comparison: Notional; Reference: Notional Amt');
-    expect(value('Aggregation: Comparison')).toBe('None');
-    expect(value('Duplicate handling: Reference')).toBe('Exclude');
+    // Run settings name the sides by role, with each side's label after the role word (F27).
+    expect(value('Key Pair 1')).toBe('Comparison (Comparison.xlsx): Trade ID; Reference (Reference.xlsx): Trade ID');
+    expect(value('Compare Pair 1')).toBe('Comparison (Comparison.xlsx): Notional; Reference (Reference.xlsx): Notional Amt');
+    expect(value('Aggregation: Comparison (Comparison.xlsx)')).toBe('None');
+    expect(value('Duplicate handling: Reference (Reference.xlsx)')).toBe('Exclude');
     expect(value('Threshold')).toBe('0');
     expect(value('Ignore sign')).toBe('Off');
     expect(value('Hidden and filtered rows')).toContain('All rows were included, whether hidden or filtered');
@@ -106,6 +107,20 @@ describe('EX-04 sheets', () => {
     ]);
     const found = (await rowWhere('EX-04', 'Summary', 'Item', 'Found')).Value!;
     expect(cellShape(found)).toEqual(n(18));
+  });
+
+  it('names each side by role and label in the run settings, following Swap (F27, run LB-06)', async () => {
+    const records = sheetRecords(await sheet('LB-06', 'Summary')).filter((record) => record.Section === 'Run settings');
+    const value = (item: string) => records.find((record) => record.Item === item)?.Value;
+    // LB-06 is UI-10 after Swap: Reference.xlsx is on the Comparison side.
+    expect(value('Comparison file')).toBe('Reference.xlsx');
+    expect(value('Key Pair 1')).toMatch(/^Comparison \(Reference\.xlsx\): .+; Reference \(Comparison\.xlsx\): .+$/);
+    expect(records.map((record) => record.Item).filter((item) => /^(Aggregation|Duplicate handling):/.test(item!))).toEqual([
+      'Aggregation: Comparison (Reference.xlsx)',
+      'Aggregation: Reference (Comparison.xlsx)',
+      'Duplicate handling: Comparison (Reference.xlsx)',
+      'Duplicate handling: Reference (Comparison.xlsx)',
+    ]);
   });
 
   it('writes the Exceptions of run EX-04', async () => {

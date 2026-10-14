@@ -6,8 +6,8 @@
  * Sheets, in order: Summary, Results, Annotated Comparison (only when the Comparison side is not aggregated),
  * Duplicates, Exceptions, Data Issues. On every sheet row 1 is the header row: bold, frozen and with a filter.
  *
- * Text that describes one side's data names the side by its label, written in full (decision F26); sheet names and
- * the Run settings keep the role words.
+ * Text that describes one side's data names the side by its label, written in full (decision F26); sheet names keep
+ * the role words, and the Run settings give the role word with the label after it (decision F27).
  */
 import ExcelJS from 'exceljs';
 import {
@@ -126,11 +126,16 @@ function summaryTable(run: ExportRun, labels: SideLabels): Table {
   line('Note', 'Hidden and filtered rows', text(model.hiddenRowsNote));
 
   for (const entry of model.settings.files) line('Run settings', entry.label, text(entry.value));
+  // The role word with the side's label after it, `Comparison (Q3 Trades)` (F27).
+  const role = (side: Side) => `${side} (${labelOf(side, labels)})`;
   const pairText = (pair: { comparison: string; reference: string; function: string | null }) =>
-    `Comparison: ${pair.comparison}; Reference: ${pair.reference}${pair.function ? `; Function: ${pair.function}` : ''}`;
+    `${role('Comparison')}: ${pair.comparison}; ${role('Reference')}: ${pair.reference}${pair.function ? `; Function: ${pair.function}` : ''}`;
   model.settings.keyPairs.forEach((pair, i) => line('Run settings', `Key Pair ${i + 1}`, text(pairText(pair))));
   model.settings.comparePairs.forEach((pair, i) => line('Run settings', `Compare Pair ${i + 1}`, text(pairText(pair))));
-  for (const entry of model.settings.sides) line('Run settings', entry.label, text(entry.value));
+  for (const side of ['Comparison', 'Reference'] as const) line('Run settings', `Aggregation: ${role(side)}`, text(setup[pickOf(side)].aggregation));
+  for (const side of ['Comparison', 'Reference'] as const) {
+    line('Run settings', `Duplicate handling: ${role(side)}`, text(setup[pickOf(side)].duplicateHandling));
+  }
   line('Run settings', 'Threshold', num(setup.threshold));
   line('Run settings', 'Ignore sign', text(setup.ignoreSign ? 'On' : 'Off'));
   line('Run settings', 'Date and time of the run', text(model.settings.ranAt));
