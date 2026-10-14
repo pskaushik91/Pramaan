@@ -1,6 +1,7 @@
 /**
  * Live folder mode (SPEC §3): the File System Access API, in browsers that have `showDirectoryPicker` (Chrome,
- * Edge). The app reads the folder's current contents and saves the export and setup files into it.
+ * Edge). The app reads the folder's current contents and saves the export and setup files into it. The folder is
+ * opened with read access only; write access is asked for when Save setup or Export to Excel first needs it (F30).
  */
 import { saveAsDownload } from './download';
 import { FolderReadError, type Folder, type FolderEntry, type WriteOutcome } from './folder';
@@ -27,6 +28,8 @@ declare global {
 }
 
 const nfc = (name: string) => name.normalize('NFC');
+
+const WRITE: PermissionMode = { mode: 'readwrite' };
 
 class LiveFolder implements Folder {
   readonly mode = 'live' as const;
@@ -77,21 +80,31 @@ class LiveFolder implements Folder {
     return (await this.find(name)) !== null;
   }
 
-  async checkWritePermission(): Promise<boolean> {
-    const descriptor: PermissionMode = { mode: 'readwrite' };
-    if (!this.handle.queryPermission) return true;
+  /** The current state of write access, without prompting. A handle without `queryPermission` counts as granted. */
+  private async writeState(): Promise<PermissionState> {
+    if (!this.handle.queryPermission) return 'granted';
     try {
-      const state = await this.handle.queryPermission(descriptor);
-      if (state === 'granted') return true;
-      if (state === 'denied' || !this.handle.requestPermission) return false;
-      return (await this.handle.requestPermission(descriptor)) === 'granted';
+      return await this.handle.queryPermission(WRITE);
+    } catch {
+      return 'denied';
+    }
+  }
+
+  async checkWritePermission(): Promise<boolean> {
+    const state = await this.writeState();
+    if (state === 'granted') return true;
+    if (state === 'denied' || !this.handle.requestPermission) return false;
+    try {
+      return (await this.handle.requestPermission(WRITE)) === 'granted';
     } catch {
       return false;
     }
   }
 
   async write(name: string, data: Uint8Array, mimeType: string): Promise<WriteOutcome> {
-    if (await this.checkWritePermission()) {
+    // Only checked here, never asked: the caller asked with checkWritePermission while the click still counted as the
+    // user's, so a refusal is not followed by a second prompt.
+    if ((await this.writeState()) === 'granted') {
       try {
         const existing = await this.find(name);
         const handle = (await this.handle.getFileHandle(existing?.name ?? name, { create: true })) as WritableFileHandle;
@@ -112,10 +125,13 @@ export function liveFolder(handle: DirectoryHandle): Folder {
   return new LiveFolder(handle);
 }
 
-/** Opens the folder chooser and asks for read and write access. Null when the user cancels. */
+/**
+ * Opens the folder chooser with read access only, so the browser asks only to view the folder's files (F30). Write
+ * access is asked for later, by checkWritePermission. Null when the user cancels.
+ */
 export async function chooseLiveFolder(): Promise<Folder | null> {
   try {
-    const handle = await window.showDirectoryPicker!({ mode: 'readwrite' });
+    const handle = await window.showDirectoryPicker!({ mode: 'read' });
     return liveFolder(handle);
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') return null;

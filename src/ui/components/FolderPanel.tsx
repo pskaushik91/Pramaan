@@ -24,7 +24,7 @@ export function FolderPanel() {
       title="Choose folder"
       testId="folder-panel"
       dataAttributes={{ 'data-scans': scans, 'data-setup-offer': String(offering) }}
-      description="Pick the local folder that holds the Comparison and Reference files. Files never leave this computer."
+      description="Pick the local folder that holds the Comparison and Reference files. Choosing it gives Pramaan view-only access. Files never leave this computer."
       actions={
         <Group gap="sm">
           {labels && (

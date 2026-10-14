@@ -18,7 +18,7 @@ It is a static web app that runs entirely in the browser. There is no backend: f
 
 ### Live folder mode (Chrome, Edge)
 
-The app opens the folder you choose with read and write access. **Rescan** and **Run** read the folder's current contents, so edits you save to a file are picked up. **Export to Excel** and **Save setup** write into the folder. If you refuse write access, both are saved as browser downloads instead.
+The app opens the folder you choose with read access only, so the browser asks only to let it view the folder's files. **Rescan** and **Run** read the folder's current contents, so edits you save to a file are picked up. **Export to Excel** and **Save setup** write into the folder: the first time you click either, the browser asks whether the site may edit files in the folder. If you refuse, the file is saved as a browser download instead.
 
 **Save setup**, next to **Run**, keeps one setup file in the folder, `Pramaan.pramaan.json`, and replaces it each time. When you choose a folder that holds a saved setup, the app asks whether to load it (or, if there are several, which one). Setup files are recognised by their content, so a renamed copy is still found.
 
