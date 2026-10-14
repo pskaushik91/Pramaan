@@ -713,7 +713,7 @@ The **Export to Excel** button writes an `.xlsx` workbook to the chosen folder, 
 
 | Sheet | Contents |
 |---|---|
-| **Summary** | The legend first (Section `Files`, one row per role, with the full `<file> · <sheet>`), then the contents of the Summary panel, including the run settings. |
+| **Summary** | The legend first (Section `Files`, one row per role, with the full `<file> · <sheet>`), then the contents of the Summary panel, including the run settings. In the run settings each side is named by its role with its full side label after it, for example `Key Pair 1` = `Comparison (Q3 Trades): Trade ID; Reference (Ledger): TradeRef` and `Aggregation: Comparison (Q3 Trades)` (F27). |
 | **Results** | The results grid, with the same columns and highlighting. |
 | **Annotated Comparison** | Produced only when the Comparison side is **not** aggregated. A copy of the Comparison sheet (after unmerging) with extra columns, described below. |
 | **Duplicates** | Every row of every duplicate key, from both sides. Columns: Side (the side label), Source Row, Key, Key Status, Handling Applied and Differing Columns, then the row's columns laid out as in Section 6.7. |
