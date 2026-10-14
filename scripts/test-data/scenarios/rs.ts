@@ -24,7 +24,7 @@ export const rsScenarios: Scenario[] = [
     uses: ['Comparison.xlsx', 'Reference.xlsx'],
     outcome:
       'The Summary panel shows every §9.1 item. Run `RS-01` (the `Main` Setup): Comparison 20 source rows, 20 compared, ' +
-      '0 duplicate keys and rows; Reference the same; 18 `Found`, 2 `Only in Comparison`, 2 `Only in Reference`, 0 keys ' +
+      '0 duplicate keys and rows; Reference the same; 18 `Found`, 2 `Only in Comparison.xlsx`, 2 `Only in Reference.xlsx`, 0 keys ' +
       '`Duplicate (excluded)`, 0 rows `Duplicate (not used)`; mismatches Notional 2, Trade Date 1, Counterparty 1, Rate 2; ' +
       'All Match FALSE 5; no data issues; and every run setting (files and sheets, Key Pairs, Compare Pairs with ' +
       'functions, aggregation and duplicate handling per side, Threshold, Ignore sign, date and time of the run). The ' +
@@ -42,8 +42,9 @@ export const rsScenarios: Scenario[] = [
     uses: ['Comparison.xlsx', 'Reference.xlsx'],
     outcome:
       'The grid of run `RS-02` (the `Main` Setup) has the columns `Key`, `Key Status`, `Duplicate Note`, `All Match`, then ' +
-      'for each Compare Pair in table order `<Column>_Reference`, `<Column>_Comparison`, `<Column>_Match`, named after the ' +
-      'Comparison header (`Notional_Reference`, not `Notional Amt_Reference`); 20 rows in C4 order; original values as ' +
+      'for each Compare Pair in table order `<Column>_<Reference side label>`, `<Column>_<Comparison side label>`, ' +
+      '`<Column>_Match`, named after the Comparison header (`Notional_Reference.xlsx`, not `Notional Amt_Reference.xlsx`); ' +
+      '20 rows in C4 order; original values as ' +
       'displayed in the file (`1,250,000.00`, `01/03/2027`, `4.25%`, Reference text `2500000`, `DEUTSCHE BANK`).',
     notes: MAIN_RUN('RS-02'),
   },
@@ -56,7 +57,7 @@ export const rsScenarios: Scenario[] = [
     outcome:
       'Run `RS-03` (the `Main` Setup): the 6 FALSE Match cells (T1005 Notional, T1008 Trade Date, T1010 Counterparty, ' +
       'T1012 Rate, T1014 Notional and Rate) and the 5 FALSE All Match cells are light red `#FFC7CE`; the cells showing ' +
-      '`Only in Comparison` (Key Status and All Match of `T1011|FX-LDN` and `T1015|IR-NYC`) are light amber `#FFEB9C`; no ' +
+      '`Only in Comparison.xlsx` (Key Status and All Match of `T1011|FX-LDN` and `T1015|IR-NYC`) are light amber `#FFEB9C`; no ' +
       'other cell of those rows with a FALSE, and no cell of the 13 rows with All Match TRUE, is highlighted.',
     notes:
       `${MAIN_RUN('RS-03')} Not asserted (unruled): whether the other cells of an \`Only in Comparison\` row are also tinted.`,
@@ -69,7 +70,7 @@ export const rsScenarios: Scenario[] = [
     uses: ['Comparison.xlsx', 'Reference.xlsx'],
     outcome:
       'Run `RS-04` (the `Main` Setup). All Match = FALSE shows exactly `T1005|IR-NYC`, `T1008|CR-LDN`, `T1010|EQ-HKG`, ' +
-      '`T1012|FX-LDN`, `T1014|IR-NYC`. `Only in Comparison` shows exactly `T1011|FX-LDN`, `T1015|IR-NYC`. Mismatches in ' +
+      '`T1012|FX-LDN`, `T1014|IR-NYC`. `Only in Comparison.xlsx` shows exactly `T1011|FX-LDN`, `T1015|IR-NYC`. Mismatches in ' +
       'Notional: `T1005|IR-NYC`, `T1014|IR-NYC`; Trade Date: `T1008|CR-LDN`; Counterparty: `T1010|EQ-HKG`; Rate: ' +
       '`T1012|FX-LDN`, `T1014|IR-NYC`. Key search `T101`: the 10 keys `T1010|EQ-HKG` to `T1019|EQ-HKG`; `T1021` (Only in ' +
       'Reference): no rows. Clearing the filter shows all 20 rows.',
@@ -85,11 +86,11 @@ export const rsScenarios: Scenario[] = [
     runs: [{ name: 'RS-05', setup: runSetup(duScenarios, 'DU-06') }],
     uses: ['Comparison.xlsx', 'Reference.xlsx'],
     outcome:
-      'Run `RS-05` (the DU-06 Setup, First occurrence on both sides): Duplicate Note `T8601` blank; `T8602` `Comparison: ' +
-      'first of 3 rows used`; `T8603` `Reference: first of 2 rows used`; `T8604` `Comparison: first of 2 rows used; ' +
-      'Reference: first of 2 rows used`. Run `DU-07` (Last occurrence): `T8702` `Comparison: last of 3 rows used`, ' +
-      '`T8703` `Reference: last of 2 rows used`, `T8704` `Comparison: last of 2 rows used; Reference: last of 2 rows used`. ' +
-      'Run `DU-08`: `T8803` `Comparison: first of 2 rows used`. The values shown are those of the row used.',
+      'Run `RS-05` (the DU-06 Setup, First occurrence on both sides): Duplicate Note `T8601` blank; `T8602` `Comparison.xlsx: ' +
+      'first of 3 rows used`; `T8603` `Reference.xlsx: first of 2 rows used`; `T8604` `Comparison.xlsx: first of 2 rows used; ' +
+      'Reference.xlsx: first of 2 rows used`. Run `DU-07` (Last occurrence): `T8702` `Comparison.xlsx: last of 3 rows used`, ' +
+      '`T8703` `Reference.xlsx: last of 2 rows used`, `T8704` `Comparison.xlsx: last of 2 rows used; Reference.xlsx: last of 2 rows used`. ' +
+      'Run `DU-08`: `T8803` `Comparison.xlsx: first of 2 rows used`. The values shown are those of the row used.',
     notes: 'Run `RS-05` reuses the DU-06 Setup, because every scenario needs a run.',
   },
   {

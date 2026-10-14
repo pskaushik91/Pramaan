@@ -153,7 +153,7 @@ export const exScenarios: Scenario[] = [
       'Cells hold original values with original types: number cells as numbers with their number format (`Main`: ' +
       '`#,##0.00`, `0.00%`), text as text (`Main` T1004 Reference `Notional Amt` stays the text `2500000`), date cells as ' +
       'dates formatted `dd/mm/yyyy`, booleans as booleans (TX-05), Excel error values as the text of the code (BL-06 ' +
-      '`#N/A`, `#REF!`); Match and All Match as booleans, except `Only in Comparison`, which is text; aggregated results ' +
+      '`#N/A`, `#REF!`); Match and All Match as booleans, except `Only in Comparison.xlsx`, which is text; aggregated results ' +
       'as numbers (AG-01).',
     notes:
       `${MAIN_RUN('EX-05')} Not asserted (unruled): the number format of an aggregated result, and how a date cell with a ` +
@@ -167,12 +167,12 @@ export const exScenarios: Scenario[] = [
     uses: ['Comparison.xlsx', 'Reference.xlsx'],
     outcome:
       'Results sheet of run `EX-06` (the `Main` Setup): the 6 FALSE Match cells and the 5 FALSE All Match cells are ' +
-      'filled light red `#FFC7CE`; the `Only in Comparison` Key Status and All Match cells of `T1011|FX-LDN` and ' +
+      'filled light red `#FFC7CE`; the `Only in Comparison.xlsx` Key Status and All Match cells of `T1011|FX-LDN` and ' +
       '`T1015|IR-NYC` light amber `#FFEB9C`. Annotated Comparison: the 6 FALSE Match cells light red. On every sheet the ' +
       'header row is bold, frozen and has a filter.',
     notes:
       `${MAIN_RUN('EX-06')} Ruling (for owner confirmation): §9.4 asks only for light red FALSE cells on the Annotated ` +
-      'Comparison sheet, so whether its `Only in Comparison` Key Status cells are amber is not asserted.',
+      'Comparison sheet, so whether its `Only in Comparison.xlsx` Key Status cells are amber is not asserted.',
   },
   {
     id: 'EX-07',
@@ -215,7 +215,7 @@ export const exScenarios: Scenario[] = [
       '`<Column>_Match` cells are not asserted (SPEC leaves them open); (4) the row used for a key (`Found` or ' +
       '`Only in Comparison`) carries the grid\'s Duplicate Note for that key, even when the note is about the other side ' +
       '(the Annotated Comparison of run `DU-06`, asserted in `expected/EX-08.json`: row 6 `T8603`, a key that repeats only ' +
-      'in Reference, has the Duplicate Note `Reference: first of 2 rows used`). Trade IDs are 5 characters and Books 6 on every ' +
+      'in Reference, has the Duplicate Note `Reference.xlsx: first of 2 rows used`). Trade IDs are 5 characters and Books 6 on every ' +
       'row, so no Key Pair is padded. The sheet also gives RS-06 a run with an exception and data issues of two types ' +
       'on both sides.',
   },
