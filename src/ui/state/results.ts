@@ -383,7 +383,8 @@ export interface ExceptionLine {
  */
 export function exceptionsDescription(results: Results, labels: SideLabels): { summary: string; details: string[] } {
   const { comparison, reference } = results.setup;
-  const name = (side: { file: string; sheet: string }) => `${side.file} · ${side.sheet}`;
+  // Names written NFC, as in the legend (a Setup may name a file decomposed, as macOS can).
+  const name = (side: { file: string; sheet: string }) => `${side.file} · ${side.sheet}`.normalize('NFC');
   const aggregated = reference.aggregation === 'Aggregate by key';
   const label = labels.reference;
   return {
