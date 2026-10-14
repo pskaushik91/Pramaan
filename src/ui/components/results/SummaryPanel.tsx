@@ -30,7 +30,7 @@ export function SummaryPanel({ model }: { model: SummaryModel }) {
               {model.rowCounts.map((side) => (
                 <Box key={side.side} data-testid="summary-side" data-side={side.side}>
                   <Text size="sm" fw={600} mb={4}>
-                    {side.side}
+                    {side.label}
                   </Text>
                   <Lines group={side.side} lines={side.lines} />
                 </Box>

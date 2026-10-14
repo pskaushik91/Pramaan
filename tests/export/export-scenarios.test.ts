@@ -9,7 +9,10 @@ import path from 'node:path';
 import type ExcelJS from 'exceljs';
 import { describe, expect, it } from 'vitest';
 import { BAND_FILLS, buildExportWorkbook, FILL_FALSE, FILL_ONLY_IN_COMPARISON } from '../../src/export/workbook';
-import { gridColumnHeaders, gridRowHighlights, gridRowTexts } from '../../src/ui/state/results';
+import { gridColumns, gridRowHighlights, gridRowTexts } from '../../src/ui/state/results';
+
+// Temporary (F26 Task 5): the export keeps the role words until it takes side labels in Task 8.
+const ROLE_LABELS = { comparison: 'Comparison', reference: 'Reference' };
 import type { ExpectedFile, RunExpectation } from '../../scripts/test-data/expected-schema';
 import { expectedDisplay, findRunExpectation, loadExpected, runFull, TEST_DATA } from '../engine/harness';
 import { cellDisplay, cellShape, fillOf, openWorkbook, sheetRecords, sheetTable, type CellShape } from './read-export';
@@ -347,10 +350,10 @@ describe('EX-07 Results sheet against the screen', () => {
     if (outcome.kind !== 'results') throw new Error(`run ${run} is blocked`);
     const { headers, rows } = sheetTable(await sheet(run, 'Results'));
     // The screen: the results grid's headers, display text and highlights (src/ui/state/results.ts).
-    expect(headers).toEqual(gridColumnHeaders(outcome.results.compareColumns));
+    expect(headers).toEqual(gridColumns(outcome.results.compareColumns, ROLE_LABELS).map((column) => column.header));
     expect(rows.length).toBe(outcome.results.grid.length);
     outcome.results.grid.forEach((gridRow, r) => {
-      const screen = gridRowTexts(gridRow);
+      const screen = gridRowTexts(gridRow, ROLE_LABELS);
       const highlights = gridRowHighlights(gridRow);
       headers.forEach((header, c) => {
         const cell = rows[r]![c]!;

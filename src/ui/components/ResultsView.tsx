@@ -2,6 +2,7 @@ import { Alert, Badge, Button, Group, Paper, Stack, Tabs, Text, Title } from '@m
 import { IconArrowLeft, IconFileSpreadsheet } from '@tabler/icons-react';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { GridRow } from '../../engine';
+import { screenLabels } from '../state/labels';
 import { formatCount } from '../state/messages';
 import { drillDown, summaryModel } from '../state/results';
 import { useAppStore } from '../store';
@@ -25,7 +26,8 @@ export function ResultsView() {
   const [activeTab, setActiveTab] = useState('grid');
   const tabsTop = useRef<HTMLDivElement>(null);
   const tabChanged = useRef(false);
-  const summary = useMemo(() => (run ? summaryModel(run) : null), [run]);
+  const labels = useMemo(() => (run ? screenLabels(run.results.setup) : null), [run]);
+  const summary = useMemo(() => (run && labels ? summaryModel(run, labels) : null), [run, labels]);
 
   // A new run opens at the top of the page, wherever the setup screen was scrolled to when Run was clicked (F21).
   useLayoutEffect(() => {
@@ -46,7 +48,7 @@ export function ResultsView() {
     });
     return () => cancelAnimationFrame(frame);
   }, [activeTab]);
-  if (!run || !summary) return null;
+  if (!run || !summary || !labels) return null;
   const { results } = run;
 
   const tab = (value: string, label: string, count: number) => (
@@ -120,7 +122,7 @@ export function ResultsView() {
         </Tabs>
       </Paper>
 
-      <DrillDownPanel drill={drilled ? drillDown(results, drilled) : null} onClose={() => setDrilled(null)} />
+      <DrillDownPanel drill={drilled ? drillDown(results, drilled, labels) : null} onClose={() => setDrilled(null)} />
     </Stack>
   );
 }

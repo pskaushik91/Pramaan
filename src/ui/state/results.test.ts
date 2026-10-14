@@ -9,10 +9,10 @@ describe('results view helpers', () => {
   });
 
   it('offers the four filters, one mismatch filter per compare column', () => {
-    expect(gridViewOptions(['Notional', 'Rate'])).toEqual([
+    expect(gridViewOptions(['Notional', 'Rate'], { comparison: 'Q3 Trades', reference: 'Ledger' })).toEqual([
       { value: 'all', label: 'All rows' },
       { value: 'all-match-false', label: 'All Match = FALSE' },
-      { value: 'only-in-comparison', label: 'Only in Comparison' },
+      { value: 'only-in-comparison', label: 'Only in Q3 Trades' },
       { value: 'mismatches:0', label: 'Mismatches in Notional' },
       { value: 'mismatches:1', label: 'Mismatches in Rate' },
     ]);
