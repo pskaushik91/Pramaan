@@ -28,7 +28,7 @@
   "assertions": [
     {
       "type": "behaviour",
-      "description": "Live folder mode (Chromium), on a temporary copy of test-data/: choose the folder and load the Setup of run UI-17 (Comparison.csv vs Reference.csv, the Setup of run Main-csv). Without rescanning, replace the content of Comparison.csv in the folder with the bytes of test-data/UI-17 Comparison edited.csv (T1005 Notional 3,000,000.00 becomes 3,000,500.00), then click Run. The file is read again at Run and the new values are used: the results equal the summary of run UI-17-edited, with T1005|IR-NYC All Match TRUE and its Notional_Comparison shown as 3,000,500.00 (Main-csv: FALSE with 3,000,000.00). Read-only folder mode (WebKit): the browser does not see the edit until the folder is chosen again; after Choose folder again with the edited Comparison.csv, Run gives the same UI-17-edited results."
+      "description": "Live folder mode (Chromium), on a temporary copy of test-data/: choose the folder and load the Setup of run UI-17 (Comparison.csv vs Reference.csv, the Setup of run Main-csv). Without rescanning, replace the content of Comparison.csv in the folder with the bytes of test-data/UI-17 Comparison edited.csv (T1005 Notional 3,000,000.00 becomes 3,000,500.00), then click Run. The file is read again at Run and the new values are used: the results equal the summary of run UI-17-edited, with T1005|IR-NYC All Match TRUE and its Notional_Comparison.csv shown as 3,000,500.00 (Main-csv: FALSE with 3,000,000.00). Read-only folder mode (WebKit): the browser does not see the edit until the folder is chosen again; after Choose folder again with the edited Comparison.csv, Run gives the same UI-17-edited results."
     }
   ]
 }

@@ -334,11 +334,11 @@ export const duScenarios: Scenario[] = [
       },
     ],
     outcome:
-      'With Setup DU-09 the live key check shows `⚠ 2 keys repeat in Comparison (5 rows). Handling: Exclude.` (`T8902` on ' +
+      'With Setup DU-09 the live key check shows `⚠ 2 keys repeat in Comparison.xlsx (5 rows). Handling: Exclude.` (`T8902` on ' +
       '2 rows, `T8904` on 3) with **[Review]** and **[Aggregate this side]**. Clicking **[Aggregate this side]** sets ' +
       'Comparison to *Aggregate by key*, enables the Aggregation function column with `Sum` on both Compare Pairs and ' +
       'disables Comparison duplicate handling; the Setup then equals run DU-09-aggregated, and the duplicate line is ' +
-      'replaced by `Comparison: 7 rows → 4 groups after aggregation`. Run DU-09-aggregated: the Comparison groups sum to ' +
+      'replaced by `Comparison.xlsx: 7 rows → 4 groups after aggregation`. Run DU-09-aggregated: the Comparison groups sum to ' +
       'the Reference values (`T8902` 2500000 / 25, `T8904` 600000 / 6), so 4 keys `Found`, every Match TRUE, and no ' +
       'duplicate keys (an aggregated side has none).',
     notes:
@@ -378,7 +378,7 @@ export const duScenarios: Scenario[] = [
     runs: [{ name: 'DU-10', setup: setup('DU-10', { comparisonHandling: 'First occurrence', referenceHandling: 'Exclude' }) }],
     outcome:
       'Three keys repeat on Comparison only (`T9002`, `T9003`, `T9004`) and two on Reference only (`T9005`, `T9006`). Run ' +
-      'shows the pop-up `There are 5 duplicate keys (Comparison: 3, Reference: 2). Do you want to proceed?` with **[Proceed]** ' +
+      'shows the pop-up `There are 5 duplicate keys (Comparison.xlsx: 3, Reference.xlsx: 2). Do you want to proceed?` with **[Proceed]** ' +
       'and **[Cancel]**. Cancel returns to the setup screen without running. Proceed runs with each side\'s handling: ' +
       'Comparison First occurrence uses rows 3, 5 and 7 (`Found`, TRUE, 3 rows `Duplicate (not used)`), and Reference ' +
       'Exclude excludes `T9005` and `T9006`; with control `T9001`, 4 keys `Found` and 2 keys `Duplicate (excluded)`.',
@@ -447,7 +447,7 @@ export const duScenarios: Scenario[] = [
       'source row order. (5) Remaining columns keep their sheet column order. The remaining columns have different names ' +
       'on the two sides, so no heading appears twice. `T9201` repeats on both sides, so the duplicate pop-up count for this ' +
       'run depends on an unruled point (one key or two); no DU-12 assertion depends on the pop-up. ' +
-      'Per C17, the Reference live key check line would be the singular `1 keys repeat in Reference (2 rows)` wording, ' +
+      'Per C17, the Reference live key check line would be the singular `1 keys repeat in Reference.xlsx (2 rows)` wording, ' +
       'which is unruled, so it is deliberately not asserted (only the Comparison line is).',
   },
 ];
