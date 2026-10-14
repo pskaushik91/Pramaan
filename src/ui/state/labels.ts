@@ -4,7 +4,7 @@
  * engine keeps its `Side` values and stored statuses; this module turns them into the text people read. Kept free
  * of React and the DOM so Node tests and the export can use it.
  */
-import type { RowStatus, Side } from '../../engine';
+import type { DuplicateNotePart, RowStatus, Side } from '../../engine';
 import type { SetupState } from './setup';
 
 /** The file and sheet chosen on each side; the engine's `Setup` has this shape. */
@@ -72,6 +72,11 @@ export function rowStatusText(status: RowStatus, labels: SideLabels): string {
   if (status === 'Only in Comparison') return onlyInText(labels.comparison);
   if (status === 'Only in Reference') return onlyInText(labels.reference);
   return status;
+}
+
+/** A Duplicate Note worded with the labels: `<side label>: first of 3 rows used`, parts joined with `; ` (SPEC §9.2). */
+export function duplicateNoteText(parts: readonly DuplicateNotePart[], labels: SideLabels): string {
+  return parts.map((part) => `${labelOf(part.side, labels)}: ${part.which} of ${part.of} rows used`).join('; ');
 }
 
 /** The legend above the results (SPEC §9.1): the file and sheet behind each role, in full. */

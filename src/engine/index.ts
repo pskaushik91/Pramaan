@@ -58,6 +58,7 @@ export { type CompareSettings, type Interpreted, type SideValue, interpret, numb
 export { aggregate, aggregatedNumber, isNonNumericForAggregation, needsNumbers } from './aggregate';
 export {
   type DuplicateCounts,
+  type DuplicateNotePart,
   type HandledDuplicateKey,
   type HandlingApplied,
   type HandlingOutcome,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { legendItems, rowStatusText, shortLabel, sideLabels, sideLabelsOf } from './labels';
+import { duplicateNoteText, legendItems, rowStatusText, shortLabel, sideLabels, sideLabelsOf } from './labels';
 import { initialSetup } from './setup';
 
 const names = (cf: string, cs: string, rf: string, rs: string) => ({ comparison: { file: cf, sheet: cs }, reference: { file: rf, sheet: rs } });
@@ -76,6 +76,20 @@ describe('labelled phrases (F26)', () => {
     expect(rowStatusText('Only in Reference', labels)).toBe('Only in B');
     expect(rowStatusText('Found', labels)).toBe('Found');
     expect(rowStatusText('Duplicate (not used)', labels)).toBe('Duplicate (not used)');
+  });
+
+  it('words a Duplicate Note with the labels (F26)', () => {
+    const named = { comparison: 'Q3 Trades', reference: 'Ledger' };
+    expect(
+      duplicateNoteText(
+        [
+          { side: 'Comparison', which: 'first', of: 2 },
+          { side: 'Reference', which: 'last', of: 2 },
+        ],
+        named,
+      ),
+    ).toBe('Q3 Trades: first of 2 rows used; Ledger: last of 2 rows used');
+    expect(duplicateNoteText([], named)).toBe('');
   });
 
   it('names the file and sheet behind each role in the legend', () => {
