@@ -202,6 +202,16 @@ Results after F25: `npm run test:e2e` `514 passed`, `146 skipped` (Chromium and 
 Tests: six new scenarios LB-01 to LB-06 (SPEC §13, Side labels; §13 now has 155 IDs). The expected texts that quote setup-screen messages (DU-09, DU-10, DU-12, UI-10, UI-11, UI-19) were rewritten by hand from the amended SPEC; engine-level expected results are unchanged. EX-08's Comparison sheet column `Notional_Reference` is now `Notional_Reference.xlsx`, so the inserted `<Column>_<Reference side label>` header still clashes and keeps the ` (2)` rule tested. A compared value that is itself FALSE stays light red (F6); amber follows the status only.
 
 Results after F26: `npm test` 1,200 of 1,200 passing in each time zone; `npm run test:e2e` `518 passed`, `146 skipped` (Chromium and WebKit, 4.7 min). Type-check and lint clean.
+
+### 4.9 Changes after owner feedback on the setup screen (2026-10-14)
+
+| # | Change | Why |
+|---|---|---|
+| F27 | **Side labels next to the role words.** Once both sides have a file and a sheet, the setup sections that name a side show its label as a small tag after the role word: the Key Pairs and Compare Pairs column headings (`Comparison header` `Q3 Trades`), Aggregation (`Comparison` `Q3 Trades`) and Duplicate handling (`Duplicate handling: Comparison` `Q3 Trades`). The Run settings pair tables in the Summary panel show the same tags. The tag is the on-screen label (shortened past 24 characters, full on hover) and follows Swap and every file or sheet change. The role words stay, and so do the accessible names of the controls (`Duplicate handling: Comparison`, `Key Pairs row 1 Comparison header`). The export is unchanged: its Summary sheet already starts with the Files legend. | Owner feedback: after F26 the results named the files, but the setup sections still said only Comparison and Reference, so it was not clear which file each setting applied to. |
+
+Tests: `usability.spec.ts` F27 (no tags until both sides are chosen; tags in all four sections; tags swap with Swap; control names unchanged) and the long-label test in `results.spec.ts` (shortened tag with the full label on hover, in the Run settings and on the setup screen), both in Chromium and WebKit.
+
+Results after F27: `npm test` 1,201 of 1,201 passing in each time zone; `npm run test:e2e` `520 passed`, `146 skipped` (Chromium and WebKit, 4.0 min). Type-check, lint and build clean.
 ---
 
 ## 5. Open questions

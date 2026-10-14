@@ -92,7 +92,7 @@ export function ResultsView() {
           </Alert>
         )}
 
-        <SummaryPanel model={summary} />
+        <SummaryPanel model={summary} labels={labels} />
 
         <Paper withBorder p="lg" ref={tabsTop} mih="calc(100vh - 32px)" style={{ scrollMarginTop: 16 }} data-testid="results-tabs">
           <Tabs

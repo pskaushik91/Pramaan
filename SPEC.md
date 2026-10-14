@@ -44,7 +44,7 @@ Use only these terms everywhere: in the UI, labels, column names, status values,
 
 The status values are defined in Section 8.5 and must be used exactly as written: `Found`, `Only in Comparison`, `Only in Reference`, `Duplicate (excluded)` and `Duplicate (not used)`. They are stored as these literal values; `Only in Comparison` and `Only in Reference` are shown as `Only in <side label>` (Section 8.5).
 
-**Side labels.** Role words name roles; side labels name data. The words Comparison and Reference stay on the setup screen's panel headings and field names, in the Run settings (Section 9.1) and in the export's sheet names. Everywhere else that the app or the export describes one side's data, it uses that side's label. Each side's label is the first of these that gives the two sides different labels, comparing names after Unicode NFC normalisation:
+**Side labels.** Role words name roles; side labels name data. The words Comparison and Reference stay on the setup screen's panel headings and field names, in the Run settings (Section 9.1) and in the export's sheet names. On the setup screen and in the Run settings, the side's label is shown next to the role word wherever a heading or field names a side: the Key Pairs and Compare Pairs column headings, Aggregation and Duplicate handling (F27); on the setup screen only once both sides have a file and a sheet. Everywhere else that the app or the export describes one side's data, it uses that side's label. Each side's label is the first of these that gives the two sides different labels, comparing names after Unicode NFC normalisation:
 
 1. The file name without its last extension: `Q3 Trades.xlsx` gives `Q3 Trades`. A file name that equals `Comparison` or `Reference` once its extension is removed keeps the extension (`Reference.xlsx`), so that a label never reads as the other role.
 2. The full file name, when the two names differ only by extension: `Trades.xlsx` and `Trades.csv`.
@@ -625,7 +625,7 @@ The panel contains:
 
 **Run settings**
 
-So the result can be traced back, the panel also lists the following. They repeat the setup, so they name the sides by role (Comparison, Reference), not by side label:
+So the result can be traced back, the panel also lists the following. They repeat the setup, so they name the sides by role (Comparison, Reference); the Key Pairs and Compare Pairs column headings show each side's label next to the role word (Section 2, F27):
 
 - files and sheets
 - Key Pairs
