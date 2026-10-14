@@ -264,7 +264,7 @@ This is a behaviour-preserving refactor. No labels yet.
   - `src/ui/state/messages.test.ts`: pass `{ comparison: 'Q3 Trades', reference: 'Ledger' }`, and assert `⚠ 2 keys repeat in Q3 Trades (5 rows). Handling: Exclude.`, `Ledger: 4 rows → 3 groups after aggregation` and `There are 5 duplicate keys (Q3 Trades: 3, Ledger: 2). Do you want to proceed?`
   - `tests/ui/setup-scenarios.test.ts`: pass `sideLabels(setup)` of each assertion's run.
 - [ ] **Step 3: Run them to check they fail.** `TZ=UTC npx vitest run src/ui/state/messages.test.ts tests/ui/setup-scenarios.test.ts`. Expected: FAIL.
-- [ ] **Step 4: Implement the signatures** in `messages.ts`, the hook, and every caller. `npm run typecheck` lists each caller.
+- [ ] **Step 4: Implement the signatures** in `messages.ts`, the hook, and every caller. `npm run typecheck` lists each caller. The screen passes **short** labels (`useSideLabels()`), while `setup-scenarios.test.ts` asserts with full `sideLabels(setup)`. The two are equal for every run named in Step 1, because all of those labels are 24 characters or fewer. The e2e key-check specs read the DOM, so they see the short form.
 - [ ] **Step 5: Run the unit and e2e tests.** Run `npm test`, then `npx playwright test tests/e2e/keycheck.spec.ts tests/e2e/pairs.spec.ts tests/e2e/usability.spec.ts`. Update any literal side text in those specs to the strings above. Expected: PASS.
 - [ ] **Step 6: Commit.** Commit with the message `Setup-screen messages name the files by side label (F26)`.
 
@@ -310,9 +310,9 @@ This is a behaviour-preserving refactor. No labels yet.
   - **`DrillDownPanel`:** it uses `side.label` and `side.emptyText`.
   - **`SummaryPanel`:** it uses `SideCounts.label` as each row-count group heading.
 - [ ] **Step 4: Update the e2e helper.**
-  - `expectedGridTexts(run)` takes the run's Setup and builds headers and texts with `sideLabels(setup)`. It returns `{ headers: gridColumns(...).map(c => c.header), rows }`, with the Key Status and All Match side text from `onlyInText(labels.comparison)`.
+  - `expectedGridTexts(run, labels: SideLabels)` builds headers and texts with the labels it is given. It returns `{ headers: gridColumns(...).map(c => c.header), rows }`, with the Key Status and All Match side text from `onlyInText(labels.comparison)`.
   - The Duplicate Note text comes from the expected engine `duplicateNote`. Parse it with exactly `/^(Comparison|Reference): (first|last) of (\d+) rows used$/` per `; `-separated part, and re-label each part. Throw on any part that doesn't match.
-  - The headers equal the DOM headers, because every test-data label is 24 characters or fewer.
+  - **On-screen comparisons (RS-08, `results-grid.spec.ts`) pass `screenLabels(setup)`.** Not every test-data label fits in 24 characters. The rule-4 labels of runs UI-09 and UI-18 (`Comparison.xlsx`·Main on both sides) are `Comparison · Main (Comparison)` (30 characters) and `Comparison · Main (Reference)` (29). On screen they show as `Comparison ·…Comparison)` and `Comparison ·…(Reference)`.
 - [ ] **Step 5: Run the specs.** `npx playwright test tests/e2e/results.spec.ts tests/e2e/results-grid.spec.ts`. Expected: PASS in Chromium and WebKit.
 - [ ] **Step 6: Commit.** Commit with the message `Results screens show side labels, a file legend and full-label tooltips (F26)`.
 
@@ -353,8 +353,13 @@ This is a behaviour-preserving refactor. No labels yet.
   - **Duplicates:** the Side column is `labelOf(reviewRow.side, labels)`, and Key Status is `rowStatusText`.
   - **Data Issues:** the Side column is `labelOf(issue.side, labels)`.
   - Remove the temporary arguments added in Task 5.
-- [ ] **Step 5: Regenerate and run everything.** Run `npm run gen:test-data`, then `git status` (only the files named above should have changed), `npm run check:test-data`, `npm test` and `npx playwright test tests/e2e/export.spec.ts tests/e2e/export-results.spec.ts`. Expected: PASS. EX-07 compares the exported headers with the DOM headers, and these are equal for every test-data label.
-- [ ] **Step 6: Commit.** Commit with the message `Export names the files by side label; EX-08 clash moves to Notional_Reference.xlsx (F26)`.
+- [ ] **Step 5: Make EX-07 label-aware** (`tests/e2e/export-results.spec.ts`). Screen and export differ wherever a label is longer than 24 characters, so for runs UI-09 and UI-18 (in EX-07's references) the exported headers no longer equal the DOM headers. Compare column by column, by position:
+  - The exported headers equal `gridColumns(compareColumns, sideLabels(setup))` headers.
+  - The DOM headers equal the same with `screenLabels(setup)`. Each exported header also equals its DOM column's `headerTooltip` when the column has one (spec §8).
+  - Each cell is checked the same way. The exported cell text equals `gridRowTexts(row, sideLabels(setup))`, and the screen cell equals `gridRowTexts(row, screenLabels(setup))`, for the same grid row from `window.__PRAMAAN_E2E__`.
+  - The `expectedGridTexts` comparison at line 68 passes `sideLabels(setup)`.
+- [ ] **Step 6: Regenerate and run everything.** Run `npm run gen:test-data`, then `git status` (only the files named above should have changed), `npm run check:test-data`, `npm test` and `npx playwright test tests/e2e/export.spec.ts tests/e2e/export-results.spec.ts`. Expected: PASS in Chromium (EX-07 is Chromium-only) and, for `export.spec.ts`, WebKit.
+- [ ] **Step 7: Commit.** Commit with the message `Export names the files by side label; EX-08 clash moves to Notional_Reference.xlsx (F26)`.
 
 ---
 
@@ -388,7 +393,7 @@ Each Scenario has `uses` listing its files and an `outcome` sentence that restat
   - For LB-06, also check `summaryModel({ results: results('LB-06'), ranAt: 0 }, sideLabels(loadSetup('LB-06'))).keyCounts[1]!.label` is `'Only in Reference.xlsx'`.
 - [ ] **Step 3: Run it to check it fails.** `TZ=UTC npx vitest run tests/ui/results-scenarios.test.ts -t LB`. Expected: FAIL (no Setups yet).
 - [ ] **Step 4: Add `lb.ts`, the schema assertion and the check.** Then run `npm run gen:test-data`. `git status` should show only the new Setups and `SCENARIOS.md`.
-- [ ] **Step 5: Run the checks and tests.** Run `npm run check:test-data` and `npm test`. Expected: PASS. If `check:test-data` reports `RS-08`/`EX-07` reference problems, the LB expected files wrongly carry runs; they must keep `runs: []`.
+- [ ] **Step 5: Run the checks and tests.** Run `npm run check:test-data` and `npm test`. Expected: PASS. The LB expected files keep `runs: []`, so they don't belong in RS-08's or EX-07's `references`. Before writing `lb.ts`, read how `check.ts` handles a Scenario run that has no `RunExpectation` (RS-08's own Scenario, and `results-screen` Scenarios such as RS-04), and copy that pattern. If `check:test-data` still objects, fix the LB files to match that pattern rather than weakening the check.
 - [ ] **Step 6: Point the LB-06 e2e test at LB-06.** Point Task 7's LB-06 e2e test at the LB-06 Setup instead of Swap on UI-10, and keep one Swap check. Run `npx playwright test tests/e2e/results.spec.ts -g LB-06`. Expected: PASS.
 - [ ] **Step 7: Commit.** Commit with the message `Scenarios LB-01 to LB-06: side labels (F26)`.
 

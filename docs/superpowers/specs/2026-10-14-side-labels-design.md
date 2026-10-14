@@ -219,8 +219,13 @@ have a file, the messages that need a label are not shown (as today: the key che
   test files named `Comparison.xlsx` and `Reference.xlsx`, the role-word rule turns most labels into
   `Comparison.xlsx` / `Reference.xlsx`, so these tests prove the labels are used. Engine-level values
   (`side: "Comparison"` in data issues, `repeatsOn`, stored statuses, engine `duplicateNote` text) are unchanged.
-  The exact list is fixed in the implementation plan; the grep in conversation found it among the UI, RS, EX, DU
-  and ST scenarios (roughly 26 files).
+  A survey of `test-data/expected/` (2026-10-14) found hand-written side text in only six files (DU-09, DU-10,
+  DU-12, UI-10, UI-11, UI-19, all setup-screen messages), plus prose descriptions (notably EX-08's). Every other
+  match was a file name or a stored model value. The grid and export texts the tests check are derived in test code
+  (`tests/e2e/support/expect-results.ts`, the export tests), which is updated instead.
+- **Test workbook change**: EX-08's Comparison sheet column `Notional_Reference` is renamed to
+  `Notional_Reference.xlsx`, so the inserted `<Column>_<Reference label>` header still clashes and the ` (2)` rule
+  stays tested. This is the only change to generated test-data content.
 - **New scenarios**, using files already in `test-data/` (adding files would change the folder-listing scenarios
   such as IN-09 and UI-14):
 
