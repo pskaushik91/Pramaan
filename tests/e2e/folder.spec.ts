@@ -1,7 +1,11 @@
-/** Folder access and the folder scan (SPEC §3, §4.1): UI-01, UI-02, UI-20, UI-21, IN-08, IN-09, IN-10, IN-25. */
+/**
+ * Folder access and the folder scan (SPEC §3, §4.1): UI-01, UI-02, UI-20, UI-21, IN-08, IN-09, IN-10, IN-25, and F30
+ * (live folder mode asks for write access only when it first saves).
+ */
 import { expect, test } from './support/fixtures';
-import { combo, loadSaved, options, pick, runToResults } from './support/app';
+import { combo, loadSaved, options, pick, runToResults, saveSetup } from './support/app';
 import { expectResults } from './support/expect-results';
+import { exportAsDownload, exportToFolder } from './support/export';
 import { TestFolder } from './support/folder';
 
 const READ_ONLY_NOTE =
@@ -146,4 +150,68 @@ test('the setup screen and a run request only the app\'s own files (no network u
   await runToResults(page);
   const own = new URL(page.url()).origin;
   expect([...origins].filter((origin) => origin !== own && !origin.startsWith('blob:') && origin !== 'null')).toEqual([]);
+});
+
+const e2e = (page: TestFolder['page']) =>
+  page.evaluate(() => {
+    const { pickerOptions, writeRequests } = (window as unknown as { __PRAMAAN_E2E__: { pickerOptions: unknown; writeRequests: number } }).__PRAMAAN_E2E__;
+    return { pickerOptions, writeRequests };
+  });
+
+test.describe('F30 live folder mode asks for write access only when it first saves', () => {
+  test.use({ askWrite: 'grant' });
+  test.beforeEach(({ browserName }) => {
+    test.skip(browserName !== 'chromium', 'live folder mode runs in Chromium');
+  });
+
+  test('choosing the folder asks for read access; Save setup asks for write access once and saves into the folder', async ({ page, folder }) => {
+    await folder.fill();
+    await folder.choose();
+    await loadSaved(page, 'Main.pramaan.json');
+    expect(await e2e(page)).toEqual({ pickerOptions: { mode: 'read' }, writeRequests: 0 });
+    await folder.refresh();
+    expect((await e2e(page)).writeRequests, 'Rescan asks for nothing').toBe(0);
+    await saveSetup(page, 'folder', 'Main.pramaan.json');
+    expect((await e2e(page)).writeRequests).toBe(1);
+    await runToResults(page);
+    await exportToFolder(page, folder);
+    expect((await e2e(page)).writeRequests, 'write access is asked for once').toBe(1);
+  });
+
+  test('Export to Excel asks for write access and saves into the folder', async ({ page, folder }) => {
+    await folder.fill();
+    await folder.choose();
+    await loadSaved(page, 'Main.pramaan.json');
+    await runToResults(page);
+    expect((await e2e(page)).writeRequests).toBe(0);
+    await exportToFolder(page, folder);
+    expect((await e2e(page)).writeRequests).toBe(1);
+  });
+});
+
+test.describe('F30 write access refused when the browser asks', () => {
+  test.use({ askWrite: 'refuse' });
+  test.beforeEach(({ browserName }) => {
+    test.skip(browserName !== 'chromium', 'live folder mode runs in Chromium');
+  });
+
+  test('Save setup and Export to Excel each ask once, then save as downloads; nothing is written to the folder', async ({ page, folder }) => {
+    await folder.fill();
+    await folder.choose();
+    await loadSaved(page, 'Main.pramaan.json');
+    const before = (await folder.names()).sort();
+    await saveSetup(page, 'download');
+    expect((await e2e(page)).writeRequests).toBe(1);
+    await runToResults(page);
+    await exportAsDownload(page);
+    expect((await e2e(page)).writeRequests, 'one prompt per click, not a second one before the download').toBe(2);
+    expect((await folder.names()).sort()).toEqual(before);
+  });
+});
+
+test('F30 the Choose folder description says choosing it gives view-only access', async ({ page, folder }) => {
+  void folder;
+  await expect(page.getByTestId('folder-panel')).toContainText(
+    'Pick the local folder that holds the Comparison and Reference files. Choosing it gives Pramaan view-only access. Files never leave this computer.',
+  );
 });
