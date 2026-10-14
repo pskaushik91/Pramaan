@@ -8,6 +8,7 @@ import { drillDown, summaryModel } from '../state/results';
 import { useAppStore } from '../store';
 import { DrillDownPanel } from './results/DrillDownPanel';
 import { ResultsGrid } from './results/ResultsGrid';
+import { SideLegend } from './results/SideLegend';
 import { DataIssuesSection, DuplicatesSection, ExceptionsSection } from './results/Sections';
 import { SummaryPanel } from './results/SummaryPanel';
 
@@ -61,11 +62,10 @@ export function ResultsView() {
     <Stack gap="lg" data-testid="results-screen">
       <Group justify="space-between" align="flex-end">
         <div>
-          <Title order={2}>Results</Title>
-          <Text size="sm" c="dimmed">
-            {results.setup.comparison.file} · {results.setup.comparison.sheet} compared with {results.setup.reference.file} ·{' '}
-            {results.setup.reference.sheet}
-          </Text>
+          <Title order={2} mb={4}>
+            Results
+          </Title>
+          <SideLegend setup={results.setup} />
         </div>
         <Group gap="sm">
           <Button variant="default" leftSection={<IconArrowLeft size={16} />} onClick={back}>

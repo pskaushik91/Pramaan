@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { loadExpected } from '../engine/harness';
 import { expect, test } from './support/fixtures';
 import { backToSetup, readResultsGrid, runSetupToResults, tableRecords } from './support/app';
+import { screenLabels } from '../../src/ui/state/labels';
 import { expectedGridTexts, runsWithExpectedGrid, setupPath } from './support/expect-results';
 
 const references = loadExpected('RS-08').references ?? [];
@@ -31,8 +32,9 @@ for (const id of references) {
     await folder.choose();
     for (const [i, run] of runs.entries()) {
       if (i > 0) await backToSetup(page);
-      await runSetupToResults(page, setupPath(run));
-      const expected = expectedGridTexts(run);
+      const { setup } = await runSetupToResults(page, setupPath(run));
+      // The screen shows the side labels shortened (F26): run UI-18's same-file labels are longer than 24 characters.
+      const expected = expectedGridTexts(run, screenLabels(setup));
       const table = await readResultsGrid(page);
       expect(table.headers, `columns of run ${run}`).toEqual(expected.headers);
       const rows = tableRecords(table);

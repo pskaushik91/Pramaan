@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect } from '@playwright/test';
 import type { Results, Setup } from '../../../src/engine';
+import type { SideLabels } from '../../../src/ui/state/labels';
 import type { ExpectedFile, RunExpectation, Summary } from '../../../scripts/test-data/expected-schema';
 import { expectedDisplay, expectedResultsShape, findRunExpectation, loadExpected, resultsShape, summaryShape, TEST_DATA } from '../../engine/harness';
 
@@ -54,23 +55,46 @@ export function expectedSummary(run: string): Summary {
   return expectation.summary;
 }
 
-/** The results grid expected for a run, as display text (convention C18), keyed by the grid's column headers. */
-export function expectedGridTexts(run: string): { headers: string[]; rows: Record<string, string>[] } {
+/**
+ * A Duplicate Note of the expected results, worded with side labels (F26): the expected engine note names each side
+ * by its role (`Comparison: first of 3 rows used`); the screen and the export name it by its label.
+ */
+function labelledNote(note: string, labels: SideLabels): string {
+  if (note === '') return '';
+  return note
+    .split('; ')
+    .map((part) => {
+      const match = /^(Comparison|Reference): (first|last) of (\d+) rows used$/.exec(part);
+      if (!match) throw new Error(`unexpected Duplicate Note part: ${part}`);
+      return `${match[1] === 'Comparison' ? labels.comparison : labels.reference}: ${match[2]} of ${match[3]} rows used`;
+    })
+    .join('; ');
+}
+
+/**
+ * The results grid expected for a run, as display text (convention C18), keyed by the grid's column headers. The side
+ * labels are the caller's: short ones (`screenLabels`) for what the screen shows, full ones (`sideLabels`) for the
+ * export (F26).
+ */
+export function expectedGridTexts(run: string, labels: SideLabels): { headers: string[]; rows: Record<string, string>[] } {
   const { expectation } = expectationFor(run);
   if (expectation.scope !== 'full') throw new Error(`run ${run} has no expected grid (${expectation.scope})`);
   const columns = expectation.grid[0]?.columns.map((column) => column.column) ?? Object.keys(expectation.summary.mismatchesByColumn);
-  const headers = ['Key', 'Key Status', 'Duplicate Note', 'All Match', ...columns.flatMap((c) => [`${c}_Reference`, `${c}_Comparison`, `${c}_Match`])];
+  const reference = (c: string) => `${c}_${labels.reference}`;
+  const comparison = (c: string) => `${c}_${labels.comparison}`;
+  const headers = ['Key', 'Key Status', 'Duplicate Note', 'All Match', ...columns.flatMap((c) => [reference(c), comparison(c), `${c}_Match`])];
+  const onlyIn = `Only in ${labels.comparison}`;
   const matchText = (match: boolean | null) => (match === null ? '' : match ? 'TRUE' : 'FALSE');
   const rows = expectation.grid.map((row) => {
     const texts: Record<string, string> = {
       Key: row.key,
-      'Key Status': row.keyStatus,
-      'Duplicate Note': row.duplicateNote,
-      'All Match': row.allMatch === 'Only in Comparison' ? 'Only in Comparison' : row.allMatch ? 'TRUE' : 'FALSE',
+      'Key Status': row.keyStatus === 'Only in Comparison' ? onlyIn : row.keyStatus,
+      'Duplicate Note': labelledNote(row.duplicateNote, labels),
+      'All Match': row.allMatch === 'Only in Comparison' ? onlyIn : row.allMatch ? 'TRUE' : 'FALSE',
     };
     for (const column of row.columns) {
-      texts[`${column.column}_Reference`] = column.reference === null ? '' : expectedDisplay(column.reference);
-      texts[`${column.column}_Comparison`] = expectedDisplay(column.comparison);
+      texts[reference(column.column)] = column.reference === null ? '' : expectedDisplay(column.reference);
+      texts[comparison(column.column)] = expectedDisplay(column.comparison);
       texts[`${column.column}_Match`] = matchText(column.match);
     }
     return texts;

@@ -213,7 +213,7 @@ test('DU-12 the Duplicate Review screen', async ({ page, folder }) => {
   await line.getByRole('button', { name: 'Review' }).click();
   const review = page.getByRole('dialog', { name: 'Duplicate Review' });
   await expect(review).toBeVisible();
-  await expect(review.getByTestId('review-key')).toHaveText(['T9201 — Comparison: 2, Reference: 2', 'T9203 — Comparison: 2, Reference: 1']);
+  await expect(review.getByTestId('review-key')).toHaveText(['T9201 — Comparison.xlsx: 2, Reference.xlsx: 2', 'T9203 — Comparison.xlsx: 2, Reference.xlsx: 1']);
   // Read-only: no inputs.
   await expect(review.locator('input, select, textarea')).toHaveCount(0);
 
@@ -221,10 +221,10 @@ test('DU-12 the Duplicate Review screen', async ({ page, folder }) => {
   await expect(review.getByTestId('review-differing-column')).toHaveText(['Notional / Notional Amt', 'Trader', 'Status']);
   const rows = await review.getByTestId('review-row').evaluateAll((trs) => trs.map((tr) => Array.from(tr.querySelectorAll('td'), (td) => td.textContent)));
   expect(rows).toEqual([
-    ['Comparison row 2', '1,000,000.00', 'A. Shah', ''],
-    ['Comparison row 3', '1,250,000.00', 'R. Iyer', ''],
-    ['Reference row 2', '1,000,000.00', '', 'Live'],
-    ['Reference row 3', '1000000', '', 'Amended'],
+    ['Comparison.xlsx row 2', '1,000,000.00', 'A. Shah', ''],
+    ['Comparison.xlsx row 3', '1,250,000.00', 'R. Iyer', ''],
+    ['Reference.xlsx row 2', '1,000,000.00', '', 'Live'],
+    ['Reference.xlsx row 3', '1000000', '', 'Amended'],
   ]);
   // The differing columns, and only they, are highlighted.
   const highlighted = await review.getByTestId('review-differing-column').evaluateAll((ths) => ths.map((th) => getComputedStyle(th).backgroundColor));
@@ -234,7 +234,7 @@ test('DU-12 the Duplicate Review screen', async ({ page, folder }) => {
   await review.getByTestId('review-key').nth(1).click();
   await expect(review.getByTestId('review-same')).toHaveText('Same in every row: Trade ID, Notional / Notional Amt, Quantity, Counterparty, Book, Trader, Region, Status');
   await expect(review.getByTestId('review-differing-column')).toHaveCount(0);
-  await expect(review.getByTestId('review-row').locator('td:first-child')).toHaveText(['Comparison row 5', 'Comparison row 6', 'Reference row 5']);
+  await expect(review.getByTestId('review-row').locator('td:first-child')).toHaveText(['Comparison.xlsx row 5', 'Comparison.xlsx row 6', 'Reference.xlsx row 5']);
   await page.keyboard.press('Escape');
   await expect(review).toHaveCount(0);
 

@@ -64,7 +64,7 @@ for (const id of references) {
       });
 
       if (!withExpectedGrid.has(run)) continue;
-      const expected = expectedGridTexts(run);
+      const expected = expectedGridTexts(run, { comparison: 'Comparison', reference: 'Reference' }); // Temporary (F26 Task 7): Task 8 gives the export side labels.
       expect(sheet.headers, `columns of run ${run}`).toEqual(expected.headers);
       expected.rows.forEach((want, r) => {
         for (const header of expected.headers) {

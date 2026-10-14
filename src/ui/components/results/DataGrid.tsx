@@ -13,6 +13,7 @@ import {
   ModuleRegistry,
   RowStyleModule,
   themeQuartz,
+  TooltipModule,
   ValidationModule,
   type ColDef,
   type GetRowIdFunc,
@@ -28,6 +29,7 @@ ModuleRegistry.registerModules([
   RowStyleModule,
   ColumnAutoSizeModule,
   LocaleModule,
+  TooltipModule,
   ...(import.meta.env.DEV ? [ValidationModule] : []),
 ]);
 
