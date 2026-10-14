@@ -86,8 +86,10 @@ Settings shared by both sides (aggregation functions, Threshold and Ignore sign)
 The user always picks a local folder. How the app reaches it depends on the browser. Choose the mode by feature detection, never by browser name.
 
 - **Live folder mode**, when `showDirectoryPicker` exists (Chrome, Edge):
-  - The app opens the folder with the File System Access API and asks for read and write access.
-  - Write access is used only to save the export (Section 9.4) and setup files (Section 4.9).
+  - The app opens the folder with the File System Access API and asks for read access only.
+  - Write access is asked for when the user first clicks Export to Excel or Save setup, and is used only to save the export (Section 9.4) and setup files (Section 4.9). If the user refuses, that file is saved as a browser download.
+
+  > **Amended 2026-10-14 (owner ruling F30, `docs/phase-5-report.md` §4.10).** The folder used to be opened with read and write access at once, so the browser asked to let the site edit files before anything was compared. Some users were wary of that, so write access is now asked for only when a file is first saved.
   - Rescan and Run read the folder's current contents.
 - **Read-only folder mode**, when `showDirectoryPicker` is missing but a folder can be chosen with `<input type="file" webkitdirectory>` (Safari):
   - The browser gives the app read-only copies of the folder's files. Nothing leaves the computer, although some browsers word the step as an upload.

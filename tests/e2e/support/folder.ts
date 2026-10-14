@@ -3,7 +3,9 @@
  *
  * - Live folder mode (Chromium): an init script replaces `showDirectoryPicker` with a function returning an Origin
  *   Private File System folder named `test-data`, which the test fills with copies of test-data files. The app's real
- *   File System Access code then runs against it. Denied write access is simulated by wrapping that handle (UI-16).
+ *   File System Access code then runs against it. Denied write access is simulated by wrapping that handle (UI-16),
+ *   and so is write access that the browser has yet to ask for (F30). The picker's options are recorded on
+ *   `window.__PRAMAAN_E2E__.pickerOptions`.
  * - Read-only folder mode (WebKit, or Chromium with `showDirectoryPicker` deleted): a temporary copy of the folder on
  *   disk, given to the `webkitdirectory` input through Playwright's file chooser.
  *
@@ -17,6 +19,9 @@ import { expect, type Page } from '@playwright/test';
 export const TEST_DATA = path.resolve(import.meta.dirname, '../../../test-data');
 
 export type Mode = 'live' | 'read-only' | 'unsupported';
+
+/** Live folder mode: what the user answers when the browser asks for write access (F30), or false for no prompt. */
+export type AskWrite = false | 'grant' | 'refuse';
 
 /** What choosing the folder does with the load pop-up (decision F22): close it with Not now, or leave it up. */
 export type Offer = 'dismiss' | 'keep';
@@ -33,10 +38,19 @@ function deepSubfolderFiles(): string[] {
   return ['setups', 'expected'].flatMap((dir) => readdirSync(path.join(TEST_DATA, dir)).map((name) => `${dir}/${name}`));
 }
 
-/** Installs the init script for a folder mode. Must run before the page loads. */
-export async function installFolderMode(page: Page, mode: Mode, options: { denyWrite?: boolean } = {}): Promise<void> {
+/**
+ * Installs the init script for a folder mode. Must run before the page loads. Live folder mode only: `denyWrite`
+ * refuses write access; with `askWrite` write access is `prompt` until `requestPermission`, where the user grants it
+ * (`grant`) or refuses it (`refuse`, after which it stays `prompt`, as in Chrome). Requests are counted on
+ * `window.__PRAMAAN_E2E__.writeRequests`.
+ */
+export async function installFolderMode(
+  page: Page,
+  mode: Mode,
+  options: { denyWrite?: boolean; askWrite?: AskWrite } = {},
+): Promise<void> {
   await page.addInitScript(
-    ({ mode, denyWrite }) => {
+    ({ mode, denyWrite, askWrite }) => {
       const w = window as unknown as Record<string, unknown>;
       w.__PRAMAAN_E2E__ = {};
       if (mode !== 'live') {
@@ -58,10 +72,34 @@ export async function installFolderMode(page: Page, mode: Mode, options: { denyW
           queryPermission: async ({ mode }: { mode: string }) => (mode === 'readwrite' ? 'denied' : 'granted'),
           requestPermission: async ({ mode }: { mode: string }) => (mode === 'readwrite' ? 'denied' : 'granted'),
         });
-        w.showDirectoryPicker = async () => {
+        const e2e = w.__PRAMAAN_E2E__ as Record<string, unknown>;
+        const ask = (dir: FileSystemDirectoryHandle) => {
+          let granted = false;
+          e2e.writeRequests = 0;
+          return {
+            kind: 'directory',
+            name: dir.name,
+            values: () => dir.values(),
+            getFileHandle: async (name: string, options?: { create?: boolean }) => {
+              if (options?.create && !granted) throw notAllowed();
+              return dir.getFileHandle(name, options);
+            },
+            queryPermission: async ({ mode }: { mode: string }) => (mode === 'readwrite' && !granted ? 'prompt' : 'granted'),
+            requestPermission: async ({ mode }: { mode: string }) => {
+              if (mode === 'readwrite') {
+                e2e.writeRequests = (e2e.writeRequests as number) + 1;
+                if (askWrite === 'refuse') return 'denied';
+                granted = true;
+              }
+              return 'granted';
+            },
+          };
+        };
+        w.showDirectoryPicker = async (options?: unknown) => {
+          e2e.pickerOptions = options ?? null;
           const root = await navigator.storage.getDirectory();
           const dir = await root.getDirectoryHandle('test-data', { create: true });
-          return denyWrite ? deny(dir) : dir;
+          return denyWrite ? deny(dir) : askWrite ? ask(dir) : dir;
         };
       }
       // UI-23: reading a chosen file fails as Safari's does when the file changed on disk after it was chosen.
@@ -74,7 +112,7 @@ export async function installFolderMode(page: Page, mode: Mode, options: { denyW
         return arrayBuffer.call(this);
       };
     },
-    { mode, denyWrite: options.denyWrite ?? false },
+    { mode, denyWrite: options.denyWrite ?? false, askWrite: options.askWrite ?? false },
   );
 }
 
