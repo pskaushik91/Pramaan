@@ -18,7 +18,7 @@ import {
   type Side,
   type Value,
 } from '../engine';
-import { DATA_ISSUE_TYPES, gridColumnHeaders, highlightOf, summaryModel } from '../ui/state/results';
+import { DATA_ISSUE_TYPES, gridColumnHeaders, gridRowHighlights, rowStatusHighlight, summaryModel, type Highlight } from '../ui/state/results';
 
 /** What the export needs from a finished run: its results, when Run was clicked and the sheets it read. */
 export interface ExportRun {
@@ -48,20 +48,19 @@ export const FILL_ONLY_IN_COMPARISON = 'FFFFEB9C';
 export const BAND_FILLS = ['FFDDEBF7', 'FFE2EFDA', 'FFE4DFEC', 'FFD9F2F0'] as const;
 const BAND_BORDER = 'FF8C9BAB';
 
-/** A cell to write: an original value, or null for an empty cell. */
+/**
+ * A cell to write: an original value, or null for an empty cell, and its highlight as on the screen (SPEC §9.2, §9.4;
+ * Phase 4 decision E12): light red for FALSE, light amber for a key only on the Comparison side.
+ */
 interface OutCell {
   value: Value | null;
+  highlight?: Highlight;
 }
 
 interface Table {
   name: string;
   headers: string[];
   rows: OutCell[][];
-  /**
-   * Highlight cells as the results grid does (SPEC §9.2, Phase 4 decision E12): a cell showing FALSE is light red, a
-   * cell showing `Only in Comparison` light amber. Used on the Results and Annotated Comparison sheets.
-   */
-  highlight?: boolean;
   /**
    * The columns that belong to one compared column (0-based first column and width): their header cells share a
    * colour from BAND_FILLS and a border frames them down the sheet (decision F18).
@@ -74,8 +73,12 @@ const num = (n: number): OutCell => ({ value: { type: 'number', number: n, displ
 const empty: OutCell = { value: null };
 const cell = (value: Value | null): OutCell => ({ value });
 
-/** A Match or All Match cell: a boolean; empty when there is no match (`Only in Comparison`). */
-const matchCell = (match: boolean | null): OutCell => (match === null ? empty : { value: { type: 'boolean', boolean: match } });
+/** A Match or All Match cell: a boolean, light red when FALSE; empty when there is no match (`Only in Comparison`). */
+const matchCell = (match: boolean | null): OutCell =>
+  match === null ? empty : { value: { type: 'boolean', boolean: match }, highlight: match ? null : 'false' };
+
+/** A cell with a highlight. */
+const highlighted = (out: OutCell, highlight: Highlight | undefined): OutCell => (highlight ? { ...out, highlight } : out);
 
 /** A Source Row: a number cell for one row; several rows (a Group or a merged range) as text joined with `, `. */
 const sourceRowCell = (rows: readonly number[]): OutCell => (rows.length === 1 ? num(rows[0]!) : text(rows.join(', ')));
@@ -130,16 +133,17 @@ function summaryTable(run: ExportRun): Table {
 function resultsTable(results: Results): Table {
   const rows = results.grid.map((row): OutCell[] => {
     const only = row.allMatch === 'Only in Comparison';
+    const highlights = gridRowHighlights(row);
     return [
       text(row.key),
-      text(row.keyStatus),
+      highlighted(text(row.keyStatus), highlights['Key Status']),
       text(row.duplicateNote),
-      only ? text('Only in Comparison') : matchCell(row.allMatch as boolean),
+      only ? highlighted(text('Only in Comparison'), highlights['All Match']) : matchCell(row.allMatch as boolean),
       ...row.columns.flatMap((column) => [cell(column.reference), cell(column.comparison), matchCell(column.match)]),
     ];
   });
   const bands = results.compareColumns.map((_, i) => ({ first: 4 + 3 * i, width: 3 }));
-  return { name: SHEET_NAMES.results, headers: gridColumnHeaders(results.compareColumns), rows, highlight: true, bands };
+  return { name: SHEET_NAMES.results, headers: gridColumnHeaders(results.compareColumns), rows, bands };
 }
 
 // ---- Annotated Comparison --------------------------------------------------------------------------------------
@@ -185,7 +189,7 @@ function annotatedTable(run: ExportRun): Table {
     const cells = row ? row.cells : (run.sheets.comparison.rows[r - 1] ?? []);
     const gridRow = row && (row.status === 'Found' || row.status === 'Only in Comparison') ? grid.get(row.compositeKey) : undefined;
     const out: OutCell[] = row
-      ? [text(row.displayedKey), text(row.status), text(gridRow?.duplicateNote ?? '')]
+      ? [text(row.displayedKey), highlighted(text(row.status), rowStatusHighlight(row.status)), text(gridRow?.duplicateNote ?? '')]
       : [empty, empty, empty];
     side.headers.forEach((_, c) => {
       out.push(cell(cells[c] ?? null));
@@ -196,7 +200,7 @@ function annotatedTable(run: ExportRun): Table {
     });
     rows.push(out);
   }
-  return { name: SHEET_NAMES.annotated, headers, rows, highlight: true, bands };
+  return { name: SHEET_NAMES.annotated, headers, rows, bands };
 }
 
 // ---- Duplicates ------------------------------------------------------------------------------------------------
@@ -315,8 +319,7 @@ function addTable(workbook: ExcelJS.Workbook, table: Table): void {
       const target = sheet.getCell(r + 2, c + 1);
       writeValue(target, out.value);
       const shown = displayText(out.value);
-      const highlight = table.highlight ? highlightOf(shown) : null;
-      if (highlight) target.fill = solid(highlight === 'false' ? FILL_FALSE : FILL_ONLY_IN_COMPARISON);
+      if (out.highlight) target.fill = solid(out.highlight === 'false' ? FILL_FALSE : FILL_ONLY_IN_COMPARISON);
       widths[c] = Math.max(widths[c] ?? 0, shown.length);
     });
   });

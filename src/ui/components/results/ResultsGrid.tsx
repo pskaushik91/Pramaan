@@ -10,21 +10,24 @@ import {
   gridRowPasses,
   gridRowTexts,
   gridViewOptions,
-  highlightOf,
+  gridRowHighlights,
   NO_GRID_FILTER,
   type GridFilter,
   type GridView,
+  type Highlight,
 } from '../../state/results';
 import { DataGrid } from './DataGrid';
 
 interface GridLine {
   row: GridRow;
   texts: Record<string, string>;
+  highlights: Record<string, Exclude<Highlight, null>>;
 }
 
+const highlightOfCell = (params: { data?: GridLine; colDef: { colId?: string } }) => params.data?.highlights[params.colDef.colId ?? ''];
 const highlightRules: CellClassRules<GridLine> = {
-  'pramaan-false': (params) => highlightOf(params.value as string) === 'false',
-  'pramaan-only-in-comparison': (params) => highlightOf(params.value as string) === 'only-in-comparison',
+  'pramaan-false': (params) => highlightOfCell(params) === 'false',
+  'pramaan-only-in-comparison': (params) => highlightOfCell(params) === 'only-in-comparison',
 };
 
 /**
@@ -37,7 +40,7 @@ export function ResultsGrid({ results, onDrillDown }: { results: Results; onDril
   const filterRef = useRef(filter);
   const api = useRef<GridApi<GridLine> | null>(null);
 
-  const lines = useMemo(() => results.grid.map((row): GridLine => ({ row, texts: gridRowTexts(row) })), [results]);
+  const lines = useMemo(() => results.grid.map((row): GridLine => ({ row, texts: gridRowTexts(row), highlights: gridRowHighlights(row) })), [results]);
   const shown = useMemo(() => results.grid.filter((row) => gridRowPasses(row, filter)).length, [results, filter]);
   const columnDefs = useMemo(
     (): ColDef<GridLine>[] =>

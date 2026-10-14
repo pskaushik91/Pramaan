@@ -10,6 +10,7 @@ import {
   type DataIssueType,
   type GridRow,
   type Results,
+  type RowStatus,
   type Side,
   type Value,
 } from '../../engine';
@@ -168,12 +169,26 @@ export const matchText = (match: boolean | null): string => (match === null ? ''
 export const allMatchText = (row: GridRow): string =>
   row.allMatch === 'Only in Comparison' ? 'Only in Comparison' : row.allMatch ? 'TRUE' : 'FALSE';
 
-/** FALSE cells are light red; cells showing `Only in Comparison` are light amber (SPEC §9.2). */
-export function highlightOf(text: string): Highlight {
-  if (text === 'FALSE') return 'false';
-  if (text === 'Only in Comparison') return 'only-in-comparison';
-  return null;
+/**
+ * The highlighted cells of a grid row, keyed by column header (SPEC §9.2): a FALSE All Match or Match is light red;
+ * the Key Status and All Match of a key only on the Comparison side are light amber. Decided from the status and the
+ * Match results, never from the text a cell shows (decision F26), so a value or a label that reads `FALSE` or
+ * `Only in Comparison` is never highlighted.
+ */
+export function gridRowHighlights(row: GridRow): Record<string, Exclude<Highlight, null>> {
+  const highlights: Record<string, Exclude<Highlight, null>> = {};
+  if (row.keyStatus === 'Only in Comparison') {
+    highlights['Key Status'] = 'only-in-comparison';
+    highlights['All Match'] = 'only-in-comparison';
+  } else if (row.allMatch === false) {
+    highlights['All Match'] = 'false';
+  }
+  for (const column of row.columns) if (column.match === false) highlights[`${column.column}_Match`] = 'false';
+  return highlights;
 }
+
+/** The highlight of a row's Key Status in the Annotated Comparison sheet (SPEC §9.4): light amber for a key only on the Comparison side. */
+export const rowStatusHighlight = (status: RowStatus): Highlight => (status === 'Only in Comparison' ? 'only-in-comparison' : null);
 
 /** The grid's column headers, left to right (SPEC §9.2). */
 export function gridColumnHeaders(compareColumns: readonly string[]): string[] {
