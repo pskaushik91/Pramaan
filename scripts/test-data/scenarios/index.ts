@@ -6,6 +6,7 @@ import { duScenarios } from './du';
 import { exScenarios } from './ex';
 import { inScenarios } from './in';
 import { kyScenarios } from './ky';
+import { lbScenarios } from './lb';
 import { mainScenarios } from './main';
 import { nuScenarios } from './nu';
 import { rsScenarios } from './rs';
@@ -27,5 +28,6 @@ export const scenarios: Scenario[] = [
   ...stScenarios,
   ...uiScenarios,
   ...rsScenarios,
+  ...lbScenarios,
   ...exScenarios,
 ];

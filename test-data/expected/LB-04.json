@@ -1,0 +1,8 @@
+{
+  "id": "LB-04",
+  "kind": "results-screen",
+  "runs": [],
+  "assertions": [
+    { "type": "sideLabels", "run": "LB-04", "comparison": "Comparison · Main (Comparison)", "reference": "Comparison · Main (Reference)" }
+  ]
+}

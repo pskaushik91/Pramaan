@@ -25,6 +25,7 @@ import {
   type GridView,
 } from '../../src/ui/state/results';
 import { sideLabels } from '../../src/ui/state/labels';
+import { expectedFiles } from '../engine/expect-run';
 import { loadSetup, readTestFile } from '../engine/harness';
 
 function results(run: string): Results {
@@ -294,5 +295,25 @@ describe('Duplicates, Exceptions and Data issues sections (SPEC §9.3)', () => {
       { value: 'Comparison', label: 'Q3 Trades' },
       { value: 'Reference', label: 'Ledger' },
     ]);
+  });
+});
+
+describe('side labels for every sideLabels assertion (LB-01 to LB-06, F26)', () => {
+  const cases = expectedFiles.flatMap((file) =>
+    (file.assertions ?? []).flatMap((assertion) => (assertion.type === 'sideLabels' ? [{ id: file.id, ...assertion }] : [])),
+  );
+
+  it('covers LB-01 to LB-06', () => {
+    expect(cases.map((c) => c.id)).toEqual(['LB-01', 'LB-02', 'LB-03', 'LB-04', 'LB-05', 'LB-06']);
+  });
+
+  it.each(cases)('$id run $run', ({ run, comparison, reference }) => {
+    expect(sideLabels(loadSetup(run))).toEqual({ comparison, reference });
+  });
+
+  it('LB-06 names the file now on the Comparison side in its key counts', () => {
+    const model = summaryModel({ results: results('LB-06'), ranAt: 0 }, labelsOf('LB-06'));
+    expect(model.keyCounts[1]!.label).toBe('Only in Reference.xlsx');
+    expect(model.keyCounts[2]!.label).toBe('Only in Comparison.xlsx');
   });
 });
