@@ -39,16 +39,16 @@
     {
       "type": "liveKeyCheck",
       "run": "DU-09",
-      "lines": ["⚠ 2 keys repeat in Comparison (5 rows). Handling: Exclude."]
+      "lines": ["⚠ 2 keys repeat in Comparison.xlsx (5 rows). Handling: Exclude."]
     },
     {
       "type": "liveKeyCheck",
       "run": "DU-09-aggregated",
-      "lines": ["Comparison: 7 rows → 4 groups after aggregation"]
+      "lines": ["Comparison.xlsx: 7 rows → 4 groups after aggregation"]
     },
     {
       "type": "behaviour",
-      "description": "Load the Setup of run DU-09 (Comparison and Reference sheet DU-09, Key Pair Trade ID, Compare Pairs Notional and Quantity, no aggregation, Exclude on both sides). The live key check shows the line ⚠ 2 keys repeat in Comparison (5 rows). Handling: Exclude. (T8902 on Comparison rows 3 and 4, T8904 on rows 6, 7 and 8) with the buttons [Review] and [Aggregate this side]. Click [Aggregate this side] on that line: Comparison aggregation becomes Aggregate by key; the Aggregation function column of the Compare Pairs table becomes enabled with Sum on both rows (Notional, Quantity); Comparison duplicate handling is disabled (its value Exclude is kept); Reference settings are unchanged. The Setup now equals the Setup of run DU-09-aggregated (saving it gives the same file). The duplicate line is gone and the live key check shows Comparison: 7 rows → 4 groups after aggregation instead. Run then shows no duplicate pop-up (the Reference side has no duplicate key and the aggregated Comparison side is not checked), and the results match the summary of run DU-09-aggregated: 4 keys Found, every Match TRUE (T8902 sums to 2500000 and 25, T8904 to 600000 and 6, equal to the Reference values)."
+      "description": "Load the Setup of run DU-09 (Comparison and Reference sheet DU-09, Key Pair Trade ID, Compare Pairs Notional and Quantity, no aggregation, Exclude on both sides). The live key check shows the line ⚠ 2 keys repeat in Comparison.xlsx (5 rows). Handling: Exclude. (T8902 on Comparison rows 3 and 4, T8904 on rows 6, 7 and 8) with the buttons [Review] and [Aggregate this side]. Click [Aggregate this side] on that line: Comparison aggregation becomes Aggregate by key; the Aggregation function column of the Compare Pairs table becomes enabled with Sum on both rows (Notional, Quantity); Comparison duplicate handling is disabled (its value Exclude is kept); Reference settings are unchanged. The Setup now equals the Setup of run DU-09-aggregated (saving it gives the same file). The duplicate line is gone and the live key check shows Comparison.xlsx: 7 rows → 4 groups after aggregation instead. Run then shows no duplicate pop-up (the Reference side has no duplicate key and the aggregated Comparison side is not checked), and the results match the summary of run DU-09-aggregated: 4 keys Found, every Match TRUE (T8902 sums to 2500000 and 25, T8904 to 600000 and 6, equal to the Reference values)."
     }
   ]
 }

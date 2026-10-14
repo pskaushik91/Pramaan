@@ -23,7 +23,7 @@
     {
       "type": "liveKeyCheck",
       "run": "DU-12",
-      "lines": ["⚠ 2 keys repeat in Comparison (4 rows). Handling: Exclude."]
+      "lines": ["⚠ 2 keys repeat in Comparison.xlsx (4 rows). Handling: Exclude."]
     },
     {
       "type": "behaviour",

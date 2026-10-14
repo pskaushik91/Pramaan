@@ -185,10 +185,10 @@ test('UI-07 add, remove and reorder pairs: key parts follow the Key Pairs order'
   expect(run.results.exceptions.map((row) => row.key)).toEqual(['IR-LDN|T1015', 'FX-LDN|T1021']);
   expect((await readResultsGrid(page)).headers).toEqual([
     'Key', 'Key Status', 'Duplicate Note', 'All Match',
-    'Rate_Reference', 'Rate_Comparison', 'Rate_Match',
-    'Counterparty_Reference', 'Counterparty_Comparison', 'Counterparty_Match',
-    'Trade Date_Reference', 'Trade Date_Comparison', 'Trade Date_Match',
-    'Currency_Reference', 'Currency_Comparison', 'Currency_Match',
+    'Rate_Reference.xlsx', 'Rate_Comparison.xlsx', 'Rate_Match',
+    'Counterparty_Reference.xlsx', 'Counterparty_Comparison.xlsx', 'Counterparty_Match',
+    'Trade Date_Reference.xlsx', 'Trade Date_Comparison.xlsx', 'Trade Date_Match',
+    'Currency_Reference.xlsx', 'Currency_Comparison.xlsx', 'Currency_Match',
   ]);
 });
 
@@ -213,7 +213,7 @@ test('UI-10 Swap exchanges everything that belongs to a side', async ({ page, fo
   await folder.fill();
   await folder.choose();
   await loadFromDisk(page, 'UI-10');
-  expect(await keyCheckLines(page)).toContain('Comparison: 4 rows → 3 groups after aggregation');
+  expect(await keyCheckLines(page)).toContain('Comparison.xlsx: 4 rows → 3 groups after aggregation');
   await page.getByRole('button', { name: 'Swap', exact: true }).click();
   expect(await shown(page, 'Comparison file')).toBe('Reference.xlsx');
   expect(await shown(page, 'Comparison sheet')).toBe('UI-10b');
@@ -224,7 +224,8 @@ test('UI-10 Swap exchanges everything that belongs to a side', async ({ page, fo
   await expect(combo(page, 'Duplicate handling: Reference')).toBeDisabled();
   await expect(combo(page, 'Duplicate handling: Comparison')).toBeEnabled();
   await expect(combo(page, pairLabel('Compare Pairs', 1, 'Aggregation function'))).toBeEnabled();
-  expect(await keyCheckLines(page)).toContain('Reference: 4 rows → 3 groups after aggregation');
+  // The aggregated file is now on the Reference side; its line still names it (F26).
+  expect(await keyCheckLines(page)).toContain('Comparison.xlsx: 4 rows → 3 groups after aggregation');
   expect(await saveSetup(page, where(browserName))).toEqual(expectedSetup('UI-10-swapped'));
   await page.getByRole('button', { name: 'Swap', exact: true }).click();
   expect(await saveSetup(page, where(browserName))).toEqual(expectedSetup('UI-10'));

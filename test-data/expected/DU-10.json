@@ -23,7 +23,7 @@
     {
       "type": "duplicatePopup",
       "run": "DU-10",
-      "text": "There are 5 duplicate keys (Comparison: 3, Reference: 2). Do you want to proceed?"
+      "text": "There are 5 duplicate keys (Comparison.xlsx: 3, Reference.xlsx: 2). Do you want to proceed?"
     },
     {
       "type": "behaviour",
