@@ -156,3 +156,10 @@ test('F27 the setup sections name each side by its label next to the role words,
   await page.getByRole('button', { name: 'Swap', exact: true }).click();
   await expectTags('Comparison.xlsx', 'Reference.xlsx');
 });
+
+test('F28 the Threshold description says which values it applies to', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByTestId('settings-panel')).toContainText(
+    'Numeric tolerance; 0 means the numbers must be equal. Applies only when both values are numbers, including numbers stored as text such as "1,000". Not applied to dates, text or alphanumeric codes, TRUE/FALSE, blanks or Excel errors.',
+  );
+});

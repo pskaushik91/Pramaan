@@ -199,7 +199,7 @@ This table has the same layout and auto-fill behaviour as Key Pairs, plus one mo
 
 | Setting | Default | Meaning |
 |---|---|---|
-| **Threshold** | 0 | Numeric tolerance for numeric comparisons (Section 8.2). Must be a number of 0 or more. |
+| **Threshold** | 0 | Numeric tolerance for numeric comparisons (Section 8.2). Must be a number of 0 or more. It applies only when both values are read as numbers, including numeric text such as `"1,000"`; never to dates, text (including alphanumeric codes), booleans, blanks or Excel errors (Section 8, order of rules). |
 | **Ignore sign** | Off | When on, numbers are compared on their absolute values, so −500 matches +500 (Section 8.2). |
 | **Duplicate handling: Comparison** | Exclude | How duplicate keys on the Comparison side are treated (Section 6.6). Disabled while that side is aggregated. |
 | **Duplicate handling: Reference** | Exclude | As above, for the Reference side. |

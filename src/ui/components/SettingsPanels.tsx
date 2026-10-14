@@ -74,11 +74,14 @@ export function SettingsPanel() {
       <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="lg" verticalSpacing="lg">
         <TextInput
           label="Threshold"
-          description="Numeric tolerance; 0 means the numbers must be equal. Not applied to dates."
+          description={
+            'Numeric tolerance; 0 means the numbers must be equal. Applies only when both values are numbers, including numbers ' +
+            'stored as text such as "1,000". Not applied to dates, text or alphanumeric codes, TRUE/FALSE, blanks or Excel errors.'
+          }
           value={setup.threshold}
           onChange={(event) => setThreshold(event.currentTarget.value)}
           inputMode="decimal"
-          w={260}
+          styles={{ wrapper: { width: 260 } }}
         />
         <Group align="flex-end" pb={4}>
           <Switch
