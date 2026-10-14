@@ -5,6 +5,9 @@
  *
  * Sheets, in order: Summary, Results, Annotated Comparison (only when the Comparison side is not aggregated),
  * Duplicates, Exceptions, Data Issues. On every sheet row 1 is the header row: bold, frozen and with a filter.
+ *
+ * Text that describes one side's data names the side by its label, written in full (decision F26); sheet names and
+ * the Run settings keep the role words.
  */
 import ExcelJS from 'exceljs';
 import {
@@ -18,6 +21,7 @@ import {
   type Side,
   type Value,
 } from '../engine';
+import { duplicateNoteText, labelOf, legendItems, onlyInText, rowStatusText, sideLabels, type SideLabels } from '../ui/state/labels';
 import { DATA_ISSUE_TYPES, gridColumns, gridRowHighlights, rowStatusHighlight, summaryModel, type Highlight } from '../ui/state/results';
 
 /** What the export needs from a finished run: its results, when Run was clicked and the sheets it read. */
@@ -85,30 +89,30 @@ const sourceRowCell = (rows: readonly number[]): OutCell => (rows.length === 1 ?
 
 const pickOf = (side: Side) => (side === 'Comparison' ? 'comparison' : 'reference');
 
-// Temporary (F26 Task 5): the export keeps the role words until it takes side labels in Task 8.
-const ROLE_LABELS = { comparison: 'Comparison', reference: 'Reference' };
-
 // ---- Summary ---------------------------------------------------------------------------------------------------
 
-function summaryTable(run: ExportRun): Table {
+function summaryTable(run: ExportRun, labels: SideLabels): Table {
   const { results } = run;
   const { summary, setup } = results;
-  const model = summaryModel({ results, ranAt: run.ranAt }, ROLE_LABELS);
+  const model = summaryModel({ results, ranAt: run.ranAt }, labels);
   const rows: OutCell[][] = [];
   const line = (section: string, item: string, value: OutCell) => rows.push([text(section), text(item), value]);
 
+  // The legend: the file and sheet behind each role, in full (SPEC §9.1, §9.4).
+  for (const item of legendItems(setup)) line('Files', item.role, text(item.text));
   for (const side of ['Comparison', 'Reference'] as const) {
     const counts = summary[pickOf(side)];
     const aggregated = setup[pickOf(side)].aggregation === 'Aggregate by key';
-    line('Row counts', `${side}: Source rows`, num(counts.sourceRows));
-    line('Row counts', `${side}: ${aggregated ? 'Groups compared' : 'Rows compared'}`, num(counts.comparedRows));
-    line('Row counts', `${side}: Duplicate keys`, num(counts.duplicateKeys));
-    line('Row counts', `${side}: Duplicate rows`, num(counts.duplicateRows));
-    line('Row counts', `${side}: Hidden or filtered rows`, num(counts.hiddenRows));
+    const label = labelOf(side, labels);
+    line('Row counts', `${label}: Source rows`, num(counts.sourceRows));
+    line('Row counts', `${label}: ${aggregated ? 'Groups compared' : 'Rows compared'}`, num(counts.comparedRows));
+    line('Row counts', `${label}: Duplicate keys`, num(counts.duplicateKeys));
+    line('Row counts', `${label}: Duplicate rows`, num(counts.duplicateRows));
+    line('Row counts', `${label}: Hidden or filtered rows`, num(counts.hiddenRows));
   }
   line('Key counts', 'Found', num(summary.found));
-  line('Key counts', 'Only in Comparison', num(summary.onlyInComparison));
-  line('Key counts', 'Only in Reference', num(summary.onlyInReference));
+  line('Key counts', onlyInText(labels.comparison), num(summary.onlyInComparison));
+  line('Key counts', onlyInText(labels.reference), num(summary.onlyInReference));
   line('Key counts', 'Keys Duplicate (excluded)', num(summary.duplicateExcludedKeys));
   line('Key counts', 'Rows Duplicate (not used)', num(summary.duplicateNotUsedRows));
   for (const column of results.compareColumns) line('Results', `Mismatches: ${column}`, num(summary.mismatchesByColumn[column] ?? 0));
@@ -133,20 +137,20 @@ function summaryTable(run: ExportRun): Table {
 
 // ---- Results ---------------------------------------------------------------------------------------------------
 
-function resultsTable(results: Results): Table {
+function resultsTable(results: Results, labels: SideLabels): Table {
   const rows = results.grid.map((row): OutCell[] => {
     const only = row.allMatch === 'Only in Comparison';
     const highlights = gridRowHighlights(row);
     return [
       text(row.key),
-      highlighted(text(row.keyStatus), highlights['Key Status']),
-      text(row.duplicateNote),
-      only ? highlighted(text('Only in Comparison'), highlights['All Match']) : matchCell(row.allMatch as boolean),
+      highlighted(text(rowStatusText(row.keyStatus, labels)), highlights['Key Status']),
+      text(duplicateNoteText(row.duplicateNoteParts, labels)),
+      only ? highlighted(text(onlyInText(labels.comparison)), highlights['All Match']) : matchCell(row.allMatch as boolean),
       ...row.columns.flatMap((column) => [cell(column.reference), cell(column.comparison), matchCell(column.match)]),
     ];
   });
   const bands = results.compareColumns.map((_, i) => ({ first: 4 + 3 * i, width: 3 }));
-  return { name: SHEET_NAMES.results, headers: gridColumns(results.compareColumns, ROLE_LABELS).map((column) => column.header), rows, bands };
+  return { name: SHEET_NAMES.results, headers: gridColumns(results.compareColumns, labels).map((column) => column.header), rows, bands };
 }
 
 // ---- Annotated Comparison --------------------------------------------------------------------------------------
@@ -160,10 +164,10 @@ function uniqueHeader(name: string, existing: readonly string[]): string {
 
 /**
  * A copy of the Comparison sheet after unmerging, with Key, Key Status and Duplicate Note at the front and
- * `<Column>_Reference` and `<Column>_Match` after each compared column. Sheet row n holds source row n; a row skipped
+ * `<Column>_<Reference side label>` and `<Column>_Match` after each compared column. Sheet row n holds source row n; a row skipped
  * as empty keeps its (empty) cells and blank added columns.
  */
-function annotatedTable(run: ExportRun): Table {
+function annotatedTable(run: ExportRun, labels: SideLabels): Table {
   const side = run.results.comparison;
   const grid = new Map(run.results.grid.map((row) => [row.compositeKey, row]));
   const compareIndex = new Map(side.compareColumns.map((column, i) => [column, i]));
@@ -177,7 +181,7 @@ function annotatedTable(run: ExportRun): Table {
     if (i === undefined) return;
     bands.push({ first: headers.length - 1, width: 3 });
     const column = run.results.compareColumns[i]!;
-    for (const suffix of ['_Reference', '_Match']) {
+    for (const suffix of [`_${labels.reference}`, '_Match']) {
       const inserted = uniqueHeader(`${column}${suffix}`, existing);
       existing.push(inserted);
       headers.push(inserted);
@@ -192,7 +196,11 @@ function annotatedTable(run: ExportRun): Table {
     const cells = row ? row.cells : (run.sheets.comparison.rows[r - 1] ?? []);
     const gridRow = row && (row.status === 'Found' || row.status === 'Only in Comparison') ? grid.get(row.compositeKey) : undefined;
     const out: OutCell[] = row
-      ? [text(row.displayedKey), highlighted(text(row.status), rowStatusHighlight(row.status)), text(gridRow?.duplicateNote ?? '')]
+      ? [
+          text(row.displayedKey),
+          highlighted(text(rowStatusText(row.status, labels)), rowStatusHighlight(row.status)),
+          text(gridRow ? duplicateNoteText(gridRow.duplicateNoteParts, labels) : ''),
+        ]
       : [empty, empty, empty];
     side.headers.forEach((_, c) => {
       out.push(cell(cells[c] ?? null));
@@ -213,7 +221,7 @@ function annotatedTable(run: ExportRun): Table {
  * Source Row, Key, Key Status, Handling Applied and Differing Columns, then the Key Pair columns, the Compare Pair
  * columns and each sheet's remaining columns.
  */
-function duplicatesTable(run: ExportRun): Table {
+function duplicatesTable(run: ExportRun, labels: SideLabels): Table {
   const { results, sheets } = run;
   const { setup } = results;
   const review = duplicateReview({
@@ -237,10 +245,10 @@ function duplicatesTable(run: ExportRun): Table {
       const pick = pickOf(reviewRow.side);
       const resultRow = rowsOf[pick].get(reviewRow.row);
       rows.push([
-        text(reviewRow.side),
+        text(labelOf(reviewRow.side, labels)),
         num(reviewRow.row),
         text(resultRow?.displayedKey ?? key.displayedKey),
-        text(resultRow?.status ?? ''),
+        text(resultRow ? rowStatusText(resultRow.status, labels) : ''),
         text(excluded ? 'Excluded' : (handling[pick] ?? '')),
         text(differing),
         ...reviewRow.values.map((value) => cell(value)),
@@ -260,11 +268,11 @@ function exceptionsTable(results: Results): Table {
   };
 }
 
-function dataIssuesTable(results: Results): Table {
+function dataIssuesTable(results: Results, labels: SideLabels): Table {
   return {
     name: SHEET_NAMES.dataIssues,
     headers: ['Side', 'Source Row', 'Column', 'Original Value', 'Issue Type'],
-    rows: results.dataIssues.map((issue) => [text(issue.side), sourceRowCell(issue.rows), text(issue.column), cell(issue.value), text(issue.type)]),
+    rows: results.dataIssues.map((issue) => [text(labelOf(issue.side, labels)), sourceRowCell(issue.rows), text(issue.column), cell(issue.value), text(issue.type)]),
   };
 }
 
@@ -345,13 +353,14 @@ function addTable(workbook: ExcelJS.Workbook, table: Table): void {
 /** The sheets of the export workbook, in order. Annotated Comparison only when the Comparison side is not aggregated. */
 export function exportTables(run: ExportRun): Table[] {
   const { results } = run;
+  const labels = sideLabels(results.setup);
   return [
-    summaryTable(run),
-    resultsTable(results),
-    ...(results.comparison.aggregated ? [] : [annotatedTable(run)]),
-    duplicatesTable(run),
+    summaryTable(run, labels),
+    resultsTable(results, labels),
+    ...(results.comparison.aggregated ? [] : [annotatedTable(run, labels)]),
+    duplicatesTable(run, labels),
     exceptionsTable(results),
-    dataIssuesTable(results),
+    dataIssuesTable(results, labels),
   ];
 }
 
