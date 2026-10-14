@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { formatRunTime, gridFilterActive, gridViewOptions, matchText, valueText } from './results';
+import type { GridRow } from '../../engine';
+import { formatRunTime, gridFilterActive, gridRowHighlights, gridViewOptions, matchText, rowStatusHighlight, valueText } from './results';
 
 describe('results view helpers', () => {
   it('formats the run time as dd/mm/yyyy hh:mm in local time', () => {
@@ -8,10 +9,10 @@ describe('results view helpers', () => {
   });
 
   it('offers the four filters, one mismatch filter per compare column', () => {
-    expect(gridViewOptions(['Notional', 'Rate'])).toEqual([
+    expect(gridViewOptions(['Notional', 'Rate'], { comparison: 'Q3 Trades', reference: 'Ledger' })).toEqual([
       { value: 'all', label: 'All rows' },
       { value: 'all-match-false', label: 'All Match = FALSE' },
-      { value: 'only-in-comparison', label: 'Only in Comparison' },
+      { value: 'only-in-comparison', label: 'Only in Q3 Trades' },
       { value: 'mismatches:0', label: 'Mismatches in Notional' },
       { value: 'mismatches:1', label: 'Mismatches in Rate' },
     ]);
@@ -31,5 +32,41 @@ describe('results view helpers', () => {
     expect(valueText({ type: 'error', error: '#N/A' })).toBe('#N/A');
     expect(valueText({ type: 'boolean', boolean: false })).toBe('FALSE');
     expect([matchText(true), matchText(false), matchText(null)]).toEqual(['TRUE', 'FALSE', '']);
+  });
+
+  const row = (overrides: Partial<GridRow>): GridRow => ({
+    compositeKey: 'T1',
+    key: 'T1',
+    keyStatus: 'Found',
+    duplicateNote: '',
+    duplicateNoteParts: [],
+    allMatch: true,
+    columns: [{ column: 'Notional', reference: { type: 'text', text: 'FALSE' }, comparison: { type: 'text', text: 'Only in Comparison' }, match: true }],
+    sourceRows: { comparison: [2], reference: [2] },
+    ...overrides,
+  });
+
+  it('highlights by status and Match, never by a label (F26)', () => {
+    // The value cells read `FALSE` (text) and `Only in Comparison`: the first is red as any value showing FALSE is
+    // (Phase 5 decision F6), the second is not amber, since amber follows the status.
+    expect(gridRowHighlights(row({}))).toEqual({ Notional_Reference: 'false' });
+    expect(gridRowHighlights(row({ columns: [{ column: 'Notional', reference: { type: 'boolean', boolean: false }, comparison: { type: 'boolean', boolean: true }, match: false }] }))).toEqual({
+      Notional_Reference: 'false',
+      Notional_Match: 'false',
+    });
+    const plain = { column: 'Notional', reference: { type: 'text' as const, text: 'x' }, comparison: { type: 'text' as const, text: 'x' }, match: true };
+    expect(gridRowHighlights(row({ allMatch: false, columns: [{ ...plain, match: false }] }))).toEqual({
+      'All Match': 'false',
+      Notional_Match: 'false',
+    });
+    expect(
+      gridRowHighlights(row({ keyStatus: 'Only in Comparison', allMatch: 'Only in Comparison', columns: [{ column: 'Notional', reference: null, comparison: { type: 'blank' }, match: null }] })),
+    ).toEqual({ 'Key Status': 'only-in-comparison', 'All Match': 'only-in-comparison' });
+  });
+
+  it('highlights an Annotated Comparison Key Status only for a key only on the Comparison side', () => {
+    expect(rowStatusHighlight('Only in Comparison')).toBe('only-in-comparison');
+    expect(rowStatusHighlight('Only in Reference')).toBeNull();
+    expect(rowStatusHighlight('Found')).toBeNull();
   });
 });

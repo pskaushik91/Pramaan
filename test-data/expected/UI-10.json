@@ -6,12 +6,12 @@
     {
       "type": "liveKeyCheck",
       "run": "UI-10",
-      "lines": ["Comparison: 4 rows → 3 groups after aggregation"]
+      "lines": ["Comparison.xlsx: 4 rows → 3 groups after aggregation"]
     },
     {
       "type": "liveKeyCheck",
       "run": "UI-10-swapped",
-      "lines": ["Reference: 4 rows → 3 groups after aggregation"]
+      "lines": ["Comparison.xlsx: 4 rows → 3 groups after aggregation"]
     },
     {
       "type": "behaviour",

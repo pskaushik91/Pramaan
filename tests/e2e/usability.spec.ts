@@ -18,7 +18,7 @@ test('F19 the example key shows what the composite key looks like, and follows t
   const example = page.getByTestId('example-key');
   await expect(example).toContainText('2 parts, joined with |: Trade ID | Book');
   await expect(example.getByTestId('example-key-value')).toHaveText(['T1001|FX-LDN', 'T1001|FX-LDN']);
-  await expect(example.getByTestId('example-key-line')).toHaveText(['T1001|FX-LDNComparison row 2', 'T1001|FX-LDNReference row 2']);
+  await expect(example.getByTestId('example-key-line')).toHaveText(['T1001|FX-LDNComparison.xlsx row 2', 'T1001|FX-LDNReference.xlsx row 2']);
 
   await page.getByRole('button', { name: 'Add Key Pair' }).click();
   await pick(page, pairLabel('Key Pairs', 3, 'Comparison header'), 'Counterparty');
@@ -33,9 +33,9 @@ test('F20 the Aggregation section shows the group count of a side set to Aggrega
   const groups = page.getByTestId('aggregation-groups-comparison');
   await expect(groups).toHaveCount(0);
   await setAggregation(page, 'comparison', 'Aggregate by key');
-  await expect(groups).toHaveText('Comparison: 20 rows → 20 groups after aggregation');
+  await expect(groups).toHaveText('Comparison.xlsx: 20 rows → 20 groups after aggregation');
   // The live key check under Key Pairs keeps the same line (SPEC §6.4).
-  expect(await keyCheckLines(page)).toContain('Comparison: 20 rows → 20 groups after aggregation');
+  expect(await keyCheckLines(page)).toContain('Comparison.xlsx: 20 rows → 20 groups after aggregation');
   await expect(page.getByTestId('aggregation-groups-reference')).toHaveCount(0);
   await setAggregation(page, 'comparison', 'None');
   await expect(groups).toHaveCount(0);
@@ -49,9 +49,9 @@ test('F17 the Exceptions tab says plainly what an exception is', async ({ page, 
   await openResultsTab(page, 'Exceptions');
   await expect(page.getByTestId('exceptions-description')).toHaveText(
     [
-      'Keys found only in the Reference sheet',
+      'Keys found only in Reference.xlsx',
       'These keys are in Reference.xlsx · Main but not in Comparison.xlsx · Main, so there was nothing to compare them with. That is why they are not in the Results grid.',
-      "Source Row is the key's row number in the Reference sheet. The other columns show its Reference values for the compared columns.",
+      "Source Row is the key's row number in Reference.xlsx. The other columns show its Reference.xlsx values for the compared columns.",
     ].join(''),
   );
 });

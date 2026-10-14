@@ -122,7 +122,7 @@ test('UI-17 a file edited after the folder scan: Run uses the new values', async
   const row = run.results.grid.find((gridRow) => gridRow.key === 'T1005|IR-NYC')!;
   expect(row.allMatch).toBe(true);
   expect(row.columns.find((column) => column.column === 'Notional')!.comparison).toMatchObject({ type: 'text', text: '3,000,500.00' });
-  expect(tableRecords(await readResultsGrid(page)).find((record) => record.Key === 'T1005|IR-NYC')!.Notional_Comparison).toBe('3,000,500.00');
+  expect(tableRecords(await readResultsGrid(page)).find((record) => record.Key === 'T1005|IR-NYC')!['Notional_Comparison.csv']).toBe('3,000,500.00');
 });
 
 test('UI-18 a header renamed or a sheet deleted after setup: validation message, no run', async ({ page, folder }) => {

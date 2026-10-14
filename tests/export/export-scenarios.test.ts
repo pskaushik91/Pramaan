@@ -9,7 +9,8 @@ import path from 'node:path';
 import type ExcelJS from 'exceljs';
 import { describe, expect, it } from 'vitest';
 import { BAND_FILLS, buildExportWorkbook, FILL_FALSE, FILL_ONLY_IN_COMPARISON } from '../../src/export/workbook';
-import { gridColumnHeaders, gridRowTexts, highlightOf } from '../../src/ui/state/results';
+import { onlyInText, sideLabels, type SideLabels } from '../../src/ui/state/labels';
+import { gridColumns, gridRowHighlights, gridRowTexts } from '../../src/ui/state/results';
 import type { ExpectedFile, RunExpectation } from '../../scripts/test-data/expected-schema';
 import { expectedDisplay, findRunExpectation, loadExpected, runFull, TEST_DATA } from '../engine/harness';
 import { cellDisplay, cellShape, fillOf, openWorkbook, sheetRecords, sheetTable, type CellShape } from './read-export';
@@ -79,12 +80,12 @@ describe('EX-04 sheets', () => {
     expect(sheetTable(await sheet('EX-04', 'Summary')).headers).toEqual(['Section', 'Item', 'Value']);
     const value = (item: string) => records.find((record) => record.Item === item)?.Value;
     expect(value('Found')).toBe('18');
-    expect(value('Only in Comparison')).toBe('2');
-    expect(value('Only in Reference')).toBe('2');
+    expect(value('Only in Comparison.xlsx')).toBe('2');
+    expect(value('Only in Reference.xlsx')).toBe('2');
     expect(value('Keys where All Match is FALSE')).toBe('5');
     expect(value('Mismatches: Notional')).toBe('2');
-    expect(value('Comparison: Source rows')).toBe('20');
-    expect(value('Reference: Rows compared')).toBe('20');
+    expect(value('Comparison.xlsx: Source rows')).toBe('20');
+    expect(value('Reference.xlsx: Rows compared')).toBe('20');
     expect(value('Comparison file')).toBe('Comparison.xlsx');
     expect(value('Comparison sheet')).toBe('Main');
     expect(value('Reference file')).toBe('Reference.xlsx');
@@ -98,6 +99,11 @@ describe('EX-04 sheets', () => {
     expect(value('Hidden and filtered rows')).toContain('All rows were included, whether hidden or filtered');
     expect(value('No data issues')).toBe('0');
     expect(value('Date and time of the run')).toMatch(/^01\/04\/2027 \d\d:\d\d$/);
+    // The legend comes first: the file and sheet behind each role, in full (F26).
+    expect(records.slice(0, 2)).toEqual([
+      { Section: 'Files', Item: 'Comparison', Value: 'Comparison.xlsx · Main' },
+      { Section: 'Files', Item: 'Reference', Value: 'Reference.xlsx · Main' },
+    ]);
     const found = (await rowWhere('EX-04', 'Summary', 'Item', 'Found')).Value!;
     expect(cellShape(found)).toEqual(n(18));
   });
@@ -117,9 +123,9 @@ describe('EX-04 sheets', () => {
     const sorted = (rows: CellShape[][]) => [...rows].map((row) => JSON.stringify(row)).sort();
     expect(sorted(issues)).toEqual(
       sorted([
-        [t('Comparison'), n(5), t('Counterparty'), t('#N/A'), t('Excel error value')],
-        [t('Reference'), n(5), t('Book'), E, t('Partly blank key')],
-        [t('Reference'), n(5), t('Notional'), t('#DIV/0!'), t('Excel error value')],
+        [t('Comparison.xlsx'), n(5), t('Counterparty'), t('#N/A'), t('Excel error value')],
+        [t('Reference.xlsx'), n(5), t('Book'), E, t('Partly blank key')],
+        [t('Reference.xlsx'), n(5), t('Notional'), t('#DIV/0!'), t('Excel error value')],
       ]),
     );
   });
@@ -128,14 +134,14 @@ describe('EX-04 sheets', () => {
 describe('EX-05 values and types', () => {
   it('writes the Main run with original values and types', async () => {
     const t1001 = await rowWhere('EX-05', 'Results', 'Key', 'T1001|FX-LDN');
-    expect(cellShape(t1001['Notional_Reference']!)).toEqual(n(1250000, '#,##0.00'));
-    expect(cellShape(t1001['Notional_Comparison']!)).toEqual(n(1250000, '#,##0.00'));
-    expect(cellShape(t1001['Trade Date_Reference']!)).toEqual(d('2027-03-01'));
-    expect(cellShape(t1001['Trade Date_Comparison']!)).toEqual(d('2027-03-01'));
-    expect(cellShape(t1001['Counterparty_Reference']!)).toEqual(t('Barclays'));
-    expect(cellShape(t1001['Counterparty_Comparison']!)).toEqual(t('Barclays'));
-    expect(cellShape(t1001['Rate_Reference']!)).toEqual(n(0.0425, '0.00%'));
-    expect(cellShape(t1001['Rate_Comparison']!)).toEqual(n(0.0425, '0.00%'));
+    expect(cellShape(t1001['Notional_Reference.xlsx']!)).toEqual(n(1250000, '#,##0.00'));
+    expect(cellShape(t1001['Notional_Comparison.xlsx']!)).toEqual(n(1250000, '#,##0.00'));
+    expect(cellShape(t1001['Trade Date_Reference.xlsx']!)).toEqual(d('2027-03-01'));
+    expect(cellShape(t1001['Trade Date_Comparison.xlsx']!)).toEqual(d('2027-03-01'));
+    expect(cellShape(t1001['Counterparty_Reference.xlsx']!)).toEqual(t('Barclays'));
+    expect(cellShape(t1001['Counterparty_Comparison.xlsx']!)).toEqual(t('Barclays'));
+    expect(cellShape(t1001['Rate_Reference.xlsx']!)).toEqual(n(0.0425, '0.00%'));
+    expect(cellShape(t1001['Rate_Comparison.xlsx']!)).toEqual(n(0.0425, '0.00%'));
     for (const column of ['Notional_Match', 'Trade Date_Match', 'Counterparty_Match', 'Rate_Match', 'All Match']) {
       expect(cellShape(t1001[column]!), column).toEqual(b(true));
     }
@@ -144,8 +150,8 @@ describe('EX-05 values and types', () => {
     expect(cellShape(t1001['Duplicate Note']!)).toEqual(E);
 
     const t1004 = await rowWhere('EX-05', 'Results', 'Key', 'T1004|IR-LDN');
-    expect(cellShape(t1004['Notional_Reference']!)).toEqual(t('2500000'));
-    expect(cellShape(t1004['Notional_Comparison']!)).toEqual(n(2500000, '#,##0.00'));
+    expect(cellShape(t1004['Notional_Reference.xlsx']!)).toEqual(t('2500000'));
+    expect(cellShape(t1004['Notional_Comparison.xlsx']!)).toEqual(n(2500000, '#,##0.00'));
     expect(cellShape(t1004['Notional_Match']!)).toEqual(b(true));
 
     const t1005 = await rowWhere('EX-05', 'Results', 'Key', 'T1005|IR-NYC');
@@ -153,10 +159,10 @@ describe('EX-05 values and types', () => {
     expect(cellShape(t1005['All Match']!)).toEqual(b(false));
 
     const t1011 = await rowWhere('EX-05', 'Results', 'Key', 'T1011|FX-LDN');
-    expect(cellShape(t1011['All Match']!)).toEqual(t('Only in Comparison'));
-    expect(cellShape(t1011['Key Status']!)).toEqual(t('Only in Comparison'));
+    expect(cellShape(t1011['All Match']!)).toEqual(t('Only in Comparison.xlsx'));
+    expect(cellShape(t1011['Key Status']!)).toEqual(t('Only in Comparison.xlsx'));
     for (const [header, value] of Object.entries(t1011)) {
-      if (header.endsWith('_Reference') || header.endsWith('_Match')) expect(cellShape(value), header).toEqual(E);
+      if (header.endsWith('_Reference.xlsx') || header.endsWith('_Match')) expect(cellShape(value), header).toEqual(E);
     }
 
     const annotated = sheetTable(await sheet('EX-05', 'Annotated Comparison'));
@@ -170,40 +176,47 @@ describe('EX-05 values and types', () => {
 
   it('writes Excel error values as the text of the code (BL-06)', async () => {
     const b0601 = await rowWhere('BL-06', 'Results', 'Key', 'B0601');
-    expect(cellShape(b0601['Notional_Comparison']!)).toEqual(t('#N/A'));
-    expect(cellShape(b0601['Notional_Reference']!)).toEqual(t('#REF!'));
+    expect(cellShape(b0601['Notional_Comparison.xlsx']!)).toEqual(t('#N/A'));
+    expect(cellShape(b0601['Notional_Reference.xlsx']!)).toEqual(t('#REF!'));
     expect(cellShape(b0601['Notional_Match']!)).toEqual(b(false));
     const b0602 = await rowWhere('BL-06', 'Results', 'Key', 'B0602');
-    expect(cellShape(b0602['Notional_Comparison']!)).toEqual(t('#N/A'));
-    expect(cellShape(b0602['Notional_Reference']!)).toEqual(n(5));
+    expect(cellShape(b0602['Notional_Comparison.xlsx']!)).toEqual(t('#N/A'));
+    expect(cellShape(b0602['Notional_Reference.xlsx']!)).toEqual(n(5));
+  });
+
+  it('fills a compared value that is itself FALSE light red, as on screen (TX-05, Phase 5 decision F6)', async () => {
+    const x0502 = await rowWhere('TX-05', 'Results', 'Key', 'X0502');
+    expect(cellShape(x0502['Confirmed_Reference.xlsx']!)).toEqual(b(false));
+    expect(fillOf(x0502['Confirmed_Reference.xlsx']!)).toBe(FILL_FALSE);
+    expect(fillOf(x0502['Confirmed_Comparison.xlsx']!)).toBeNull();
   });
 
   it('writes booleans as booleans and text as text (TX-05)', async () => {
     const x0501 = await rowWhere('TX-05', 'Results', 'Key', 'X0501');
-    expect(cellShape(x0501['Confirmed_Comparison']!)).toEqual(b(true));
-    expect(cellShape(x0501['Confirmed_Reference']!)).toEqual(t('true'));
+    expect(cellShape(x0501['Confirmed_Comparison.xlsx']!)).toEqual(b(true));
+    expect(cellShape(x0501['Confirmed_Reference.xlsx']!)).toEqual(t('true'));
     const x0502 = await rowWhere('TX-05', 'Results', 'Key', 'X0502');
-    expect(cellShape(x0502['Confirmed_Reference']!)).toEqual(b(false));
-    expect(cellShape(x0502['Confirmed_Comparison']!)).toEqual(t('false'));
+    expect(cellShape(x0502['Confirmed_Reference.xlsx']!)).toEqual(b(false));
+    expect(cellShape(x0502['Confirmed_Comparison.xlsx']!)).toEqual(t('false'));
     const x0503 = await rowWhere('TX-05', 'Results', 'Key', 'X0503');
-    expect(cellShape(x0503['Confirmed_Reference']!)).toEqual(b(true));
-    expect(cellShape(x0503['Confirmed_Comparison']!)).toEqual(b(true));
+    expect(cellShape(x0503['Confirmed_Reference.xlsx']!)).toEqual(b(true));
+    expect(cellShape(x0503['Confirmed_Comparison.xlsx']!)).toEqual(b(true));
     for (const row of [x0501, x0502, x0503]) expect(cellShape(row['Confirmed_Match']!)).toEqual(b(true));
   });
 
   it('writes date cells as real dates and text dates as text (DT-01)', async () => {
     const d0102 = await rowWhere('DT-01', 'Results', 'Key', 'D0102');
-    expect(cellShape(d0102['Trade Date_Reference']!)).toEqual(d('2027-06-30'));
-    expect(cellShape(d0102['Trade Date_Comparison']!)).toEqual(d('2027-06-30'));
+    expect(cellShape(d0102['Trade Date_Reference.xlsx']!)).toEqual(d('2027-06-30'));
+    expect(cellShape(d0102['Trade Date_Comparison.xlsx']!)).toEqual(d('2027-06-30'));
     const d0101 = await rowWhere('DT-01', 'Results', 'Key', 'D0101');
-    expect(cellShape(d0101['Trade Date_Reference']!)).toEqual(d('2027-03-15'));
-    expect(cellShape(d0101['Trade Date_Comparison']!)).toEqual(t('15/03/2027'));
+    expect(cellShape(d0101['Trade Date_Reference.xlsx']!)).toEqual(d('2027-03-15'));
+    expect(cellShape(d0101['Trade Date_Comparison.xlsx']!)).toEqual(t('15/03/2027'));
   });
 
   it('writes aggregated results as numbers (AG-01)', async () => {
     for (const [key, sum] of [['T0101', 1000000], ['T0102', 400000], ['T0103', 500000]] as const) {
       const row = await rowWhere('AG-01', 'Results', 'Key', key);
-      const shape = cellShape(row['Notional_Comparison']!);
+      const shape = cellShape(row['Notional_Comparison.xlsx']!);
       expect(shape.type, key).toBe('number');
       expect(shape.type === 'number' && shape.number, key).toBe(sum);
     }
@@ -213,7 +226,7 @@ describe('EX-05 values and types', () => {
     const annotated = sheetTable(await sheet('EX-08', 'Annotated Comparison'));
     expect(cellShape(annotated.rows[5 - 2]![annotated.headers.indexOf('Counterparty')]!)).toEqual(t('#N/A'));
     const e0803 = await rowWhere('EX-08', 'Results', 'Key', 'E0803|IR-LDN');
-    expect(cellShape(e0803['Counterparty_Comparison']!)).toEqual(t('#N/A'));
+    expect(cellShape(e0803['Counterparty_Comparison.xlsx']!)).toEqual(t('#N/A'));
   });
 });
 
@@ -289,8 +302,8 @@ describe('EX-06 formatting', () => {
       for (const header of others) expect(fillOf(ws.getRow(1).getCell(headers.indexOf(header) + 1)), `${name} ${header}`).toBeNull();
     };
     const columns = ['Notional', 'Trade Date', 'Counterparty', 'Rate'];
-    await expectBands('Results', columns.map((c) => [`${c}_Reference`, `${c}_Comparison`, `${c}_Match`]), ['Key', 'Key Status', 'Duplicate Note', 'All Match']);
-    await expectBands('Annotated Comparison', columns.map((c) => [c, `${c}_Reference`, `${c}_Match`]), ['Key', 'Key Status', 'Duplicate Note', 'Trade ID', 'Book', 'Currency']);
+    await expectBands('Results', columns.map((c) => [`${c}_Reference.xlsx`, `${c}_Comparison.xlsx`, `${c}_Match`]), ['Key', 'Key Status', 'Duplicate Note', 'All Match']);
+    await expectBands('Annotated Comparison', columns.map((c) => [c, `${c}_Reference.xlsx`, `${c}_Match`]), ['Key', 'Key Status', 'Duplicate Note', 'Trade ID', 'Book', 'Currency']);
     // The four compared columns get four different colours.
     expect(new Set(BAND_FILLS).size).toBe(4);
   });
@@ -346,31 +359,36 @@ describe('EX-07 Results sheet against the screen', () => {
     const outcome = runFull(run);
     if (outcome.kind !== 'results') throw new Error(`run ${run} is blocked`);
     const { headers, rows } = sheetTable(await sheet(run, 'Results'));
-    // The screen: the results grid's headers, display text and highlights (src/ui/state/results.ts).
-    expect(headers).toEqual(gridColumnHeaders(outcome.results.compareColumns));
+    // The screen: the results grid's columns, display text and highlights (src/ui/state/results.ts), with the side
+    // labels in full (F26).
+    const labels = sideLabels(outcome.setup);
+    const columns = gridColumns(outcome.results.compareColumns, labels);
+    expect(headers).toEqual(columns.map((column) => column.header));
     expect(rows.length).toBe(outcome.results.grid.length);
     outcome.results.grid.forEach((gridRow, r) => {
-      const screen = gridRowTexts(gridRow);
-      headers.forEach((header, c) => {
+      const screen = gridRowTexts(gridRow, labels);
+      const highlights = gridRowHighlights(gridRow);
+      columns.forEach(({ id, header }, c) => {
         const cell = rows[r]![c]!;
         const where = `run ${run}, key ${gridRow.key}, column ${header}`;
-        expect(cellDisplay(cell), where).toBe(screen[header]);
-        const highlight = highlightOf(screen[header]!);
+        expect(cellDisplay(cell), where).toBe(screen[id]);
+        const highlight = highlights[id];
         expect(fillOf(cell), where).toBe(highlight === 'false' ? FILL_FALSE : highlight === 'only-in-comparison' ? FILL_ONLY_IN_COMPARISON : null);
-        if (header === 'All Match' || header.endsWith('_Match')) {
+        if (id === 'All Match' || id.endsWith('_Match')) {
           const shape = cellShape(cell);
-          expect(['boolean', 'empty'].includes(shape.type) || (shape.type === 'text' && shape.text === 'Only in Comparison'), where).toBe(true);
+          expect(['boolean', 'empty'].includes(shape.type) || (shape.type === 'text' && shape.text === onlyInText(labels.comparison)), where).toBe(true);
         }
       });
     });
     // The expected grid, where the run's chain ends at a full expectation (as RS-08).
     if (expectation.scope !== 'full') return;
     expect(rows.map((row) => cellDisplay(row[0]!))).toEqual(expectation.grid.map((row) => row.key));
+    const onlyIn = onlyInText(labels.comparison);
     expectation.grid.forEach((want, r) => {
-      const got = Object.fromEntries(headers.map((header, c) => [header, cellDisplay(rows[r]![c]!)]));
-      expect(got['Key Status']).toBe(want.keyStatus);
-      expect(got['Duplicate Note']).toBe(want.duplicateNote);
-      expect(got['All Match']).toBe(want.allMatch === 'Only in Comparison' ? 'Only in Comparison' : want.allMatch ? 'TRUE' : 'FALSE');
+      const got = Object.fromEntries(columns.map(({ id }, c) => [id, cellDisplay(rows[r]![c]!)]));
+      expect(got['Key Status']).toBe(want.keyStatus === 'Only in Comparison' ? onlyIn : want.keyStatus);
+      expect(got['Duplicate Note']).toBe(labelledNote(want.duplicateNote, labels));
+      expect(got['All Match']).toBe(want.allMatch === 'Only in Comparison' ? onlyIn : want.allMatch ? 'TRUE' : 'FALSE');
       for (const column of want.columns) {
         const where = `run ${run}, key ${want.key}, column ${column.column}`;
         expect(got[`${column.column}_Reference`], where).toBe(column.reference === null ? '' : expectedDisplay(column.reference));
@@ -381,43 +399,56 @@ describe('EX-07 Results sheet against the screen', () => {
   });
 });
 
+/** An expected Duplicate Note (worded with roles, as the engine stores it) worded with the side labels (F26). */
+function labelledNote(note: string, labels: SideLabels): string {
+  if (note === '') return '';
+  return note
+    .split('; ')
+    .map((part) => {
+      const match = /^(Comparison|Reference): (first|last) of (\d+) rows used$/.exec(part);
+      if (!match) throw new Error(`unexpected Duplicate Note part: ${part}`);
+      return `${match[1] === 'Comparison' ? labels.comparison : labels.reference}: ${match[2]} of ${match[3]} rows used`;
+    })
+    .join('; ');
+}
+
 // ---- EX-08: Annotated Comparison ------------------------------------------------------------------------------
 
 describe('EX-08 Annotated Comparison', () => {
   it('inserts the added columns, keeps source row numbers and renames a clashing header (run EX-08)', async () => {
     const { headers, rows } = sheetTable(await sheet('EX-08', 'Annotated Comparison'));
     expect(headers).toEqual([
-      'Key', 'Key Status', 'Duplicate Note', 'Trade ID', 'Book', 'Notional', 'Notional_Reference (2)', 'Notional_Match',
-      'Notional_Reference', 'Counterparty', 'Counterparty_Reference', 'Counterparty_Match', 'Currency',
+      'Key', 'Key Status', 'Duplicate Note', 'Trade ID', 'Book', 'Notional', 'Notional_Reference.xlsx (2)', 'Notional_Match',
+      'Notional_Reference.xlsx', 'Counterparty', 'Counterparty_Reference.xlsx', 'Counterparty_Match', 'Currency',
     ]);
     expect(rows.map(shapes)).toEqual([
       [t('E0801|FX-LDN'), t('Found'), E, t('E0801'), t('FX-LDN'), n(1000000), n(1000000), b(true), n(1000000), t('Barclays'), t('Barclays'), b(true), t('USD')],
       [t('E0802|FX-LDN'), t('Found'), E, t('E0802'), t('FX-LDN'), n(2000000), n(2500000), b(false), n(2400000), t('HSBC'), t('HSBC'), b(true), t('GBP')],
       headers.map(() => E),
       [t('E0803|IR-LDN'), t('Found'), E, t('E0803'), t('IR-LDN'), n(500000), n(500000), b(true), n(500000), t('#N/A'), t('UBS'), b(false), t('EUR')],
-      [t('E0804|CR-LDN'), t('Only in Comparison'), E, t('E0804'), t('CR-LDN'), n(750000), E, E, n(750000), t('Nomura'), E, E, t('USD')],
+      [t('E0804|CR-LDN'), t('Only in Comparison.xlsx'), E, t('E0804'), t('CR-LDN'), n(750000), E, E, n(750000), t('Nomura'), E, E, t('USD')],
     ]);
   });
 
   it('sets Key Status per row and carries the Duplicate Note (run DU-06)', async () => {
     const { headers, rows } = sheetTable(await sheet('DU-06', 'Annotated Comparison'));
     expect(headers).toEqual([
-      'Key', 'Key Status', 'Duplicate Note', 'Trade ID', 'Notional', 'Notional_Reference', 'Notional_Match', 'Counterparty',
-      'Counterparty_Reference', 'Counterparty_Match',
+      'Key', 'Key Status', 'Duplicate Note', 'Trade ID', 'Notional', 'Notional_Reference.xlsx', 'Notional_Match', 'Counterparty',
+      'Counterparty_Reference.xlsx', 'Counterparty_Match',
     ]);
     const at = (row: number, header: string) => cellDisplay(rows[row - 2]![headers.indexOf(header)]!);
-    expect([at(2, 'Key'), at(2, 'Key Status'), at(2, 'Duplicate Note'), at(2, 'Notional_Reference'), at(2, 'Notional_Match')]).toEqual(['T8601', 'Found', '', '1000000', 'TRUE']);
-    expect([at(3, 'Key'), at(3, 'Key Status'), at(3, 'Duplicate Note'), at(3, 'Notional'), at(3, 'Notional_Reference'), at(3, 'Notional_Match')]).toEqual([
-      'T8602', 'Found', 'Comparison: first of 3 rows used', '2000000', '3000000', 'FALSE',
+    expect([at(2, 'Key'), at(2, 'Key Status'), at(2, 'Duplicate Note'), at(2, 'Notional_Reference.xlsx'), at(2, 'Notional_Match')]).toEqual(['T8601', 'Found', '', '1000000', 'TRUE']);
+    expect([at(3, 'Key'), at(3, 'Key Status'), at(3, 'Duplicate Note'), at(3, 'Notional'), at(3, 'Notional_Reference.xlsx'), at(3, 'Notional_Match')]).toEqual([
+      'T8602', 'Found', 'Comparison.xlsx: first of 3 rows used', '2000000', '3000000', 'FALSE',
     ]);
     expect(fillOf(rows[1]![headers.indexOf('Notional_Match')]!)).toBe(FILL_FALSE);
-    expect([at(3, 'Counterparty_Reference'), at(3, 'Counterparty_Match')]).toEqual(['HSBC', 'TRUE']);
+    expect([at(3, 'Counterparty_Reference.xlsx'), at(3, 'Counterparty_Match')]).toEqual(['HSBC', 'TRUE']);
     for (const row of [4, 5]) expect([at(row, 'Key'), at(row, 'Key Status')]).toEqual(['T8602', 'Duplicate (not used)']);
-    expect([at(6, 'Key'), at(6, 'Key Status'), at(6, 'Duplicate Note'), at(6, 'Notional_Reference'), at(6, 'Notional_Match')]).toEqual([
-      'T8603', 'Found', 'Reference: first of 2 rows used', '500000', 'TRUE',
+    expect([at(6, 'Key'), at(6, 'Key Status'), at(6, 'Duplicate Note'), at(6, 'Notional_Reference.xlsx'), at(6, 'Notional_Match')]).toEqual([
+      'T8603', 'Found', 'Reference.xlsx: first of 2 rows used', '500000', 'TRUE',
     ]);
-    expect([at(7, 'Key'), at(7, 'Key Status'), at(7, 'Duplicate Note'), at(7, 'Notional_Reference'), at(7, 'Notional_Match')]).toEqual([
-      'T8604', 'Found', 'Comparison: first of 2 rows used; Reference: first of 2 rows used', '750000', 'TRUE',
+    expect([at(7, 'Key'), at(7, 'Key Status'), at(7, 'Duplicate Note'), at(7, 'Notional_Reference.xlsx'), at(7, 'Notional_Match')]).toEqual([
+      'T8604', 'Found', 'Comparison.xlsx: first of 2 rows used; Reference.xlsx: first of 2 rows used', '750000', 'TRUE',
     ]);
     expect([at(8, 'Key'), at(8, 'Key Status')]).toEqual(['T8604', 'Duplicate (not used)']);
   });
@@ -428,13 +459,13 @@ describe('EX-08 Annotated Comparison', () => {
     expect([2, 3, 4, 5, 6, 7].map((row) => [at(row, 'Key'), at(row, 'Key Status')])).toEqual([
       ['T8401', 'Found'],
       ['T8402', 'Duplicate (excluded)'],
-      ['T8403', 'Only in Comparison'],
+      ['T8403', 'Only in Comparison.xlsx'],
       ['T8402', 'Duplicate (excluded)'],
       ['T8405', 'Duplicate (excluded)'],
       ['T8405', 'Duplicate (excluded)'],
     ]);
-    expect(['Notional_Reference', 'Notional_Match', 'Counterparty_Reference', 'Counterparty_Match'].map((h) => at(2, h))).toEqual(['1000000', 'TRUE', 'Barclays', 'TRUE']);
-    expect(['Notional_Reference', 'Notional_Match', 'Counterparty_Reference', 'Counterparty_Match'].map((h) => at(4, h))).toEqual(['', '', '', '']);
+    expect(['Notional_Reference.xlsx', 'Notional_Match', 'Counterparty_Reference.xlsx', 'Counterparty_Match'].map((h) => at(2, h))).toEqual(['1000000', 'TRUE', 'Barclays', 'TRUE']);
+    expect(['Notional_Reference.xlsx', 'Notional_Match', 'Counterparty_Reference.xlsx', 'Counterparty_Match'].map((h) => at(4, h))).toEqual(['', '', '', '']);
   });
 
   it('holds the sheet after unmerging (run IN-16)', async () => {
@@ -454,7 +485,7 @@ describe('EX-08 Annotated Comparison', () => {
       ['T8202', 'Found', 'TRUE', 'TRUE'],
       ['T8203', 'Found', 'TRUE', 'TRUE'],
     ]);
-    const added = ['Key', 'Key Status', 'Duplicate Note', 'Notional_Reference', 'Notional_Match', 'Counterparty_Reference', 'Counterparty_Match'];
+    const added = ['Key', 'Key Status', 'Duplicate Note', 'Notional_Reference.xlsx', 'Notional_Match', 'Counterparty_Reference.xlsx', 'Counterparty_Match'];
     for (const row of [3, 5]) for (const header of added) expect(at(row, header), `row ${row} ${header}`).toBe('');
     expect(rows[3 - 2]!.map(cellShape)).toEqual(headers.map(() => E));
   });
@@ -475,13 +506,13 @@ describe('EX-09 Duplicates sheet', () => {
     const differs = t('Notional / Notional Amt, Trader, Status');
     expect(sortRows(rows.map(shapes))).toEqual(
       sortRows([
-        [...lead('Comparison', 2, 'T9201', differs), n(1000000, '#,##0.00'), n(100), t('Barclays'), t('FX-LDN'), t('A. Shah'), E, E],
-        [...lead('Comparison', 3, 'T9201', differs), n(1250000, '#,##0.00'), n(100), t('BARCLAYS'), t('FX-LDN'), t('R. Iyer'), E, E],
-        [...lead('Reference', 2, 'T9201', differs), t('1,000,000.00'), t('100.00'), t('barclays'), E, E, t('EMEA'), t('Live')],
-        [...lead('Reference', 3, 'T9201', differs), n(1000000), n(100), t('Barclays'), E, E, t('EMEA'), t('Amended')],
-        [...lead('Comparison', 5, 'T9203', E), n(500000, '#,##0.00'), n(50), t('UBS'), t('FX-LDN'), t('R. Iyer'), E, E],
-        [...lead('Comparison', 6, 'T9203', E), n(500000, '#,##0.00'), n(50), t('UBS'), t('FX-LDN'), t('R. Iyer'), E, E],
-        [...lead('Reference', 5, 'T9203', E), n(500000), n(50), t('UBS'), E, E, t('EMEA'), t('Live')],
+        [...lead('Comparison.xlsx', 2, 'T9201', differs), n(1000000, '#,##0.00'), n(100), t('Barclays'), t('FX-LDN'), t('A. Shah'), E, E],
+        [...lead('Comparison.xlsx', 3, 'T9201', differs), n(1250000, '#,##0.00'), n(100), t('BARCLAYS'), t('FX-LDN'), t('R. Iyer'), E, E],
+        [...lead('Reference.xlsx', 2, 'T9201', differs), t('1,000,000.00'), t('100.00'), t('barclays'), E, E, t('EMEA'), t('Live')],
+        [...lead('Reference.xlsx', 3, 'T9201', differs), n(1000000), n(100), t('Barclays'), E, E, t('EMEA'), t('Amended')],
+        [...lead('Comparison.xlsx', 5, 'T9203', E), n(500000, '#,##0.00'), n(50), t('UBS'), t('FX-LDN'), t('R. Iyer'), E, E],
+        [...lead('Comparison.xlsx', 6, 'T9203', E), n(500000, '#,##0.00'), n(50), t('UBS'), t('FX-LDN'), t('R. Iyer'), E, E],
+        [...lead('Reference.xlsx', 5, 'T9203', E), n(500000), n(50), t('UBS'), E, E, t('EMEA'), t('Live')],
       ]),
     );
   });
@@ -493,16 +524,16 @@ describe('EX-09 Duplicates sheet', () => {
     const t8604 = rows.map(shapes).filter((row) => JSON.stringify(row[2]) === JSON.stringify(t('T8604')));
     expect(sortRows(t8604)).toEqual(
       sortRows([
-        [t('Comparison'), n(7), t('T8604'), t('Found'), t('First row used'), t('Notional'), t('T8604'), n(750000), t('Nomura')],
-        [t('Comparison'), n(8), t('T8604'), t('Duplicate (not used)'), t('First row used'), t('Notional'), t('T8604'), n(800000), t('Nomura')],
-        [t('Reference'), n(6), t('T8604'), t('Found'), t('First row used'), t('Notional'), t('T8604'), n(750000), t('Nomura')],
-        [t('Reference'), n(7), t('T8604'), t('Duplicate (not used)'), t('First row used'), t('Notional'), t('T8604'), n(800000), t('Nomura')],
+        [t('Comparison.xlsx'), n(7), t('T8604'), t('Found'), t('First row used'), t('Notional'), t('T8604'), n(750000), t('Nomura')],
+        [t('Comparison.xlsx'), n(8), t('T8604'), t('Duplicate (not used)'), t('First row used'), t('Notional'), t('T8604'), n(800000), t('Nomura')],
+        [t('Reference.xlsx'), n(6), t('T8604'), t('Found'), t('First row used'), t('Notional'), t('T8604'), n(750000), t('Nomura')],
+        [t('Reference.xlsx'), n(7), t('T8604'), t('Duplicate (not used)'), t('First row used'), t('Notional'), t('T8604'), n(800000), t('Nomura')],
       ]),
     );
     const status = (side: string, row: number) =>
       cellDisplay(rows.find((cells) => cellDisplay(cells[0]!) === side && cellDisplay(cells[1]!) === String(row))![3]!);
-    expect([status('Comparison', 3), status('Comparison', 4), status('Comparison', 5)]).toEqual(['Found', 'Duplicate (not used)', 'Duplicate (not used)']);
-    expect([status('Reference', 4), status('Reference', 5)]).toEqual(['Found', 'Duplicate (not used)']);
-    expect([status('Comparison', 6), status('Reference', 3)]).toEqual(['Found', 'Found']);
+    expect([status('Comparison.xlsx', 3), status('Comparison.xlsx', 4), status('Comparison.xlsx', 5)]).toEqual(['Found', 'Duplicate (not used)', 'Duplicate (not used)']);
+    expect([status('Reference.xlsx', 4), status('Reference.xlsx', 5)]).toEqual(['Found', 'Duplicate (not used)']);
+    expect([status('Comparison.xlsx', 6), status('Reference.xlsx', 3)]).toEqual(['Found', 'Found']);
   });
 });

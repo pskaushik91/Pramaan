@@ -10,6 +10,8 @@ import { loadExpected } from '../engine/harness';
 import { cellDisplay, cellShape, fillOf, openWorkbook, sheetTable } from '../export/read-export';
 import { expect, test } from './support/fixtures';
 import { backToSetup, readWholeResultsGrid, runSetupToResults } from './support/app';
+import { onlyInText, screenLabels, sideLabels } from '../../src/ui/state/labels';
+import { gridColumns, gridRowTexts } from '../../src/ui/state/results';
 import { expectedGridTexts, runsWithExpectedGrid, runsWithGrid, setupPath } from './support/expect-results';
 import { exportToFolder } from './support/export';
 
@@ -41,30 +43,40 @@ for (const id of references) {
     await folder.choose();
     for (const [i, run] of runs.entries()) {
       if (i > 0) await backToSetup(page);
-      await runSetupToResults(page, setupPath(run));
+      const { setup, results: ran } = await runSetupToResults(page, setupPath(run));
       const screen = await readWholeResultsGrid(page);
       const exported = await exportToFolder(page, folder);
       const results = (await openWorkbook(exported.bytes)).getWorksheet('Results')!;
       const sheet = sheetTable(results);
 
-      expect(sheet.headers, `columns of run ${run}`).toEqual(screen.headers);
+      // The screen shows the side labels shortened, the export in full (F26): runs UI-09 and UI-18, with the same
+      // file and sheet on both sides, have labels longer than 24 characters. Columns are matched by position.
+      const full = sideLabels(setup);
+      const short = screenLabels(setup);
+      const fullColumns = gridColumns(ran.compareColumns, full);
+      expect(sheet.headers, `columns of run ${run}`).toEqual(fullColumns.map((column) => column.header));
+      expect(screen.headers, `screen columns of run ${run}`).toEqual(gridColumns(ran.compareColumns, short).map((column) => column.header));
       expect(sheet.rows.map((row) => cellDisplay(row[0]!)), `rows of run ${run}`).toEqual(screen.rows.map((row) => row.texts[0]));
       screen.rows.forEach((row, r) => {
-        screen.headers.forEach((header, c) => {
+        const gridRow = ran.grid[r]!;
+        const fullTexts = gridRowTexts(gridRow, full);
+        const shortTexts = gridRowTexts(gridRow, short);
+        fullColumns.forEach(({ id, header }, c) => {
           const cell = sheet.rows[r]![c]!;
           const where = `run ${run}, key ${row.texts[0]}, column ${header}`;
-          expect(cellDisplay(cell), where).toBe(row.texts[c]);
+          expect(row.texts[c], `screen ${where}`).toBe(shortTexts[id]);
+          expect(cellDisplay(cell), where).toBe(fullTexts[id]);
           expect(fillOf(cell), `fill of ${where}`).toBe(SCREEN_FILLS[row.backgrounds[c]!] ?? null);
-          if (header === 'All Match' || header.endsWith('_Match')) {
+          if (id === 'All Match' || id.endsWith('_Match')) {
             const shape = cellShape(cell);
-            const typed = shape.type === 'boolean' || shape.type === 'empty' || (shape.type === 'text' && shape.text === 'Only in Comparison');
+            const typed = shape.type === 'boolean' || shape.type === 'empty' || (shape.type === 'text' && shape.text === onlyInText(full.comparison));
             expect(typed, `type of ${where}`).toBe(true);
           }
         });
       });
 
       if (!withExpectedGrid.has(run)) continue;
-      const expected = expectedGridTexts(run);
+      const expected = expectedGridTexts(run, full);
       expect(sheet.headers, `columns of run ${run}`).toEqual(expected.headers);
       expected.rows.forEach((want, r) => {
         for (const header of expected.headers) {

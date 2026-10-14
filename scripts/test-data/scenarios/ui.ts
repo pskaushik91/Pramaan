@@ -483,8 +483,8 @@ export const uiScenarios: Scenario[] = [
       '(`TradeRef` = `Trade ID`, `Portfolio` = `Book`) and every Compare Pair (`Notional Amt` = `Notional`, `Cpty Name` = ' +
       '`Counterparty`) exchanged, aggregation exchanged (Reference now *Aggregate by key*), duplicate handling exchanged ' +
       '(Comparison Last occurrence, Reference First occurrence); the aggregation functions (Sum, Count), Threshold 0.01 and ' +
-      'Ignore sign on unchanged. The live key check moves from `Comparison: 4 rows → 3 groups after aggregation` to ' +
-      '`Reference: 4 rows → 3 groups after aggregation`. Swap again restores Setup `UI-10`.',
+      'Ignore sign on unchanged. The live key check keeps the line `Comparison.xlsx: 4 rows → 3 groups after ' +
+      'aggregation`, now for the Reference side: the side label follows the file (F26). Swap again restores Setup `UI-10`.',
     notes:
       'Every per-side element differs between the two sides (file, sheet, the two headers of every Key Pair and Compare Pair, ' +
       'aggregation, duplicate handling) and every shared setting is non-default, so a missing or wrong exchange shows. ' +
@@ -515,10 +515,10 @@ export const uiScenarios: Scenario[] = [
     uses: ['Comparison.xlsx', 'Reference.xlsx', 'Large Reference.xlsx'],
     outcome:
       'Each §6.4 status line appears: unique `✓ Key is unique in both files (20 and 20 rows)` (run `UI-11`); duplicates ' +
-      '`⚠ 2 keys repeat in Comparison (5 rows). Handling: Exclude.` (DU-09), `⚠ 3 keys repeat in Comparison (6 rows). ' +
-      'Handling: First occurrence.` and `⚠ 2 keys repeat in Reference (4 rows). Handling: Exclude.` (DU-10), with ' +
-      '**[Review]** and **[Aggregate this side]**; aggregated `Comparison: 7 rows → 4 groups after aggregation` ' +
-      '(DU-09-aggregated) and `Reference: 20 rows → 5 groups after aggregation` (run `UI-11-aggregated`); long numeric IDs ' +
+      '`⚠ 2 keys repeat in Comparison.xlsx (5 rows). Handling: Exclude.` (DU-09), `⚠ 3 keys repeat in Comparison.xlsx (6 rows). ' +
+      'Handling: First occurrence.` and `⚠ 2 keys repeat in Reference.xlsx (4 rows). Handling: Exclude.` (DU-10), with ' +
+      '**[Review]** and **[Aggregate this side]**; aggregated `Comparison.xlsx: 7 rows → 4 groups after aggregation` ' +
+      '(DU-09-aggregated) and `Reference.xlsx: 20 rows → 5 groups after aggregation` (run `UI-11-aggregated`); long numeric IDs ' +
       '`⚠ Trade ID holds numbers longer than 15 digits. Excel may already have changed their last digits.` (KY-11). The line ' +
       'refreshes on every change §6.4 lists: sheet (`UI-11-sheet`: `(4 and 20 rows)`), file (`UI-11-files`: `(20 and 1,198 ' +
       'rows)`), Key Pairs (`UI-11-book-key`: Book only, 5 keys repeat on each side, 20 rows), duplicate handling and ' +
@@ -721,9 +721,9 @@ export const uiScenarios: Scenario[] = [
     ],
     outcome:
       'Setup `UI-19` shows `✓ Key is unique in both files (1,204 and 1,198 rows)`. Each change updates the line within ' +
-      '300 ms: removing Key Pair `Trade ID` (run `UI-19-book-key`) gives `⚠ 5 keys repeat in Comparison (1,204 rows). ' +
-      'Handling: Exclude.` and `⚠ 5 keys repeat in Reference (1,198 rows). Handling: Exclude.`; aggregating the Comparison ' +
-      'side (run `UI-19-aggregated`) gives `Comparison: 1,204 rows → 1,204 groups after aggregation`. Run `UI-19`: 1,198 ' +
+      '300 ms: removing Key Pair `Trade ID` (run `UI-19-book-key`) gives `⚠ 5 keys repeat in Large Comparison (1,204 rows). ' +
+      'Handling: Exclude.` and `⚠ 5 keys repeat in Large Reference (1,198 rows). Handling: Exclude.`; aggregating the Comparison ' +
+      'side (run `UI-19-aggregated`) gives `Large Comparison: 1,204 rows → 1,204 groups after aggregation`. Run `UI-19`: 1,198 ' +
       'keys `Found` (T00007 to T01204), 6 `Only in Comparison` (T00001 to T00006), 0 `Only in Reference`; mismatches ' +
       'Notional 12, Counterparty 8; All Match FALSE for 16 keys.',
     notes:

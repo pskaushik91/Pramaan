@@ -2,7 +2,7 @@
  * The results screens (SPEC §9.1–9.3): RS-01 to RS-07, AG-16 and IN-13, in Chromium (live folder mode) and WebKit
  * (read-only folder mode). Each test runs Setups through the app and reads what the screen renders.
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import {
@@ -18,6 +18,7 @@ import {
   summaryValue,
   tableRecords,
 } from './support/app';
+import { screenLabels } from '../../src/ui/state/labels';
 import { expectedGridTexts, expectedSummary, expectResults, setupPath } from './support/expect-results';
 
 const RED = 'rgb(255, 199, 206)';
@@ -49,8 +50,9 @@ async function expectSummaryPanel(page: Page, run: string): Promise<void> {
     await expect(summaryValue(page, side, 'Duplicate rows'), `${run} ${side} duplicate rows`).toHaveText(count(counts.duplicateRows));
   }
   await expect(summaryValue(page, 'keys', 'Found')).toHaveText(count(summary.found));
-  await expect(summaryValue(page, 'keys', 'Only in Comparison')).toHaveText(count(summary.onlyInComparison));
-  await expect(summaryValue(page, 'keys', 'Only in Reference')).toHaveText(count(summary.onlyInReference));
+  const labels = screenLabels(setup);
+  await expect(summaryValue(page, 'keys', `Only in ${labels.comparison}`)).toHaveText(count(summary.onlyInComparison));
+  await expect(summaryValue(page, 'keys', `Only in ${labels.reference}`)).toHaveText(count(summary.onlyInReference));
   await expect(summaryValue(page, 'keys', 'Keys Duplicate (excluded)')).toHaveText(count(summary.duplicateExcludedKeys));
   await expect(summaryValue(page, 'keys', 'Rows Duplicate (not used)')).toHaveText(count(summary.duplicateNotUsedRows));
 
@@ -135,7 +137,7 @@ test('IN-13 hidden and filtered rows are included; the Summary says so', async (
   await expect(summaryValue(page, 'Comparison', 'Hidden or filtered rows')).toHaveText('2');
   await expect(summaryValue(page, 'Reference', 'Hidden or filtered rows')).toHaveText('1');
   await expect(page.getByTestId('summary-hidden-note')).toHaveText(
-    'All rows were included, whether hidden or filtered (Comparison: 2, Reference: 1 hidden or filtered).',
+    'All rows were included, whether hidden or filtered (Comparison.xlsx: 2, Reference.xlsx: 1 hidden or filtered).',
   );
   // The hidden rows are in the grid like any other row.
   expect(await gridKeys(page)).toEqual(['T8101', 'T8102', 'T8103', 'T8104', 'T8105']);
@@ -148,10 +150,10 @@ test('RS-02 results grid columns, order and original values', async ({ page, fol
   const table = await readResultsGrid(page);
   expect(table.headers).toEqual([
     'Key', 'Key Status', 'Duplicate Note', 'All Match',
-    'Notional_Reference', 'Notional_Comparison', 'Notional_Match',
-    'Trade Date_Reference', 'Trade Date_Comparison', 'Trade Date_Match',
-    'Counterparty_Reference', 'Counterparty_Comparison', 'Counterparty_Match',
-    'Rate_Reference', 'Rate_Comparison', 'Rate_Match',
+    'Notional_Reference.xlsx', 'Notional_Comparison.xlsx', 'Notional_Match',
+    'Trade Date_Reference.xlsx', 'Trade Date_Comparison.xlsx', 'Trade Date_Match',
+    'Counterparty_Reference.xlsx', 'Counterparty_Comparison.xlsx', 'Counterparty_Match',
+    'Rate_Reference.xlsx', 'Rate_Comparison.xlsx', 'Rate_Match',
   ]);
   const rows = tableRecords(table);
   expect(rows).toHaveLength(20);
@@ -162,29 +164,29 @@ test('RS-02 results grid columns, order and original values', async ({ page, fol
   const byKey = (key: string) => rows.find((row) => row.Key === key)!;
   expect(byKey('T1001|FX-LDN')).toEqual({
     Key: 'T1001|FX-LDN', 'Key Status': 'Found', 'Duplicate Note': '', 'All Match': 'TRUE',
-    Notional_Reference: '1,250,000.00', Notional_Comparison: '1,250,000.00', Notional_Match: 'TRUE',
-    'Trade Date_Reference': '01/03/2027', 'Trade Date_Comparison': '01/03/2027', 'Trade Date_Match': 'TRUE',
-    Counterparty_Reference: 'Barclays', Counterparty_Comparison: 'Barclays', Counterparty_Match: 'TRUE',
-    Rate_Reference: '4.25%', Rate_Comparison: '4.25%', Rate_Match: 'TRUE',
+    'Notional_Reference.xlsx': '1,250,000.00', 'Notional_Comparison.xlsx': '1,250,000.00', Notional_Match: 'TRUE',
+    'Trade Date_Reference.xlsx': '01/03/2027', 'Trade Date_Comparison.xlsx': '01/03/2027', 'Trade Date_Match': 'TRUE',
+    'Counterparty_Reference.xlsx': 'Barclays', 'Counterparty_Comparison.xlsx': 'Barclays', Counterparty_Match: 'TRUE',
+    'Rate_Reference.xlsx': '4.25%', 'Rate_Comparison.xlsx': '4.25%', Rate_Match: 'TRUE',
   });
-  expect(byKey('T1004|IR-LDN')).toMatchObject({ Notional_Reference: '2500000', Notional_Comparison: '2,500,000.00', Notional_Match: 'TRUE' });
-  expect(byKey('T1003|IR-LDN')).toMatchObject({ Counterparty_Reference: 'DEUTSCHE BANK', Counterparty_Comparison: 'Deutsche Bank', Counterparty_Match: 'TRUE' });
-  expect(byKey('T1005|IR-NYC')).toMatchObject({ Notional_Reference: '3,000,500.00', Notional_Comparison: '3,000,000.00', Notional_Match: 'FALSE', 'All Match': 'FALSE' });
+  expect(byKey('T1004|IR-LDN')).toMatchObject({ 'Notional_Reference.xlsx': '2500000', 'Notional_Comparison.xlsx': '2,500,000.00', Notional_Match: 'TRUE' });
+  expect(byKey('T1003|IR-LDN')).toMatchObject({ 'Counterparty_Reference.xlsx': 'DEUTSCHE BANK', 'Counterparty_Comparison.xlsx': 'Deutsche Bank', Counterparty_Match: 'TRUE' });
+  expect(byKey('T1005|IR-NYC')).toMatchObject({ 'Notional_Reference.xlsx': '3,000,500.00', 'Notional_Comparison.xlsx': '3,000,000.00', Notional_Match: 'FALSE', 'All Match': 'FALSE' });
   expect(byKey('T1011|FX-LDN')).toEqual({
-    Key: 'T1011|FX-LDN', 'Key Status': 'Only in Comparison', 'Duplicate Note': '', 'All Match': 'Only in Comparison',
-    Notional_Reference: '', Notional_Comparison: '1,250,000.00', Notional_Match: '',
-    'Trade Date_Reference': '', 'Trade Date_Comparison': '12/03/2027', 'Trade Date_Match': '',
-    Counterparty_Reference: '', Counterparty_Comparison: 'Goldman Sachs', Counterparty_Match: '',
-    Rate_Reference: '', Rate_Comparison: '4.25%', Rate_Match: '',
+    Key: 'T1011|FX-LDN', 'Key Status': 'Only in Comparison.xlsx', 'Duplicate Note': '', 'All Match': 'Only in Comparison.xlsx',
+    'Notional_Reference.xlsx': '', 'Notional_Comparison.xlsx': '1,250,000.00', Notional_Match: '',
+    'Trade Date_Reference.xlsx': '', 'Trade Date_Comparison.xlsx': '12/03/2027', 'Trade Date_Match': '',
+    'Counterparty_Reference.xlsx': '', 'Counterparty_Comparison.xlsx': 'Goldman Sachs', Counterparty_Match: '',
+    'Rate_Reference.xlsx': '', 'Rate_Comparison.xlsx': '4.25%', Rate_Match: '',
   });
-  expect(rows).toEqual(expectedGridTexts('RS-02').rows);
+  expect(rows).toEqual(expectedGridTexts('RS-02', screenLabels(setupJson('Main'))).rows);
 
   // On an aggregated side the grid shows the aggregated result.
   await backToSetup(page);
   await runSetupToResults(page, setupPath('AG-01'));
   const aggregated = await readResultsGrid(page);
-  expect(aggregated.headers).toEqual(['Key', 'Key Status', 'Duplicate Note', 'All Match', 'Notional_Reference', 'Notional_Comparison', 'Notional_Match']);
-  expect(tableRecords(aggregated).map((row) => [row.Key, row.Notional_Reference, row.Notional_Comparison, row.Notional_Match])).toEqual([
+  expect(aggregated.headers).toEqual(['Key', 'Key Status', 'Duplicate Note', 'All Match', 'Notional_Reference.xlsx', 'Notional_Comparison.xlsx', 'Notional_Match']);
+  expect(tableRecords(aggregated).map((row) => [row.Key, row['Notional_Reference.xlsx'], row['Notional_Comparison.xlsx'], row.Notional_Match])).toEqual([
     ['T0101', expect.any(String), '1000000', 'TRUE'],
     ['T0102', expect.any(String), '400000', 'TRUE'],
     ['T0103', '600000', '500000', 'FALSE'],
@@ -204,9 +206,9 @@ test('RS-03 highlighting', async ({ page, folder }) => {
       const background = row.backgrounds[i];
       if (background === RED) red.push(cell);
       if (background === AMBER) amber.push(cell);
-      // A FALSE cell is light red, a cell showing Only in Comparison light amber, and no other cell is either.
+      // A FALSE cell is light red, a cell showing Only in Comparison.xlsx light amber, and no other cell is either.
       if (text === 'FALSE') expect(background, cell).toBe(RED);
-      else if (text === 'Only in Comparison') expect(background, cell).toBe(AMBER);
+      else if (text === 'Only in Comparison.xlsx') expect(background, cell).toBe(AMBER);
       else expect([RED, AMBER], cell).not.toContain(background);
     });
   }
@@ -226,13 +228,13 @@ test('RS-04 filters', async ({ page, folder }) => {
   await folder.fill();
   await folder.choose();
   await runSetupToResults(page, setupPath('Main'));
-  const all = expectedGridTexts('RS-04').rows.map((row) => row.Key);
+  const all = expectedGridTexts('RS-04', screenLabels(setupJson('Main'))).rows.map((row) => row.Key);
   expect(await gridKeys(page)).toEqual(all);
 
   await pick(page, 'Show', 'All Match = FALSE');
   expect(await gridKeys(page)).toEqual(['T1005|IR-NYC', 'T1008|CR-LDN', 'T1010|EQ-HKG', 'T1012|FX-LDN', 'T1014|IR-NYC']);
   await expect(page.getByTestId('grid-count')).toHaveText('Showing 5 of 20 rows');
-  await pick(page, 'Show', 'Only in Comparison');
+  await pick(page, 'Show', 'Only in Comparison.xlsx');
   expect(await gridKeys(page)).toEqual(['T1011|FX-LDN', 'T1015|IR-NYC']);
   const mismatches: [string, string[]][] = [
     ['Notional', ['T1005|IR-NYC', 'T1014|IR-NYC']],
@@ -271,30 +273,30 @@ test('RS-04 filters', async ({ page, folder }) => {
 test('RS-05 Duplicate Note', async ({ page, folder }) => {
   await folder.fill();
   await folder.choose();
-  const notes = async () => tableRecords(await readResultsGrid(page)).map((row) => [row.Key, row['Duplicate Note'], row.Notional_Reference, row.Notional_Comparison, row.Notional_Match]);
+  const notes = async () => tableRecords(await readResultsGrid(page)).map((row) => [row.Key, row['Duplicate Note'], row['Notional_Reference.xlsx'], row['Notional_Comparison.xlsx'], row.Notional_Match]);
 
   await runSetupToResults(page, setupPath('RS-05'));
   expect(await notes()).toEqual([
     ['T8601', '', expect.any(String), expect.any(String), expect.any(String)],
-    ['T8602', 'Comparison: first of 3 rows used', '3000000', '2000000', 'FALSE'],
-    ['T8603', 'Reference: first of 2 rows used', '500000', expect.any(String), 'TRUE'],
-    ['T8604', 'Comparison: first of 2 rows used; Reference: first of 2 rows used', '750000', '750000', 'TRUE'],
+    ['T8602', 'Comparison.xlsx: first of 3 rows used', '3000000', '2000000', 'FALSE'],
+    ['T8603', 'Reference.xlsx: first of 2 rows used', '500000', expect.any(String), 'TRUE'],
+    ['T8604', 'Comparison.xlsx: first of 2 rows used; Reference.xlsx: first of 2 rows used', '750000', '750000', 'TRUE'],
   ]);
 
   await backToSetup(page);
   await runSetupToResults(page, setupPath('DU-07'));
   expect(await notes()).toEqual([
     ['T8701', '', expect.any(String), expect.any(String), expect.any(String)],
-    ['T8702', 'Comparison: last of 3 rows used', '3000000', '3000000', 'TRUE'],
-    ['T8703', 'Reference: last of 2 rows used', '450000', '500000', 'FALSE'],
-    ['T8704', 'Comparison: last of 2 rows used; Reference: last of 2 rows used', '800000', '800000', 'TRUE'],
+    ['T8702', 'Comparison.xlsx: last of 3 rows used', '3000000', '3000000', 'TRUE'],
+    ['T8703', 'Reference.xlsx: last of 2 rows used', '450000', '500000', 'FALSE'],
+    ['T8704', 'Comparison.xlsx: last of 2 rows used; Reference.xlsx: last of 2 rows used', '800000', '800000', 'TRUE'],
   ]);
 
   await backToSetup(page);
   await runSetupToResults(page, setupPath('DU-08'));
   const du08 = (await notes()).map(([key, note]) => [key, note]);
   expect(du08).toContainEqual(['T8801', '']);
-  expect(du08).toContainEqual(['T8803', 'Comparison: first of 2 rows used']);
+  expect(du08).toContainEqual(['T8803', 'Comparison.xlsx: first of 2 rows used']);
   expect(du08.map(([key]) => key)).not.toContain('T8802');
 });
 
@@ -312,25 +314,25 @@ test('RS-06 Duplicates, Exceptions and Data issues sections', async ({ page, fol
   const issues = async (rows: number) => tableRecords(await readTableWithRows(page, 'data-issues-table', rows));
   const sortByKey = <T extends Record<string, string>>(rows: T[]) => [...rows].sort((a, b) => (a.Key! < b.Key! ? -1 : 1));
   const dup = (Key: string, repeats: string, c: string, r: string, handling: string) => ({
-    Key, 'Repeats in': repeats, 'Comparison rows': c, 'Reference rows': r, 'Handling Applied': handling,
+    Key, 'Repeats in': repeats, 'Comparison.xlsx rows': c, 'Reference.xlsx rows': r, 'Handling Applied': handling,
   });
 
   // Duplicates.
   await runSetupToResults(page, setupPath('DU-06'));
   expect(sortByKey(await duplicates(3))).toEqual([
-    dup('T8602', 'Comparison', '3', '1', 'First row used'),
-    dup('T8603', 'Reference', '1', '2', 'First row used'),
-    dup('T8604', 'Comparison and Reference', '2', '2', 'First row used'),
+    dup('T8602', 'Comparison.xlsx', '3', '1', 'First row used'),
+    dup('T8603', 'Reference.xlsx', '1', '2', 'First row used'),
+    dup('T8604', 'Comparison.xlsx and Reference.xlsx', '2', '2', 'First row used'),
   ]);
   await backToSetup(page);
   await runSetupToResults(page, setupPath('DU-08'));
   expect(sortByKey(await duplicates(2))).toEqual([
-    dup('T8802', 'Comparison and Reference', '2', '2', 'Excluded'),
-    dup('T8803', 'Comparison', '2', '1', 'First row used'),
+    dup('T8802', 'Comparison.xlsx and Reference.xlsx', '2', '2', 'Excluded'),
+    dup('T8803', 'Comparison.xlsx', '2', '1', 'First row used'),
   ]);
   await backToSetup(page);
   await runSetupToResults(page, setupPath('DU-04'));
-  expect(sortByKey(await duplicates(2))).toEqual([dup('T8402', 'Comparison', '2', '1', 'Excluded'), dup('T8405', 'Comparison', '2', '0', 'Excluded')]);
+  expect(sortByKey(await duplicates(2))).toEqual([dup('T8402', 'Comparison.xlsx', '2', '1', 'Excluded'), dup('T8405', 'Comparison.xlsx', '2', '0', 'Excluded')]);
   // Each key links to the Duplicate Review screen (RS-07).
   await expect(page.getByTestId('duplicates-table').getByRole('button', { name: 'T8402', exact: true })).toBeVisible();
   // Exceptions of DU-04: the duplicate T8402 is not an exception.
@@ -355,9 +357,9 @@ test('RS-06 Duplicates, Exceptions and Data issues sections', async ({ page, fol
   const issue = (Side: string, row: string, Column: string, value: string, type: string) => ({
     Side, 'Source Row': row, Column, 'Original Value': value, 'Issue Type': type,
   });
-  const comparisonError = issue('Comparison', '5', 'Counterparty', '#N/A', 'Excel error value');
-  const referenceBlank = issue('Reference', '5', 'Book', '', 'Partly blank key');
-  const referenceError = issue('Reference', '5', 'Notional', '#DIV/0!', 'Excel error value');
+  const comparisonError = issue('Comparison.xlsx', '5', 'Counterparty', '#N/A', 'Excel error value');
+  const referenceBlank = issue('Reference.xlsx', '5', 'Book', '', 'Partly blank key');
+  const referenceError = issue('Reference.xlsx', '5', 'Notional', '#DIV/0!', 'Excel error value');
   const sortIssues = (rows: Record<string, string>[]) => [...rows].sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
   expect(sortIssues(await issues(3))).toEqual(sortIssues([comparisonError, referenceBlank, referenceError]));
   await pick(page, 'Issue type', 'Excel error value (2)');
@@ -365,9 +367,9 @@ test('RS-06 Duplicates, Exceptions and Data issues sections', async ({ page, fol
   await pick(page, 'Issue type', 'Partly blank key (1)');
   expect(await issues(1)).toEqual([referenceBlank]);
   await page.getByRole('button', { name: 'Clear filters' }).click();
-  await pick(page, 'Side', 'Comparison');
+  await pick(page, 'Side', 'Comparison.xlsx');
   expect(await issues(1)).toEqual([comparisonError]);
-  await pick(page, 'Side', 'Reference');
+  await pick(page, 'Side', 'Reference.xlsx');
   expect(sortIssues(await issues(2))).toEqual(sortIssues([referenceBlank, referenceError]));
   await page.getByRole('button', { name: 'Clear filters' }).click();
   expect(await issues(3)).toHaveLength(3);
@@ -377,9 +379,9 @@ test('RS-06 Duplicates, Exceptions and Data issues sections', async ({ page, fol
   await runSetupToResults(page, setupPath('BL-06'));
   await openResultsTab(page, 'Data issues');
   expect((await issues(3)).every((row) => row['Issue Type'] === 'Excel error value')).toBe(true);
-  await pick(page, 'Side', 'Comparison');
+  await pick(page, 'Side', 'Comparison.xlsx');
   expect((await issues(2)).map((row) => [row['Source Row'], row['Original Value']]).sort()).toEqual([['2', '#N/A'], ['3', '#N/A']]);
-  await pick(page, 'Side', 'Reference');
+  await pick(page, 'Side', 'Reference.xlsx');
   expect((await issues(1)).map((row) => [row['Source Row'], row['Original Value']])).toEqual([['2', '#REF!']]);
   await page.getByRole('button', { name: 'Clear filters' }).click();
   await pick(page, 'Issue type', 'Partly blank key (0)');
@@ -394,14 +396,14 @@ test('RS-07 Duplicate Review opened from the Duplicates section', async ({ page,
   expectResults(run, 'DU-12');
   await openResultsTab(page, 'Duplicates');
   const rows = tableRecords(await readTableWithRows(page, 'duplicates-table', 2));
-  expect(rows).toContainEqual({ Key: 'T9201', 'Repeats in': 'Comparison and Reference', 'Comparison rows': '2', 'Reference rows': '2', 'Handling Applied': 'Excluded' });
-  expect(rows).toContainEqual({ Key: 'T9203', 'Repeats in': 'Comparison', 'Comparison rows': '2', 'Reference rows': '1', 'Handling Applied': 'Excluded' });
+  expect(rows).toContainEqual({ Key: 'T9201', 'Repeats in': 'Comparison.xlsx and Reference.xlsx', 'Comparison.xlsx rows': '2', 'Reference.xlsx rows': '2', 'Handling Applied': 'Excluded' });
+  expect(rows).toContainEqual({ Key: 'T9203', 'Repeats in': 'Comparison.xlsx', 'Comparison.xlsx rows': '2', 'Reference.xlsx rows': '1', 'Handling Applied': 'Excluded' });
 
   const review = page.getByRole('dialog', { name: 'Duplicate Review' });
   await page.getByTestId('duplicates-table').getByRole('button', { name: 'T9203', exact: true }).click();
   await expect(review).toBeVisible();
-  await expect(review.locator('[data-testid=review-key][data-active]')).toHaveText('T9203 — Comparison: 2, Reference: 1');
-  await expect(review.getByTestId('review-row').locator('td:first-child')).toHaveText(['Comparison row 5', 'Comparison row 6', 'Reference row 5']);
+  await expect(review.locator('[data-testid=review-key][data-active]')).toHaveText('T9203 — Comparison.xlsx: 2, Reference.xlsx: 1');
+  await expect(review.getByTestId('review-row').locator('td:first-child')).toHaveText(['Comparison.xlsx row 5', 'Comparison.xlsx row 6', 'Reference.xlsx row 5']);
   await expect(review.getByTestId('review-same')).toHaveText(
     'Same in every row: Trade ID, Notional / Notional Amt, Quantity, Counterparty, Book, Trader, Region, Status',
   );
@@ -413,15 +415,15 @@ test('RS-07 Duplicate Review opened from the Duplicates section', async ({ page,
 
   await page.getByTestId('duplicates-table').getByRole('button', { name: 'T9201', exact: true }).click();
   await expect(review).toBeVisible();
-  await expect(review.locator('[data-testid=review-key][data-active]')).toHaveText('T9201 — Comparison: 2, Reference: 2');
+  await expect(review.locator('[data-testid=review-key][data-active]')).toHaveText('T9201 — Comparison.xlsx: 2, Reference.xlsx: 2');
   await expect(review.getByTestId('review-same')).toHaveText('Same in every row: Trade ID, Quantity, Counterparty, Book, Region');
   await expect(review.getByTestId('review-differing-column')).toHaveText(['Notional / Notional Amt', 'Trader', 'Status']);
   const stacked = await review.getByTestId('review-row').evaluateAll((trs) => trs.map((tr) => Array.from(tr.querySelectorAll('td'), (td) => td.textContent)));
   expect(stacked).toEqual([
-    ['Comparison row 2', '1,000,000.00', 'A. Shah', ''],
-    ['Comparison row 3', '1,250,000.00', 'R. Iyer', ''],
-    ['Reference row 2', '1,000,000.00', '', 'Live'],
-    ['Reference row 3', '1000000', '', 'Amended'],
+    ['Comparison.xlsx row 2', '1,000,000.00', 'A. Shah', ''],
+    ['Comparison.xlsx row 3', '1,250,000.00', 'R. Iyer', ''],
+    ['Reference.xlsx row 2', '1,000,000.00', '', 'Live'],
+    ['Reference.xlsx row 3', '1000000', '', 'Amended'],
   ]);
   await page.keyboard.press('Escape');
   await expect(review).toHaveCount(0);
@@ -436,7 +438,7 @@ test('AG-16 drill-down from an aggregated row', async ({ page, folder }) => {
   await folder.choose();
   await runSetupToResults(page, setupPath('AG-16'));
   const row = tableRecords(await readResultsGrid(page)).find((r) => r.Key === 'T0703')!;
-  expect([row.Notional_Reference, row.Notional_Comparison, row.Notional_Match]).toEqual(['550000', '600000', 'FALSE']);
+  expect([row['Notional_Reference.xlsx'], row['Notional_Comparison.xlsx'], row.Notional_Match]).toEqual(['550000', '600000', 'FALSE']);
 
   const drill = page.getByTestId('drill-down');
   const sideRows = (side: string) =>
@@ -512,4 +514,58 @@ test('the results screens make no requests to other origins', async ({ page, fol
   }
   const own = new URL(page.url()).origin;
   expect([...origins].filter((origin) => origin !== own && !origin.startsWith('blob:') && origin !== 'null')).toEqual([]);
+});
+
+/** Runs the Setup on screen: clicks Run, and Proceed at the duplicate pop-up if one appears. */
+async function runOnScreen(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Run', exact: true }).click();
+  const proceed = page.getByRole('dialog').getByRole('button', { name: 'Proceed' });
+  const results = page.getByTestId('results-screen');
+  await expect(results.or(proceed)).toBeVisible();
+  if (await proceed.isVisible()) await proceed.click();
+  await expect(results).toBeVisible();
+}
+
+test('LB-06 side labels, the legend and the headers follow the files after Swap (F26)', async ({ page, folder }) => {
+  await folder.fill({ only: ['Comparison.xlsx', 'Reference.xlsx'] });
+  await folder.choose();
+  // Run LB-06 is Setup UI-10 after Swap: Reference.xlsx is on the Comparison side.
+  await runSetupToResults(page, setupPath('LB-06'));
+  await expect(page.getByTestId('side-legend-item')).toHaveText(['Comparison: Reference.xlsx · UI-10b', 'Reference: Comparison.xlsx · UI-10a']);
+  await expect(summaryValue(page, 'keys', 'Only in Reference.xlsx')).toBeVisible();
+  await expect(summaryValue(page, 'keys', 'Only in Comparison.xlsx')).toBeVisible();
+  const headers = (await readResultsGrid(page)).headers;
+  expect(headers.slice(4, 7)).toEqual(['Notional Amt_Comparison.xlsx', 'Notional Amt_Reference.xlsx', 'Notional Amt_Match']);
+
+  // Swap back: every label moves with its file.
+  await backToSetup(page);
+  await page.getByRole('button', { name: 'Swap', exact: true }).click();
+  await runOnScreen(page);
+  await expect(page.getByTestId('side-legend-item')).toHaveText(['Comparison: Comparison.xlsx · UI-10a', 'Reference: Reference.xlsx · UI-10b']);
+  expect((await readResultsGrid(page)).headers.slice(4, 7)).toEqual(['Notional_Reference.xlsx', 'Notional_Comparison.xlsx', 'Notional_Match']);
+});
+
+test('a long side label is shortened in the middle on screen, with the full label on hover (F26)', async ({ page, folder }) => {
+  const long = 'Positions_2026_Q3_reconciliation_final_v2.xlsx';
+  await folder.fill({ only: ['Reference.xlsx'] });
+  await folder.put(long, 'Comparison.xlsx');
+  await folder.choose();
+  const setup = { ...setupJson('Main'), comparison: { ...setupJson('Main').comparison, file: long } };
+  const file = test.info().outputPath('Long label.pramaan.json');
+  writeFileSync(file, JSON.stringify({ format: 'pramaan-setup', formatVersion: 1, ...setup }));
+  await runSetupToResults(page, file);
+  await expect(page.getByTestId('side-legend-item').first()).toHaveText(`Comparison: ${long} · Main`);
+  const headers = (await readResultsGrid(page)).headers;
+  expect(headers).toContain('Notional_Positions_20…on_final_v2');
+  const header = page.getByTestId('results-grid').locator('.ag-header-cell[col-id="Notional_Comparison"]');
+  await expect(header.locator('[title="Notional_Positions_2026_Q3_reconciliation_final_v2"]').or(header.and(page.locator('[title="Notional_Positions_2026_Q3_reconciliation_final_v2"]')))).toHaveCount(1);
+
+  // Elsewhere too, a shortened label shows in full on hover (SPEC §2).
+  const fullLabel = 'Positions_2026_Q3_reconciliation_final_v2';
+  const shortLabel = 'Positions_20…on_final_v2';
+  const panel = page.getByTestId('summary-panel');
+  await expect(panel.locator(`[data-testid=summary-line][data-label="Only in ${shortLabel}"] [title="Only in ${fullLabel}"]`)).toHaveCount(1);
+  await expect(panel.locator(`[data-testid=summary-side][data-side=Comparison] [title="${fullLabel}"]`)).toHaveCount(1);
+  await page.getByTestId('results-grid').locator('.ag-row[row-index="0"] .ag-cell[col-id="Key"]').click();
+  await expect(page.getByTestId('drill-down-side').first().locator(`[title="${fullLabel}"]`)).toHaveCount(1);
 });

@@ -1,6 +1,7 @@
 import { Alert, Box, Divider, Group, Paper, SimpleGrid, Stack, Table, Text, Title } from '@mantine/core';
 import { IconEyeOff } from '@tabler/icons-react';
 import type { ReactNode } from 'react';
+import { useLabelTitle } from '../../labelTitle';
 import type { PairLine, SummaryLine, SummaryModel } from '../../state/results';
 
 /**
@@ -9,6 +10,7 @@ import type { PairLine, SummaryLine, SummaryModel } from '../../state/results';
  * settings, so the result can be traced back.
  */
 export function SummaryPanel({ model }: { model: SummaryModel }) {
+  const labelTitle = useLabelTitle();
   return (
     <Paper withBorder p="lg" data-testid="summary-panel">
       <Stack gap="lg">
@@ -29,8 +31,8 @@ export function SummaryPanel({ model }: { model: SummaryModel }) {
             <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="lg">
               {model.rowCounts.map((side) => (
                 <Box key={side.side} data-testid="summary-side" data-side={side.side}>
-                  <Text size="sm" fw={600} mb={4}>
-                    {side.side}
+                  <Text size="sm" fw={600} mb={4} title={labelTitle(side.label)}>
+                    {side.label}
                   </Text>
                   <Lines group={side.side} lines={side.lines} />
                 </Box>
@@ -60,7 +62,7 @@ export function SummaryPanel({ model }: { model: SummaryModel }) {
           </Block>
         </SimpleGrid>
 
-        <Alert variant="light" color="gray" icon={<IconEyeOff size={18} />} data-testid="summary-hidden-note" py="xs">
+        <Alert variant="light" color="gray" icon={<IconEyeOff size={18} />} data-testid="summary-hidden-note" py="xs" title={labelTitle(model.hiddenRowsNote)}>
           {model.hiddenRowsNote}
         </Alert>
 
@@ -100,9 +102,10 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function Tile({ group, line }: { group: string; line: SummaryLine }) {
+  const labelTitle = useLabelTitle();
   return (
     <Paper withBorder radius="md" p="sm" bg="var(--mantine-color-gray-0)" data-testid="summary-line" data-group={group} data-label={line.label}>
-      <Text size="xs" c="dimmed">
+      <Text size="xs" c="dimmed" title={labelTitle(line.label)}>
         {line.label}
       </Text>
       <Text fw={650} fz="xl" data-testid="summary-value">

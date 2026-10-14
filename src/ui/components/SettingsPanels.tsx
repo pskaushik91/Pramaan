@@ -1,6 +1,7 @@
 import { Group, SegmentedControl, Select, SimpleGrid, Stack, Switch, Text, TextInput } from '@mantine/core';
 import { IconStack2 } from '@tabler/icons-react';
-import { useKeyCheck } from '../hooks';
+import { useKeyCheck, useSideLabels } from '../hooks';
+import { useLabelTitle } from '../labelTitle';
 import { aggregationLine } from '../state/messages';
 import type { Aggregation, DuplicateHandling } from '../../engine';
 import { SIDE_KEYS, SIDE_LABEL, duplicateHandlingDisabled } from '../state/setup';
@@ -14,6 +15,7 @@ export function AggregationPanel() {
   const reference = useAppStore((state) => state.setup.reference.aggregation);
   const values = { comparison, reference };
   const check = useKeyCheck();
+  const labels = useSideLabels();
   return (
     <Section
       step={4}
@@ -35,7 +37,7 @@ export function AggregationPanel() {
               onChange={(value) => setAggregation(side, value as Aggregation)}
               fullWidth
             />
-            <AggregationGroups line={values[side] === 'Aggregate by key' ? aggregationLine(check, SIDE_LABEL[side]) : null} side={side} />
+            <AggregationGroups line={values[side] === 'Aggregate by key' ? aggregationLine(check, SIDE_LABEL[side], labels) : null} side={side} />
           </Stack>
         ))}
       </SimpleGrid>
@@ -45,11 +47,14 @@ export function AggregationPanel() {
 
 /** The group count of an aggregated side, shown under its toggle (decision F20), as the live key check words it. */
 function AggregationGroups({ line, side }: { line: string | null; side: string }) {
+  const labelTitle = useLabelTitle();
   if (!line) return null;
   return (
     <Group gap={8} wrap="nowrap" data-testid={`aggregation-groups-${side}`}>
       <IconStack2 size={16} color="var(--mantine-color-indigo-6)" aria-hidden />
-      <Text size="sm">{line}</Text>
+      <Text size="sm" title={labelTitle(line)}>
+        {line}
+      </Text>
     </Group>
   );
 }

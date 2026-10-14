@@ -1,8 +1,10 @@
 /**
  * The setup screen's status texts: the live key check lines (SPEC §6.4), the duplicate confirmation pop-up
- * (SPEC §6.5), and the notes added at the owner's request (F19, F20, F22, F24). Pure functions.
+ * (SPEC §6.5), and the notes added at the owner's request (F19, F20, F22, F24). Pure functions. A line about one side
+ * names it by its side label (decision F26); `side` on a line stays the role, for the buttons that act on it.
  */
-import { rangeReference, type DuplicateCounts, type KeyCheck, type KeyCheckSide, type Sheet } from '../../engine';
+import { rangeReference, type DuplicateCounts, type KeyCheck, type KeyCheckSide, type Sheet, type Side } from '../../engine';
+import { labelOf, type SideLabels } from './labels';
 
 /** A count with a thousands separator, the same in every browser (`1,204`; phase 0 ruling R21). */
 export function formatCount(count: number): string {
@@ -18,12 +20,13 @@ export type KeyCheckLine =
   | { kind: 'groups'; side: 'Comparison' | 'Reference'; text: string }
   | { kind: 'long-numeric-id'; text: string };
 
-function sideLine(side: 'Comparison' | 'Reference', check: KeyCheckSide): KeyCheckLine {
+function sideLine(side: Side, check: KeyCheckSide, labels: SideLabels): KeyCheckLine {
+  const label = labelOf(side, labels);
   if (check.groups !== null) {
     return {
       kind: 'groups',
       side,
-      text: `${side}: ${formatCount(check.rows)} ${plural(check.rows, 'row', 'rows')} → ${formatCount(check.groups)} ${plural(check.groups, 'group', 'groups')} after aggregation`,
+      text: `${label}: ${formatCount(check.rows)} ${plural(check.rows, 'row', 'rows')} → ${formatCount(check.groups)} ${plural(check.groups, 'group', 'groups')} after aggregation`,
     };
   }
   if (check.duplicateKeys > 0) {
@@ -31,10 +34,10 @@ function sideLine(side: 'Comparison' | 'Reference', check: KeyCheckSide): KeyChe
     return {
       kind: 'duplicates',
       side,
-      text: `⚠ ${keys} in ${side} (${formatCount(check.duplicateRows)} rows). Handling: ${check.duplicateHandling}.`,
+      text: `⚠ ${keys} in ${label} (${formatCount(check.duplicateRows)} rows). Handling: ${check.duplicateHandling}.`,
     };
   }
-  return { kind: 'side-unique', side, text: `✓ Key is unique in ${side} (${formatCount(check.rows)} ${plural(check.rows, 'row', 'rows')})` };
+  return { kind: 'side-unique', side, text: `✓ Key is unique in ${label} (${formatCount(check.rows)} ${plural(check.rows, 'row', 'rows')})` };
 }
 
 /**
@@ -42,14 +45,14 @@ function sideLine(side: 'Comparison' | 'Reference', check: KeyCheckSide): KeyChe
  * line says so. Otherwise each side has its own line: its duplicates (with the side's handling), its groups after
  * aggregation, or that its key is unique. A warning follows for each key column holding long numeric IDs.
  */
-export function keyCheckLines(check: KeyCheck): KeyCheckLine[] {
+export function keyCheckLines(check: KeyCheck, labels: SideLabels): KeyCheckLine[] {
   const { comparison, reference } = check;
   const lines: KeyCheckLine[] = [];
   const plain = (side: KeyCheckSide) => side.groups === null && side.duplicateKeys === 0;
   if (plain(comparison) && plain(reference)) {
     lines.push({ kind: 'unique', text: `✓ Key is unique in both files (${formatCount(comparison.rows)} and ${formatCount(reference.rows)} rows)` });
   } else {
-    lines.push(sideLine('Comparison', comparison), sideLine('Reference', reference));
+    lines.push(sideLine('Comparison', comparison, labels), sideLine('Reference', reference, labels));
   }
   const columns = [...new Set([...comparison.longNumericIdColumns, ...reference.longNumericIdColumns])];
   for (const column of columns) {
@@ -62,9 +65,9 @@ export function keyCheckLines(check: KeyCheck): KeyCheckLine[] {
 }
 
 /** The duplicate confirmation pop-up's message (SPEC §6.5); the counts are keys, not rows. */
-export function duplicatePopupText(counts: DuplicateCounts): string {
+export function duplicatePopupText(counts: DuplicateCounts, labels: SideLabels): string {
   const opening = counts.total === 1 ? 'There is 1 duplicate key' : `There are ${formatCount(counts.total)} duplicate keys`;
-  return `${opening} (Comparison: ${formatCount(counts.comparison)}, Reference: ${formatCount(counts.reference)}). Do you want to proceed?`;
+  return `${opening} (${labels.comparison}: ${formatCount(counts.comparison)}, ${labels.reference}: ${formatCount(counts.reference)}). Do you want to proceed?`;
 }
 
 /** An example of the key a side builds: the displayed key of its first row (decision F19). */
@@ -93,11 +96,12 @@ export function exampleKeys(check: KeyCheck): ExampleKey[] {
 
 /**
  * The group count shown in the Aggregation section beside a side set to Aggregate by key (decision F20): the same
- * line the live key check shows for that side. Null when the side is not aggregated or the check isn't available.
+ * line the live key check shows for that side. Null when the side is not aggregated, or the check or the side labels
+ * aren't available.
  */
-export function aggregationLine(check: KeyCheck | null, side: 'Comparison' | 'Reference'): string | null {
-  if (!check) return null;
-  const line = keyCheckLines(check).find((candidate) => candidate.kind === 'groups' && candidate.side === side);
+export function aggregationLine(check: KeyCheck | null, side: Side, labels: SideLabels | null): string | null {
+  if (!check || !labels) return null;
+  const line = keyCheckLines(check, labels).find((candidate) => candidate.kind === 'groups' && candidate.side === side);
   return line?.text ?? null;
 }
 

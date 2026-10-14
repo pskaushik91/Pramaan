@@ -9,18 +9,23 @@ import {
   allMatchText,
   dataIssueLines,
   dataIssuePasses,
+  dataIssueSideOptions,
   drillDown,
   duplicateLines,
+  duplicateRowCountHeaders,
   exceptionLines,
   exceptionsDescription,
-  gridColumnHeaders,
+  gridColumns,
   gridRowPasses,
   gridRowTexts,
-  highlightOf,
+  gridRowHighlights,
+  gridViewOptions,
   summaryModel,
   valueText,
   type GridView,
 } from '../../src/ui/state/results';
+import { sideLabels } from '../../src/ui/state/labels';
+import { expectedFiles } from '../engine/expect-run';
 import { loadSetup, readTestFile } from '../engine/harness';
 
 function results(run: string): Results {
@@ -33,11 +38,15 @@ function results(run: string): Results {
   return outcome.results;
 }
 
+/** The full side labels of a run's Setup (F26): `Comparison.xlsx` / `Reference.xlsx` for most of the test data. */
+const labelsOf = (run: string) => sideLabels(loadSetup(run));
+const named = { comparison: 'Q3 Trades', reference: 'Ledger' };
+
 const lineValue = (lines: { label: string; value: string }[], label: string) => lines.find((line) => line.label === label)?.value;
 
 describe('Summary panel (SPEC §9.1)', () => {
   it('RS-01 shows every count and run setting of the Main run', () => {
-    const model = summaryModel({ results: results('Main'), ranAt: new Date(2027, 3, 1, 9, 30).getTime() });
+    const model = summaryModel({ results: results('Main'), ranAt: new Date(2027, 3, 1, 9, 30).getTime() }, labelsOf('Main'));
     for (const side of model.rowCounts) {
       expect(side.lines.map((line) => [line.label, line.value])).toEqual([
         ['Source rows', '20'],
@@ -48,6 +57,8 @@ describe('Summary panel (SPEC §9.1)', () => {
       ]);
     }
     expect(model.keyCounts.map((line) => line.value)).toEqual(['18', '2', '2', '0', '0']);
+    expect(model.keyCounts.map((line) => line.label)).toEqual(['Found', 'Only in Comparison.xlsx', 'Only in Reference.xlsx', 'Keys Duplicate (excluded)', 'Rows Duplicate (not used)']);
+    expect(model.rowCounts.map((side) => [side.side, side.label])).toEqual([['Comparison', 'Comparison.xlsx'], ['Reference', 'Reference.xlsx']]);
     expect(model.mismatches).toEqual([
       { label: 'Notional', value: '2' },
       { label: 'Trade Date', value: '1' },
@@ -77,14 +88,14 @@ describe('Summary panel (SPEC §9.1)', () => {
   });
 
   it('labels an aggregated side groups, and shows the aggregation functions (AG-01)', () => {
-    const model = summaryModel({ results: results('AG-01'), ranAt: 0 });
+    const model = summaryModel({ results: results('AG-01'), ranAt: 0 }, labelsOf('AG-01'));
     expect(lineValue(model.rowCounts[0]!.lines, 'Groups compared')).toBe('3');
     expect(lineValue(model.rowCounts[1]!.lines, 'Rows compared')).toBe('3');
     expect(model.settings.comparePairs).toEqual([{ comparison: 'Notional', reference: 'Notional', function: 'Sum' }]);
   });
 
   it('lists data issue counts by type (EX-08)', () => {
-    const model = summaryModel({ results: results('EX-08'), ranAt: 0 });
+    const model = summaryModel({ results: results('EX-08'), ranAt: 0 }, labelsOf('EX-08'));
     expect(model.dataIssues).toEqual([
       { label: 'Excel error value', value: '2' },
       { label: 'Partly blank key', value: '1' },
@@ -92,15 +103,15 @@ describe('Summary panel (SPEC §9.1)', () => {
   });
 
   it('IN-13 counts hidden and filtered rows and says they were included', () => {
-    const model = summaryModel({ results: results('IN-13'), ranAt: 0 });
+    const model = summaryModel({ results: results('IN-13'), ranAt: 0 }, labelsOf('IN-13'));
     expect(lineValue(model.rowCounts[0]!.lines, 'Hidden or filtered rows')).toBe('2');
     expect(lineValue(model.rowCounts[1]!.lines, 'Hidden or filtered rows')).toBe('1');
-    expect(model.hiddenRowsNote).toBe('All rows were included, whether hidden or filtered (Comparison: 2, Reference: 1 hidden or filtered).');
+    expect(model.hiddenRowsNote).toBe('All rows were included, whether hidden or filtered (Comparison.xlsx: 2, Reference.xlsx: 1 hidden or filtered).');
     expect(lineValue(model.keyCounts, 'Found')).toBe('5');
   });
 
   it('counts DU-06 duplicates and rows not used', () => {
-    const model = summaryModel({ results: results('DU-06'), ranAt: 0 });
+    const model = summaryModel({ results: results('DU-06'), ranAt: 0 }, labelsOf('DU-06'));
     expect(model.rowCounts.map((side) => side.lines.slice(0, 4).map((line) => line.value))).toEqual([
       ['7', '4', '2', '5'],
       ['6', '4', '2', '4'],
@@ -113,8 +124,17 @@ describe('Summary panel (SPEC §9.1)', () => {
 describe('Results grid (SPEC §9.2)', () => {
   const main = results('Main');
 
-  it('RS-02 columns, in order, named after the Comparison header', () => {
-    expect(gridColumnHeaders(main.compareColumns)).toEqual([
+  it('RS-02 columns, in order, named after the Comparison header and the side labels', () => {
+    const columns = gridColumns(main.compareColumns, labelsOf('Main'));
+    expect(columns.map((column) => column.header)).toEqual([
+      'Key', 'Key Status', 'Duplicate Note', 'All Match',
+      'Notional_Reference.xlsx', 'Notional_Comparison.xlsx', 'Notional_Match',
+      'Trade Date_Reference.xlsx', 'Trade Date_Comparison.xlsx', 'Trade Date_Match',
+      'Counterparty_Reference.xlsx', 'Counterparty_Comparison.xlsx', 'Counterparty_Match',
+      'Rate_Reference.xlsx', 'Rate_Comparison.xlsx', 'Rate_Match',
+    ]);
+    // Column ids stay role-based, so filters and highlights never depend on a label.
+    expect(columns.map((column) => column.id)).toEqual([
       'Key', 'Key Status', 'Duplicate Note', 'All Match',
       'Notional_Reference', 'Notional_Comparison', 'Notional_Match',
       'Trade Date_Reference', 'Trade Date_Comparison', 'Trade Date_Match',
@@ -122,19 +142,31 @@ describe('Results grid (SPEC §9.2)', () => {
       'Rate_Reference', 'Rate_Comparison', 'Rate_Match',
     ]);
     const only = main.grid.find((row) => row.key === 'T1011|FX-LDN')!;
-    expect(gridRowTexts(only)).toMatchObject({ 'All Match': 'Only in Comparison', Notional_Reference: '', Notional_Match: '', Notional_Comparison: '1,250,000.00' });
-    expect(gridRowTexts(main.grid.find((row) => row.key === 'T1004|IR-LDN')!)).toMatchObject({ Notional_Reference: '2500000', Notional_Comparison: '2,500,000.00' });
+    expect(gridRowTexts(only, labelsOf('Main'))).toMatchObject({
+      'Key Status': 'Only in Comparison.xlsx',
+      'All Match': 'Only in Comparison.xlsx',
+      Notional_Reference: '',
+      Notional_Match: '',
+      Notional_Comparison: '1,250,000.00',
+    });
+    expect(gridRowTexts(main.grid.find((row) => row.key === 'T1004|IR-LDN')!, labelsOf('Main'))).toMatchObject({ Notional_Reference: '2500000', Notional_Comparison: '2,500,000.00' });
+  });
+
+  it('names the sides by any labels it is given (F26)', () => {
+    expect(gridColumns(main.compareColumns, named).slice(4, 7).map((column) => column.header)).toEqual(['Notional_Ledger', 'Notional_Q3 Trades', 'Notional_Match']);
+    const only = main.grid.find((row) => row.key === 'T1011|FX-LDN')!;
+    expect(gridRowTexts(only, named)['All Match']).toBe('Only in Q3 Trades');
+    expect(drillDown(main, only, named).sides.map((side) => [side.label, side.emptyText])).toEqual([
+      ['Q3 Trades', null],
+      ['Ledger', 'No Ledger rows: the key is only in Q3 Trades.'],
+    ]);
   });
 
   it('RS-03 highlights FALSE and Only in Comparison only', () => {
-    expect(highlightOf('FALSE')).toBe('false');
-    expect(highlightOf('Only in Comparison')).toBe('only-in-comparison');
-    expect(highlightOf('TRUE')).toBeNull();
-    expect(highlightOf('')).toBeNull();
-    expect(highlightOf('Found')).toBeNull();
-    const cells = main.grid.flatMap((row) => Object.values(gridRowTexts(row)));
-    expect(cells.filter((text) => highlightOf(text) === 'false')).toHaveLength(11);
-    expect(cells.filter((text) => highlightOf(text) === 'only-in-comparison')).toHaveLength(4);
+    const highlights = main.grid.flatMap((row) => Object.values(gridRowHighlights(row)));
+    expect(highlights.filter((highlight) => highlight === 'false')).toHaveLength(11);
+    expect(highlights.filter((highlight) => highlight === 'only-in-comparison')).toHaveLength(4);
+    expect(highlights).toHaveLength(15);
   });
 
   it('RS-04 filters', () => {
@@ -150,15 +182,17 @@ describe('Results grid (SPEC §9.2)', () => {
     expect(keys('all', 't101')).toHaveLength(10);
     expect(keys('all', 'T1021')).toEqual([]);
     expect(keys('all-match-false', 'NYC')).toEqual(['T1005|IR-NYC', 'T1014|IR-NYC']);
+    expect(gridViewOptions(main.compareColumns, labelsOf('Main'))[2]).toEqual({ value: 'only-in-comparison', label: 'Only in Comparison.xlsx' });
   });
 
   it('RS-05 Duplicate Notes and values of the row used', () => {
-    const grid = results('DU-06').grid.map((row) => [row.key, row.duplicateNote, valueText(row.columns[0]!.comparison), allMatchText(row)]);
+    const labels = labelsOf('DU-06');
+    const grid = results('DU-06').grid.map((row) => [row.key, gridRowTexts(row, labels)['Duplicate Note'], valueText(row.columns[0]!.comparison), allMatchText(row, labels)]);
     expect(grid).toEqual([
       ['T8601', '', expect.any(String), expect.any(String)],
-      ['T8602', 'Comparison: first of 3 rows used', '2000000', 'FALSE'],
-      ['T8603', 'Reference: first of 2 rows used', expect.any(String), 'TRUE'],
-      ['T8604', 'Comparison: first of 2 rows used; Reference: first of 2 rows used', '750000', 'TRUE'],
+      ['T8602', 'Comparison.xlsx: first of 3 rows used', '2000000', 'FALSE'],
+      ['T8603', 'Reference.xlsx: first of 2 rows used', expect.any(String), 'TRUE'],
+      ['T8604', 'Comparison.xlsx: first of 2 rows used; Reference.xlsx: first of 2 rows used', '750000', 'TRUE'],
     ]);
   });
 });
@@ -166,16 +200,16 @@ describe('Results grid (SPEC §9.2)', () => {
 describe('Drill-down (SPEC §9.2)', () => {
   it('shows the single source row of each side when no side is aggregated (decision F16)', () => {
     const run = results('Main');
-    const drill = drillDown(run, run.grid.find((row) => row.key === 'T1005|IR-NYC')!);
-    expect(drill.sides.map((side) => [side.side, side.aggregated, side.rows.map((row) => row.row)])).toEqual([
-      ['Comparison', false, [6]],
-      ['Reference', false, [7]],
+    const drill = drillDown(run, run.grid.find((row) => row.key === 'T1005|IR-NYC')!, labelsOf('Main'));
+    expect(drill.sides.map((side) => [side.side, side.label, side.aggregated, side.rows.map((row) => row.row), side.emptyText])).toEqual([
+      ['Comparison', 'Comparison.xlsx', false, [6], null],
+      ['Reference', 'Reference.xlsx', false, [7], null],
     ]);
   });
 
   it('AG-16 lists the source rows of each side with the aggregated results', () => {
     const run = results('AG-16');
-    const drill = drillDown(run, run.grid.find((row) => row.key === 'T0703')!);
+    const drill = drillDown(run, run.grid.find((row) => row.key === 'T0703')!, labelsOf('AG-16'));
     const [comparison, reference] = drill.sides;
     expect(comparison!.rows.map((row) => [row.row, valueText(row.values[0]!)])).toEqual([[5, '300000'], [6, '200000'], [7, '100000']]);
     expect(comparison!.result!.map(valueText)).toEqual(['600000']);
@@ -186,7 +220,7 @@ describe('Drill-down (SPEC §9.2)', () => {
 
   it('AG-06 shows the single source row of a side that is not aggregated', () => {
     const run = results('AG-06');
-    const [comparison, reference] = drillDown(run, run.grid.find((row) => row.key === 'T0602')!).sides;
+    const [comparison, reference] = drillDown(run, run.grid.find((row) => row.key === 'T0602')!, labelsOf('AG-06')).sides;
     expect(comparison!.rows.map((row) => row.row)).toEqual([3, 4]);
     expect(reference!.aggregated).toBe(false);
     expect(reference!.functions).toEqual([null]);
@@ -196,14 +230,17 @@ describe('Drill-down (SPEC §9.2)', () => {
 
 describe('Duplicates, Exceptions and Data issues sections (SPEC §9.3)', () => {
   it('RS-06 duplicates with sides, row counts and handling', () => {
-    const lines = (run: string) => duplicateLines(results(run)).map(({ key, repeatsOn, comparisonRows, referenceRows, handling }) => [key, repeatsOn, comparisonRows, referenceRows, handling]);
+    const lines = (run: string) => duplicateLines(results(run), labelsOf(run)).map(({ key, repeatsOn, comparisonRows, referenceRows, handling }) => [key, repeatsOn, comparisonRows, referenceRows, handling]);
     expect(lines('DU-06')).toEqual([
-      ['T8602', 'Comparison', 3, 1, 'First row used'],
-      ['T8603', 'Reference', 1, 2, 'First row used'],
-      ['T8604', 'Comparison and Reference', 2, 2, 'First row used'],
+      ['T8602', 'Comparison.xlsx', 3, 1, 'First row used'],
+      ['T8603', 'Reference.xlsx', 1, 2, 'First row used'],
+      ['T8604', 'Comparison.xlsx and Reference.xlsx', 2, 2, 'First row used'],
     ]);
-    expect(lines('DU-08')).toEqual(expect.arrayContaining([['T8802', 'Comparison and Reference', 2, 2, 'Excluded'], ['T8803', 'Comparison', 2, 1, 'First row used']]));
-    expect(lines('DU-04')).toEqual([['T8402', 'Comparison', 2, 1, 'Excluded'], ['T8405', 'Comparison', 2, 0, 'Excluded']]);
+    expect(lines('DU-08')).toEqual(
+      expect.arrayContaining([['T8802', 'Comparison.xlsx and Reference.xlsx', 2, 2, 'Excluded'], ['T8803', 'Comparison.xlsx', 2, 1, 'First row used']]),
+    );
+    expect(lines('DU-04')).toEqual([['T8402', 'Comparison.xlsx', 2, 1, 'Excluded'], ['T8405', 'Comparison.xlsx', 2, 0, 'Excluded']]);
+    expect(duplicateRowCountHeaders(named)).toEqual(['Q3 Trades rows', 'Ledger rows']);
     expect(lines('EX-08')).toEqual([]);
   });
 
@@ -211,7 +248,8 @@ describe('Duplicates, Exceptions and Data issues sections (SPEC §9.3)', () => {
     const run = results('DU-06');
     const key = run.duplicates.find((entry) => entry.repeatsOn.length === 2)!;
     const mixed = { ...run, duplicates: [{ ...key, handling: { comparison: 'First row used' as const, reference: 'Last row used' as const } }] };
-    expect(duplicateLines(mixed)[0]!.handling).toBe('Comparison: First row used; Reference: Last row used');
+    expect(duplicateLines(mixed, labelsOf('DU-06'))[0]!.handling).toBe('Comparison.xlsx: First row used; Reference.xlsx: Last row used');
+    expect(duplicateLines(mixed, named)[0]!.handling).toBe('Q3 Trades: First row used; Ledger: Last row used');
   });
 
   it('RS-06 exceptions with the Reference source row and values, labelled by the Comparison header', () => {
@@ -225,20 +263,23 @@ describe('Duplicates, Exceptions and Data issues sections (SPEC §9.3)', () => {
   });
 
   it('describes what the Exceptions section lists (decision F17)', () => {
-    const main = exceptionsDescription(results('Main'));
+    const main = exceptionsDescription(results('Main'), labelsOf('Main'));
     expect(main).toEqual({
-      summary: 'Keys found only in the Reference sheet',
+      summary: 'Keys found only in Reference.xlsx',
       details: [
         'These keys are in Reference.xlsx · Main but not in Comparison.xlsx · Main, so there was nothing to compare them with. That is why they are not in the Results grid.',
-        "Source Row is the key's row number in the Reference sheet. The other columns show its Reference values for the compared columns.",
+        "Source Row is the key's row number in Reference.xlsx. The other columns show its Reference.xlsx values for the compared columns.",
       ],
     });
-    const aggregated = exceptionsDescription(results('UI-12-reference-aggregated'));
-    expect(aggregated.details[1]).toContain('combined (aggregated) Reference values');
+    const aggregated = exceptionsDescription(results('UI-12-reference-aggregated'), named);
+    expect(aggregated.summary).toBe('Keys found only in Ledger');
+    expect(aggregated.details[1]).toBe(
+      'Source Row lists the Ledger rows that share the key. The other columns show their combined (aggregated) Ledger values for the compared columns.',
+    );
   });
 
   it('RS-06 data issues, filterable by type and side', () => {
-    const lines = dataIssueLines(results('EX-08'));
+    const lines = dataIssueLines(results('EX-08'), labelsOf('EX-08'));
     const pick = (type: Parameters<typeof dataIssuePasses>[1]['type'], side: Parameters<typeof dataIssuePasses>[1]['side']) =>
       lines.filter((line) => dataIssuePasses(line, { type, side })).map((line) => [line.side, line.sourceRows, line.column, line.value, line.type]);
     expect(pick(null, null)).toHaveLength(3);
@@ -249,5 +290,37 @@ describe('Duplicates, Exceptions and Data issues sections (SPEC §9.3)', () => {
     expect(pick(null, 'Comparison')).toEqual([['Comparison', '5', 'Counterparty', '#N/A', 'Excel error value']]);
     expect(pick(null, 'Reference')).toHaveLength(2);
     expect(pick('Blank key', null)).toEqual([]);
+    expect([...new Set(lines.map((line) => `${line.side}=${line.sideLabel}`))].sort()).toEqual(['Comparison=Comparison.xlsx', 'Reference=Reference.xlsx']);
+    expect(dataIssueSideOptions(named)).toEqual([
+      { value: 'Comparison', label: 'Q3 Trades' },
+      { value: 'Reference', label: 'Ledger' },
+    ]);
+  });
+});
+
+describe('side labels for every sideLabels assertion (LB-01 to LB-06, F26)', () => {
+  const cases = expectedFiles.flatMap((file) =>
+    (file.assertions ?? []).flatMap((assertion) => (assertion.type === 'sideLabels' ? [{ id: file.id, ...assertion }] : [])),
+  );
+
+  it('covers LB-01 to LB-06', () => {
+    expect(cases.map((c) => c.id)).toEqual(['LB-01', 'LB-02', 'LB-03', 'LB-04', 'LB-05', 'LB-06']);
+  });
+
+  it.each(cases)('$id run $run', ({ run, comparison, reference }) => {
+    expect(sideLabels(loadSetup(run))).toEqual({ comparison, reference });
+  });
+
+  it('LB-05 names the files NFC in the Exceptions description, as in the legend', () => {
+    // The Setup names the file and sheets decomposed (NFD); the description shows them composed, like the legend.
+    expect(exceptionsDescription(results('LB-05'), labelsOf('LB-05')).details[0]).toBe(
+      'These keys are in Soci\u00e9t\u00e9.xlsx · R\u00e9f\u00e9rence but not in Soci\u00e9t\u00e9.xlsx · Op\u00e9rations, so there was nothing to compare them with. That is why they are not in the Results grid.',
+    );
+  });
+
+  it('LB-06 names the file now on the Comparison side in its key counts', () => {
+    const model = summaryModel({ results: results('LB-06'), ranAt: 0 }, labelsOf('LB-06'));
+    expect(model.keyCounts[1]!.label).toBe('Only in Reference.xlsx');
+    expect(model.keyCounts[2]!.label).toBe('Only in Comparison.xlsx');
   });
 });

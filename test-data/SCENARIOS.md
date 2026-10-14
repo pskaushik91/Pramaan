@@ -934,7 +934,7 @@ Deliberate choice beyond the §13 row: duplicate handling is set to Last occurre
 
 **Expected outcome**
 
-With Setup DU-09 the live key check shows `⚠ 2 keys repeat in Comparison (5 rows). Handling: Exclude.` (`T8902` on 2 rows, `T8904` on 3) with **[Review]** and **[Aggregate this side]**. Clicking **[Aggregate this side]** sets Comparison to *Aggregate by key*, enables the Aggregation function column with `Sum` on both Compare Pairs and disables Comparison duplicate handling; the Setup then equals run DU-09-aggregated, and the duplicate line is replaced by `Comparison: 7 rows → 4 groups after aggregation`. Run DU-09-aggregated: the Comparison groups sum to the Reference values (`T8902` 2500000 / 25, `T8904` 600000 / 6), so 4 keys `Found`, every Match TRUE, and no duplicate keys (an aggregated side has none).
+With Setup DU-09 the live key check shows `⚠ 2 keys repeat in Comparison.xlsx (5 rows). Handling: Exclude.` (`T8902` on 2 rows, `T8904` on 3) with **[Review]** and **[Aggregate this side]**. Clicking **[Aggregate this side]** sets Comparison to *Aggregate by key*, enables the Aggregation function column with `Sum` on both Compare Pairs and disables Comparison duplicate handling; the Setup then equals run DU-09-aggregated, and the duplicate line is replaced by `Comparison.xlsx: 7 rows → 4 groups after aggregation`. Run DU-09-aggregated: the Comparison groups sum to the Reference values (`T8902` 2500000 / 25, `T8904` 600000 / 6), so 4 keys `Found`, every Match TRUE, and no duplicate keys (an aggregated side has none).
 
 **Notes**
 
@@ -955,7 +955,7 @@ Both Compare Pairs are numeric, so the default `Sum` passes validation. Run DU-0
 
 **Expected outcome**
 
-Three keys repeat on Comparison only (`T9002`, `T9003`, `T9004`) and two on Reference only (`T9005`, `T9006`). Run shows the pop-up `There are 5 duplicate keys (Comparison: 3, Reference: 2). Do you want to proceed?` with **[Proceed]** and **[Cancel]**. Cancel returns to the setup screen without running. Proceed runs with each side's handling: Comparison First occurrence uses rows 3, 5 and 7 (`Found`, TRUE, 3 rows `Duplicate (not used)`), and Reference Exclude excludes `T9005` and `T9006`; with control `T9001`, 4 keys `Found` and 2 keys `Duplicate (excluded)`.
+Three keys repeat on Comparison only (`T9002`, `T9003`, `T9004`) and two on Reference only (`T9005`, `T9006`). Run shows the pop-up `There are 5 duplicate keys (Comparison.xlsx: 3, Reference.xlsx: 2). Do you want to proceed?` with **[Proceed]** and **[Cancel]**. Cancel returns to the setup screen without running. Proceed runs with each side's handling: Comparison First occurrence uses rows 3, 5 and 7 (`Found`, TRUE, 3 rows `Duplicate (not used)`), and Reference Exclude excludes `T9005` and `T9006`; with control `T9001`, 4 keys `Found` and 2 keys `Duplicate (excluded)`.
 
 **Notes**
 
@@ -997,7 +997,7 @@ Duplicate Review lists `T9201 — Comparison: 2, Reference: 2` and `T9203 — Co
 
 **Notes**
 
-Rulings (for owner confirmation): (1) Key Pair columns are paired columns (§6.7 layout step 1) and follow the same/differ rule like Compare Pair columns ("A paired column is the same when every stacked row … has the same value"), so `Trade ID` is in the Same line. The §6.7 example (`Same in every row: Counterparty, Currency, Book` for key `T123|BOOKA`) is inconsistent with any single reading: it omits the Trade ID key column, which is the same on every row, yet lists `Book` (also a key column) last, out of layout order; so it decides neither point. (2) The Same line names columns by their §6.7 heading (`Notional / Notional Amt` for a pair whose headers differ), in column-layout order. (3) Same columns are not shown as columns, only named in the Same line; the differing columns are shown in column-layout order. (4) Stacked rows: Comparison rows first, then Reference rows, each in source row order. (5) Remaining columns keep their sheet column order. The remaining columns have different names on the two sides, so no heading appears twice. `T9201` repeats on both sides, so the duplicate pop-up count for this run depends on an unruled point (one key or two); no DU-12 assertion depends on the pop-up. Per C17, the Reference live key check line would be the singular `1 keys repeat in Reference (2 rows)` wording, which is unruled, so it is deliberately not asserted (only the Comparison line is).
+Rulings (for owner confirmation): (1) Key Pair columns are paired columns (§6.7 layout step 1) and follow the same/differ rule like Compare Pair columns ("A paired column is the same when every stacked row … has the same value"), so `Trade ID` is in the Same line. The §6.7 example (`Same in every row: Counterparty, Currency, Book` for key `T123|BOOKA`) is inconsistent with any single reading: it omits the Trade ID key column, which is the same on every row, yet lists `Book` (also a key column) last, out of layout order; so it decides neither point. (2) The Same line names columns by their §6.7 heading (`Notional / Notional Amt` for a pair whose headers differ), in column-layout order. (3) Same columns are not shown as columns, only named in the Same line; the differing columns are shown in column-layout order. (4) Stacked rows: Comparison rows first, then Reference rows, each in source row order. (5) Remaining columns keep their sheet column order. The remaining columns have different names on the two sides, so no heading appears twice. `T9201` repeats on both sides, so the duplicate pop-up count for this run depends on an unruled point (one key or two); no DU-12 assertion depends on the pop-up. Per C17, the Reference live key check line would be the singular `1 keys repeat in Reference.xlsx (2 rows)` wording, which is unruled, so it is deliberately not asserted (only the Comparison line is).
 
 ### AG-01 — Sum
 
@@ -2235,7 +2235,7 @@ SPEC quotes no warning text, so the warning is a behaviour assertion.
 
 **Expected outcome**
 
-Loading Setup `UI-10` and clicking **Swap** gives exactly the Setup of run `UI-10-swapped`: files and sheets exchanged (Comparison `Reference.xlsx`/`UI-10b`, Reference `Comparison.xlsx`/`UI-10a`), both headers of every Key Pair (`TradeRef` = `Trade ID`, `Portfolio` = `Book`) and every Compare Pair (`Notional Amt` = `Notional`, `Cpty Name` = `Counterparty`) exchanged, aggregation exchanged (Reference now *Aggregate by key*), duplicate handling exchanged (Comparison Last occurrence, Reference First occurrence); the aggregation functions (Sum, Count), Threshold 0.01 and Ignore sign on unchanged. The live key check moves from `Comparison: 4 rows → 3 groups after aggregation` to `Reference: 4 rows → 3 groups after aggregation`. Swap again restores Setup `UI-10`.
+Loading Setup `UI-10` and clicking **Swap** gives exactly the Setup of run `UI-10-swapped`: files and sheets exchanged (Comparison `Reference.xlsx`/`UI-10b`, Reference `Comparison.xlsx`/`UI-10a`), both headers of every Key Pair (`TradeRef` = `Trade ID`, `Portfolio` = `Book`) and every Compare Pair (`Notional Amt` = `Notional`, `Cpty Name` = `Counterparty`) exchanged, aggregation exchanged (Reference now *Aggregate by key*), duplicate handling exchanged (Comparison Last occurrence, Reference First occurrence); the aggregation functions (Sum, Count), Threshold 0.01 and Ignore sign on unchanged. The live key check keeps the line `Comparison.xlsx: 4 rows → 3 groups after aggregation`, now for the Reference side: the side label follows the file (F26). Swap again restores Setup `UI-10`.
 
 **Notes**
 
@@ -2289,7 +2289,7 @@ Every per-side element differs between the two sides (file, sheet, the two heade
 
 **Expected outcome**
 
-Each §6.4 status line appears: unique `✓ Key is unique in both files (20 and 20 rows)` (run `UI-11`); duplicates `⚠ 2 keys repeat in Comparison (5 rows). Handling: Exclude.` (DU-09), `⚠ 3 keys repeat in Comparison (6 rows). Handling: First occurrence.` and `⚠ 2 keys repeat in Reference (4 rows). Handling: Exclude.` (DU-10), with **[Review]** and **[Aggregate this side]**; aggregated `Comparison: 7 rows → 4 groups after aggregation` (DU-09-aggregated) and `Reference: 20 rows → 5 groups after aggregation` (run `UI-11-aggregated`); long numeric IDs `⚠ Trade ID holds numbers longer than 15 digits. Excel may already have changed their last digits.` (KY-11). The line refreshes on every change §6.4 lists: sheet (`UI-11-sheet`: `(4 and 20 rows)`), file (`UI-11-files`: `(20 and 1,198 rows)`), Key Pairs (`UI-11-book-key`: Book only, 5 keys repeat on each side, 20 rows), duplicate handling and aggregation (`UI-11-aggregated`).
+Each §6.4 status line appears: unique `✓ Key is unique in both files (20 and 20 rows)` (run `UI-11`); duplicates `⚠ 2 keys repeat in Comparison.xlsx (5 rows). Handling: Exclude.` (DU-09), `⚠ 3 keys repeat in Comparison.xlsx (6 rows). Handling: First occurrence.` and `⚠ 2 keys repeat in Reference.xlsx (4 rows). Handling: Exclude.` (DU-10), with **[Review]** and **[Aggregate this side]**; aggregated `Comparison.xlsx: 7 rows → 4 groups after aggregation` (DU-09-aggregated) and `Reference.xlsx: 20 rows → 5 groups after aggregation` (run `UI-11-aggregated`); long numeric IDs `⚠ Trade ID holds numbers longer than 15 digits. Excel may already have changed their last digits.` (KY-11). The line refreshes on every change §6.4 lists: sheet (`UI-11-sheet`: `(4 and 20 rows)`), file (`UI-11-files`: `(20 and 1,198 rows)`), Key Pairs (`UI-11-book-key`: Book only, 5 keys repeat on each side, 20 rows), duplicate handling and aggregation (`UI-11-aggregated`).
 
 **Notes**
 
@@ -2508,7 +2508,7 @@ Steps that add, edit or replace files work on a temporary copy of `test-data/` (
 
 **Expected outcome**
 
-Setup `UI-19` shows `✓ Key is unique in both files (1,204 and 1,198 rows)`. Each change updates the line within 300 ms: removing Key Pair `Trade ID` (run `UI-19-book-key`) gives `⚠ 5 keys repeat in Comparison (1,204 rows). Handling: Exclude.` and `⚠ 5 keys repeat in Reference (1,198 rows). Handling: Exclude.`; aggregating the Comparison side (run `UI-19-aggregated`) gives `Comparison: 1,204 rows → 1,204 groups after aggregation`. Run `UI-19`: 1,198 keys `Found` (T00007 to T01204), 6 `Only in Comparison` (T00001 to T00006), 0 `Only in Reference`; mismatches Notional 12, Counterparty 8; All Match FALSE for 16 keys.
+Setup `UI-19` shows `✓ Key is unique in both files (1,204 and 1,198 rows)`. Each change updates the line within 300 ms: removing Key Pair `Trade ID` (run `UI-19-book-key`) gives `⚠ 5 keys repeat in Large Comparison (1,204 rows). Handling: Exclude.` and `⚠ 5 keys repeat in Large Reference (1,198 rows). Handling: Exclude.`; aggregating the Comparison side (run `UI-19-aggregated`) gives `Large Comparison: 1,204 rows → 1,204 groups after aggregation`. Run `UI-19`: 1,198 keys `Found` (T00007 to T01204), 6 `Only in Comparison` (T00001 to T00006), 0 `Only in Reference`; mismatches Notional 12, Counterparty 8; All Match FALSE for 16 keys.
 
 **Notes**
 
@@ -2660,7 +2660,7 @@ The Setup file's own name is NFC. Headers are ASCII: SPEC applies NFC to file an
 
 **Expected outcome**
 
-The Summary panel shows every §9.1 item. Run `RS-01` (the `Main` Setup): Comparison 20 source rows, 20 compared, 0 duplicate keys and rows; Reference the same; 18 `Found`, 2 `Only in Comparison`, 2 `Only in Reference`, 0 keys `Duplicate (excluded)`, 0 rows `Duplicate (not used)`; mismatches Notional 2, Trade Date 1, Counterparty 1, Rate 2; All Match FALSE 5; no data issues; and every run setting (files and sheets, Key Pairs, Compare Pairs with functions, aggregation and duplicate handling per side, Threshold, Ignore sign, date and time of the run). The other referenced runs (DU-06, DU-04, AG-01, EX-08, IN-13) show their expected summaries, including duplicate, aggregated and data issue counts and the note that hidden and filtered rows were included.
+The Summary panel shows every §9.1 item. Run `RS-01` (the `Main` Setup): Comparison 20 source rows, 20 compared, 0 duplicate keys and rows; Reference the same; 18 `Found`, 2 `Only in Comparison.xlsx`, 2 `Only in Reference.xlsx`, 0 keys `Duplicate (excluded)`, 0 rows `Duplicate (not used)`; mismatches Notional 2, Trade Date 1, Counterparty 1, Rate 2; All Match FALSE 5; no data issues; and every run setting (files and sheets, Key Pairs, Compare Pairs with functions, aggregation and duplicate handling per side, Threshold, Ignore sign, date and time of the run). The other referenced runs (DU-06, DU-04, AG-01, EX-08, IN-13) show their expected summaries, including duplicate, aggregated and data issue counts and the note that hidden and filtered rows were included.
 
 **Notes**
 
@@ -2682,7 +2682,7 @@ Run `RS-01` reuses the `Main` Setup, because every scenario needs a run. Not ass
 
 **Expected outcome**
 
-The grid of run `RS-02` (the `Main` Setup) has the columns `Key`, `Key Status`, `Duplicate Note`, `All Match`, then for each Compare Pair in table order `<Column>_Reference`, `<Column>_Comparison`, `<Column>_Match`, named after the Comparison header (`Notional_Reference`, not `Notional Amt_Reference`); 20 rows in C4 order; original values as displayed in the file (`1,250,000.00`, `01/03/2027`, `4.25%`, Reference text `2500000`, `DEUTSCHE BANK`).
+The grid of run `RS-02` (the `Main` Setup) has the columns `Key`, `Key Status`, `Duplicate Note`, `All Match`, then for each Compare Pair in table order `<Column>_<Reference side label>`, `<Column>_<Comparison side label>`, `<Column>_Match`, named after the Comparison header (`Notional_Reference.xlsx`, not `Notional Amt_Reference.xlsx`); 20 rows in C4 order; original values as displayed in the file (`1,250,000.00`, `01/03/2027`, `4.25%`, Reference text `2500000`, `DEUTSCHE BANK`).
 
 **Notes**
 
@@ -2704,7 +2704,7 @@ Run `RS-02` reuses the `Main` Setup, because every scenario needs a run.
 
 **Expected outcome**
 
-Run `RS-03` (the `Main` Setup): the 6 FALSE Match cells (T1005 Notional, T1008 Trade Date, T1010 Counterparty, T1012 Rate, T1014 Notional and Rate) and the 5 FALSE All Match cells are light red `#FFC7CE`; the cells showing `Only in Comparison` (Key Status and All Match of `T1011|FX-LDN` and `T1015|IR-NYC`) are light amber `#FFEB9C`; no other cell of those rows with a FALSE, and no cell of the 13 rows with All Match TRUE, is highlighted.
+Run `RS-03` (the `Main` Setup): the 6 FALSE Match cells (T1005 Notional, T1008 Trade Date, T1010 Counterparty, T1012 Rate, T1014 Notional and Rate) and the 5 FALSE All Match cells are light red `#FFC7CE`; the cells showing `Only in Comparison.xlsx` (Key Status and All Match of `T1011|FX-LDN` and `T1015|IR-NYC`) are light amber `#FFEB9C`; no other cell of those rows with a FALSE, and no cell of the 13 rows with All Match TRUE, is highlighted.
 
 **Notes**
 
@@ -2726,7 +2726,7 @@ Run `RS-03` reuses the `Main` Setup, because every scenario needs a run. Not ass
 
 **Expected outcome**
 
-Run `RS-04` (the `Main` Setup). All Match = FALSE shows exactly `T1005|IR-NYC`, `T1008|CR-LDN`, `T1010|EQ-HKG`, `T1012|FX-LDN`, `T1014|IR-NYC`. `Only in Comparison` shows exactly `T1011|FX-LDN`, `T1015|IR-NYC`. Mismatches in Notional: `T1005|IR-NYC`, `T1014|IR-NYC`; Trade Date: `T1008|CR-LDN`; Counterparty: `T1010|EQ-HKG`; Rate: `T1012|FX-LDN`, `T1014|IR-NYC`. Key search `T101`: the 10 keys `T1010|EQ-HKG` to `T1019|EQ-HKG`; `T1021` (Only in Reference): no rows. Clearing the filter shows all 20 rows.
+Run `RS-04` (the `Main` Setup). All Match = FALSE shows exactly `T1005|IR-NYC`, `T1008|CR-LDN`, `T1010|EQ-HKG`, `T1012|FX-LDN`, `T1014|IR-NYC`. `Only in Comparison.xlsx` shows exactly `T1011|FX-LDN`, `T1015|IR-NYC`. Mismatches in Notional: `T1005|IR-NYC`, `T1014|IR-NYC`; Trade Date: `T1008|CR-LDN`; Counterparty: `T1010|EQ-HKG`; Rate: `T1012|FX-LDN`, `T1014|IR-NYC`. Key search `T101`: the 10 keys `T1010|EQ-HKG` to `T1019|EQ-HKG`; `T1021` (Only in Reference): no rows. Clearing the filter shows all 20 rows.
 
 **Notes**
 
@@ -2748,7 +2748,7 @@ Run `RS-04` reuses the `Main` Setup, because every scenario needs a run. The sea
 
 **Expected outcome**
 
-Run `RS-05` (the DU-06 Setup, First occurrence on both sides): Duplicate Note `T8601` blank; `T8602` `Comparison: first of 3 rows used`; `T8603` `Reference: first of 2 rows used`; `T8604` `Comparison: first of 2 rows used; Reference: first of 2 rows used`. Run `DU-07` (Last occurrence): `T8702` `Comparison: last of 3 rows used`, `T8703` `Reference: last of 2 rows used`, `T8704` `Comparison: last of 2 rows used; Reference: last of 2 rows used`. Run `DU-08`: `T8803` `Comparison: first of 2 rows used`. The values shown are those of the row used.
+Run `RS-05` (the DU-06 Setup, First occurrence on both sides): Duplicate Note `T8601` blank; `T8602` `Comparison.xlsx: first of 3 rows used`; `T8603` `Reference.xlsx: first of 2 rows used`; `T8604` `Comparison.xlsx: first of 2 rows used; Reference.xlsx: first of 2 rows used`. Run `DU-07` (Last occurrence): `T8702` `Comparison.xlsx: last of 3 rows used`, `T8703` `Reference.xlsx: last of 2 rows used`, `T8704` `Comparison.xlsx: last of 2 rows used; Reference.xlsx: last of 2 rows used`. Run `DU-08`: `T8803` `Comparison.xlsx: first of 2 rows used`. The values shown are those of the row used.
 
 **Notes**
 
@@ -2819,6 +2819,130 @@ For every scenario run whose expectation is `full`, or `sameResultsAs` with a ch
 **Notes**
 
 Run `RS-08` reuses the `Main` Setup, because every scenario needs a run. The referenced scenarios are those listed in `expected/RS-08.json`: every scenario, other than RS-08 and EX-07, with a run whose expectation is `full` or whose `sameResultsAs` chain ends at a `full` expectation. `npm run check:test-data` enforces the list. Runs whose chain ends at a summary-only run (`RS-07` and `EX-09` name `DU-12`, `UI-13` names `DU-09-aggregated`) have no expected grid and are not included.
+
+### LB-01 — Files with different names
+
+- **Kind:** results-screen
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Large Comparison.xlsx`, `Large Reference.xlsx`
+
+**Setup `LB-01`** (`setups/LB-01.pramaan.json`)
+
+- Comparison: file `Large Comparison.xlsx`, sheet `Trades`; aggregation None; duplicate handling Exclude
+- Reference: file `Large Reference.xlsx`, sheet `Trades`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Labels `Large Comparison` and `Large Reference`: each file name without its extension (rule 1).
+
+**Notes**
+
+Run `LB-01` reuses the Setup of run `UI-19`.
+
+### LB-02 — Files named after the roles (`Comparison.xlsx` against `Comparison.csv`)
+
+- **Kind:** results-screen
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Comparison.csv`
+
+**Setup `LB-02`** (`setups/LB-02.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Comparison.csv`, sheet `Comparison`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Labels `Comparison.xlsx` and `Comparison.csv`: a file name that is `Comparison` or `Reference` without its extension keeps the extension, so the label never reads as the other role.
+
+### LB-03 — One workbook, two sheets
+
+- **Kind:** results-screen
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`
+
+**Setup `LB-03`** (`setups/LB-03.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Comparison.xlsx`, sheet `IN-13`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Counterparty` = Reference `Counterparty`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Labels `Comparison · Main` and `Comparison · IN-13`: the file names are the same, so each label is the file name without its extension, then ` · ` and the sheet (rule 3).
+
+### LB-04 — Same file and sheet on both sides
+
+- **Kind:** results-screen
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`
+
+**Setup `LB-04`** (`setups/LB-04.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Reference: file `Comparison.xlsx`, sheet `Main`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`; Comparison `Book` = Reference `Book`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`; Comparison `Trade Date` = Reference `Trade Date`; Comparison `Counterparty` = Reference `Counterparty`; Comparison `Rate` = Reference `Rate`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Labels `Comparison · Main (Comparison)` and `Comparison · Main (Reference)`: the role is added in brackets (rule 4).
+
+**Notes**
+
+Run `LB-04` reuses the Setup of run `UI-09`.
+
+### LB-05 — File and sheet names written decomposed (as macOS can)
+
+- **Kind:** results-screen
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Société.xlsx`
+
+**Setup `LB-05`** (`setups/LB-05.pramaan.json`)
+
+- Comparison: file `Société.xlsx`, sheet `Opérations`; aggregation None; duplicate handling Exclude
+- Reference: file `Société.xlsx`, sheet `Référence`; aggregation None; duplicate handling Exclude
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Counterparty` = Reference `Counterparty`; Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Labels `Société · Opérations` and `Société · Référence`, written NFC although the Setup names the file and sheets in NFD (rule 3: one workbook on both sides).
+
+**Notes**
+
+Run `LB-05` reuses the Setup of run `UI-25 Société`, written to `setups/`.
+
+### LB-06 — Swap
+
+- **Kind:** results-screen
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Reference.xlsx`
+
+**Setup `LB-06`** (`setups/LB-06.pramaan.json`)
+
+- Comparison: file `Reference.xlsx`, sheet `UI-10b`; aggregation None; duplicate handling Last occurrence
+- Reference: file `Comparison.xlsx`, sheet `UI-10a`; aggregation Aggregate by key; duplicate handling First occurrence
+- Key Pairs: Comparison `TradeRef` = Reference `Trade ID`; Comparison `Portfolio` = Reference `Book`
+- Compare Pairs: Comparison `Notional Amt` = Reference `Notional` (Sum); Comparison `Cpty Name` = Reference `Counterparty` (Count)
+- Threshold: 0.01; Ignore sign: on
+
+**Expected outcome**
+
+Labels `Reference.xlsx` (Comparison side) and `Comparison.xlsx` (Reference side): they follow the files through the Swap. The key counts read `Only in Reference.xlsx` for keys only on the Comparison side; the legend reads `Comparison: Reference.xlsx · UI-10b` and `Reference: Comparison.xlsx · UI-10a`.
+
+**Notes**
+
+Run `LB-06` reuses the Setup of run `UI-10-swapped` (Setup `UI-10` after Swap).
 
 ### EX-01 — Export to the folder
 
@@ -2924,7 +3048,7 @@ Run `EX-04` reuses the `Main` Setup, because every scenario needs a run.
 
 **Expected outcome**
 
-Cells hold original values with original types: number cells as numbers with their number format (`Main`: `#,##0.00`, `0.00%`), text as text (`Main` T1004 Reference `Notional Amt` stays the text `2500000`), date cells as dates formatted `dd/mm/yyyy`, booleans as booleans (TX-05), Excel error values as the text of the code (BL-06 `#N/A`, `#REF!`); Match and All Match as booleans, except `Only in Comparison`, which is text; aggregated results as numbers (AG-01).
+Cells hold original values with original types: number cells as numbers with their number format (`Main`: `#,##0.00`, `0.00%`), text as text (`Main` T1004 Reference `Notional Amt` stays the text `2500000`), date cells as dates formatted `dd/mm/yyyy`, booleans as booleans (TX-05), Excel error values as the text of the code (BL-06 `#N/A`, `#REF!`); Match and All Match as booleans, except `Only in Comparison.xlsx`, which is text; aggregated results as numbers (AG-01).
 
 **Notes**
 
@@ -2946,11 +3070,11 @@ Run `EX-05` reuses the `Main` Setup, because every scenario needs a run. Not ass
 
 **Expected outcome**
 
-Results sheet of run `EX-06` (the `Main` Setup): the 6 FALSE Match cells and the 5 FALSE All Match cells are filled light red `#FFC7CE`; the `Only in Comparison` Key Status and All Match cells of `T1011|FX-LDN` and `T1015|IR-NYC` light amber `#FFEB9C`. Annotated Comparison: the 6 FALSE Match cells light red. On every sheet the header row is bold, frozen and has a filter.
+Results sheet of run `EX-06` (the `Main` Setup): the 6 FALSE Match cells and the 5 FALSE All Match cells are filled light red `#FFC7CE`; the `Only in Comparison.xlsx` Key Status and All Match cells of `T1011|FX-LDN` and `T1015|IR-NYC` light amber `#FFEB9C`. Annotated Comparison: the 6 FALSE Match cells light red. On every sheet the header row is bold, frozen and has a filter.
 
 **Notes**
 
-Run `EX-06` reuses the `Main` Setup, because every scenario needs a run. Ruling (for owner confirmation): §9.4 asks only for light red FALSE cells on the Annotated Comparison sheet, so whether its `Only in Comparison` Key Status cells are amber is not asserted.
+Run `EX-06` reuses the `Main` Setup, because every scenario needs a run. Ruling (for owner confirmation): §9.4 asks only for light red FALSE cells on the Annotated Comparison sheet, so whether its `Only in Comparison.xlsx` Key Status cells are amber is not asserted.
 
 ### EX-07 — Results sheet against the screen
 
@@ -2989,11 +3113,11 @@ Run `EX-07` reuses the `Main` Setup, because every scenario needs a run. The ref
 
 **Expected outcome**
 
-The Annotated Comparison sheet of run `EX-08` has the header row `Key`, `Key Status`, `Duplicate Note`, `Trade ID`, `Book`, `Notional`, `Notional_Reference (2)`, `Notional_Match`, `Notional_Reference`, `Counterparty`, `Counterparty_Reference`, `Counterparty_Match`, `Currency`: the sheet already has `Notional_Reference`, so the inserted header gets ` (2)`. Every source row is included in source row order: rows 2, 3, 5 `Found` (E0802 `Notional_Reference (2)` 2500000, `Notional_Match` FALSE, while the existing `Notional_Reference` keeps 2400000; E0803 `Counterparty` `#N/A`, `Counterparty_Match` FALSE), row 4 (empty, skipped) with blank added columns, row 6 `Only in Comparison` with blank `_Reference` and `_Match` cells. Engine results: 3 keys `Found`, 1 `Only in Comparison` (`E0804|CR-LDN`), 1 `Only in Reference` (`E0805|`, a partly blank key); mismatches Notional 1, Counterparty 1; All Match FALSE 2; data issues: 2 `Excel error value`, 1 `Partly blank key`.
+The Annotated Comparison sheet of run `EX-08` has the header row `Key`, `Key Status`, `Duplicate Note`, `Trade ID`, `Book`, `Notional`, `Notional_Reference.xlsx (2)`, `Notional_Match`, `Notional_Reference.xlsx`, `Counterparty`, `Counterparty_Reference.xlsx`, `Counterparty_Match`, `Currency`: the sheet already has `Notional_Reference.xlsx`, so the inserted header (named after the Reference side label, F26) gets ` (2)`. Every source row is included in source row order: rows 2, 3, 5 `Found` (E0802 `Notional_Reference.xlsx (2)` 2500000, `Notional_Match` FALSE, while the existing `Notional_Reference.xlsx` keeps 2400000; E0803 `Counterparty` `#N/A`, `Counterparty_Match` FALSE), row 4 (empty, skipped) with blank added columns, row 6 `Only in Comparison.xlsx` with blank `_Reference.xlsx` and `_Match` cells. Engine results: 3 keys `Found`, 1 `Only in Comparison` (`E0804|CR-LDN`), 1 `Only in Reference` (`E0805|`, a partly blank key); mismatches Notional 1, Counterparty 1; All Match FALSE 2; data issues: 2 `Excel error value`, 1 `Partly blank key`.
 
 **Notes**
 
-Rulings (for owner confirmation): (1) the Annotated Comparison `Key` is the displayed key of that row (§6.2 "the row being shown"), as for the Duplicates sheet; (2) the sheet keeps the source row numbers: sheet row n holds source row n (header row 1), so a skipped empty row stays in place with every cell blank; (3) a `Duplicate (not used)` or `Duplicate (excluded)` row's `Duplicate Note`, `<Column>_Reference` and `<Column>_Match` cells are not asserted (SPEC leaves them open); (4) the row used for a key (`Found` or `Only in Comparison`) carries the grid's Duplicate Note for that key, even when the note is about the other side (the Annotated Comparison of run `DU-06`, asserted in `expected/EX-08.json`: row 6 `T8603`, a key that repeats only in Reference, has the Duplicate Note `Reference: first of 2 rows used`). Trade IDs are 5 characters and Books 6 on every row, so no Key Pair is padded. The sheet also gives RS-06 a run with an exception and data issues of two types on both sides.
+Rulings (for owner confirmation): (1) the Annotated Comparison `Key` is the displayed key of that row (§6.2 "the row being shown"), as for the Duplicates sheet; (2) the sheet keeps the source row numbers: sheet row n holds source row n (header row 1), so a skipped empty row stays in place with every cell blank; (3) a `Duplicate (not used)` or `Duplicate (excluded)` row's `Duplicate Note`, `<Column>_<Reference side label>` and `<Column>_Match` cells are not asserted (SPEC leaves them open); (4) the row used for a key (`Found` or `Only in Comparison`) carries the grid's Duplicate Note for that key, even when the note is about the other side (the Annotated Comparison of run `DU-06`, asserted in `expected/EX-08.json`: row 6 `T8603`, a key that repeats only in Reference, has the Duplicate Note `Reference.xlsx: first of 2 rows used`). Trade IDs are 5 characters and Books 6 on every row, so no Key Pair is padded. The sheet also gives RS-06 a run with an exception and data issues of two types on both sides.
 
 ### EX-09 — Duplicates sheet
 

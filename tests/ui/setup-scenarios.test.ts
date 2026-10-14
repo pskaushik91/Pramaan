@@ -8,6 +8,7 @@ import { duplicateReview, startRun, displayText, readSheet } from '../../src/eng
 import { setupFileSchema, type SetupFile } from '../../src/setup/setup-file';
 import { aggregationLine, duplicatePopupText, exampleKeys, keyCheckLines, mergedCellsNote } from '../../src/ui/state/messages';
 import { keyCheck } from '../../src/engine';
+import { sideLabels, sideLabelsOf, type SideLabels } from '../../src/ui/state/labels';
 import {
   movePair,
   removePair,
@@ -37,9 +38,11 @@ const saved = (state: SetupState): SetupFile => {
   if (!result.ok) throw new Error(result.message);
   return setupFileSchema.parse(result.file);
 };
+/** The full side labels of the setup screen's choice (F26); the screen shows them shortened, equal for these runs. */
+const labelsOf = (state: SetupState): SideLabels => sideLabelsOf(state, false)!;
 const lines = (state: SetupState) => {
   const check = keyCheck(checkSides(state), toEngineSetup(state).keyPairs);
-  return check ? keyCheckLines(check).map((line) => line.text) : [];
+  return check ? keyCheckLines(check, labelsOf(state)).map((line) => line.text) : [];
 };
 
 const assertions = expectedFiles.flatMap((file) => (file.assertions ?? []).map((assertion) => ({ id: file.id, assertion })));
@@ -62,7 +65,7 @@ describe('duplicate pop-up for every duplicatePopup assertion (SPEC §6.5)', () 
     });
     expect(started.ok).toBe(true);
     if (!started.ok) return;
-    expect(started.duplicateCounts.total > 0 ? duplicatePopupText(started.duplicateCounts) : null).toBe(text);
+    expect(started.duplicateCounts.total > 0 ? duplicatePopupText(started.duplicateCounts, sideLabels(setup)) : null).toBe(text);
   });
 });
 
@@ -71,7 +74,10 @@ describe('setup transitions give the Setups the scenarios name', () => {
     const state = load('UI-10');
     expect(saved(swap(state))).toEqual(loadSetup('UI-10-swapped'));
     expect(saved(swap(swap(state)))).toEqual(loadSetup('UI-10'));
-    expect(lines(swap(state))).toContain('Reference: 4 rows → 3 groups after aggregation');
+    // The aggregated file is on the Reference side after Swap, and its line still names it (F26).
+    expect(lines(state)).toContain('Comparison.xlsx: 4 rows → 3 groups after aggregation');
+    expect(lines(swap(state))).toContain('Comparison.xlsx: 4 rows → 3 groups after aggregation');
+    expect(labelsOf(swap(state))).toEqual({ comparison: 'Reference.xlsx', reference: 'Comparison.xlsx' });
   });
 
   it('DU-09 and UI-12: [Aggregate this side] and the aggregation function column', () => {
@@ -185,15 +191,21 @@ describe('group count in the Aggregation section (decision F20)', () => {
 
   it.each(cases)('$id run $run: $line', ({ run, line }) => {
     const state = load(run);
-    const side = line.startsWith('Comparison') ? 'Comparison' : 'Reference';
-    expect(aggregationLine(keyCheck(checkSides(state), toEngineSetup(state).keyPairs), side)).toBe(line);
+    const labels = labelsOf(state);
+    const side = line.startsWith(`${labels.comparison}: `) ? 'Comparison' : 'Reference';
+    expect(aggregationLine(keyCheck(checkSides(state), toEngineSetup(state).keyPairs), side, labels)).toBe(line);
   });
 
   it('is empty for a side that is not aggregated', () => {
     const main = load('Main');
     const check = keyCheck(checkSides(main), toEngineSetup(main).keyPairs);
-    expect(aggregationLine(check, 'Comparison')).toBeNull();
-    expect(aggregationLine(null, 'Comparison')).toBeNull();
+    expect(aggregationLine(check, 'Comparison', labelsOf(main))).toBeNull();
+    expect(aggregationLine(null, 'Comparison', labelsOf(main))).toBeNull();
+    // No labels yet (a side has no file or sheet chosen): no line, even for an aggregated side.
+    const aggregated = load('DU-09-aggregated');
+    const aggregatedCheck = keyCheck(checkSides(aggregated), toEngineSetup(aggregated).keyPairs);
+    expect(aggregationLine(aggregatedCheck, 'Comparison', labelsOf(aggregated))).toBe('Comparison.xlsx: 7 rows → 4 groups after aggregation');
+    expect(aggregationLine(aggregatedCheck, 'Comparison', null)).toBeNull();
   });
 });
 
