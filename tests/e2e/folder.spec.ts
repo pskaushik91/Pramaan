@@ -212,6 +212,6 @@ test.describe('F30 write access refused when the browser asks', () => {
 test('F30 the Choose folder description says choosing it gives view-only access', async ({ page, folder }) => {
   void folder;
   await expect(page.getByTestId('folder-panel')).toContainText(
-    'Pick the local folder that holds the Comparison and Reference files. Choosing it gives Pramaan view-only access. Files never leave this computer.',
+    'Pick the local folder that holds the Comparison and Reference files. Choosing it gives Pramaan view-only access. Pramaan reads them in this browser and never sends them anywhere.',
   );
 });
