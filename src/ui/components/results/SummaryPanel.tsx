@@ -2,14 +2,16 @@ import { Alert, Box, Divider, Group, Paper, SimpleGrid, Stack, Table, Text, Titl
 import { IconEyeOff } from '@tabler/icons-react';
 import type { ReactNode } from 'react';
 import { useLabelTitle } from '../../labelTitle';
+import type { SideLabels } from '../../state/labels';
 import type { PairLine, SummaryLine, SummaryModel } from '../../state/results';
+import { RoleWithTag } from '../SideTag';
 
 /**
  * The Summary panel (SPEC §9.1): row counts per side, key counts, the results (mismatches per compare column, keys
  * where All Match is FALSE, data issues by type), the note that hidden and filtered rows were included, and the run
  * settings, so the result can be traced back.
  */
-export function SummaryPanel({ model }: { model: SummaryModel }) {
+export function SummaryPanel({ model, labels }: { model: SummaryModel; labels: SideLabels }) {
   const labelTitle = useLabelTitle();
   return (
     <Paper withBorder p="lg" data-testid="summary-panel">
@@ -75,11 +77,12 @@ export function SummaryPanel({ model }: { model: SummaryModel }) {
               <Line group="settings" line={{ label: 'Run at', value: model.settings.ranAt }} stacked />
             </SimpleGrid>
             <SimpleGrid cols={{ base: 1, md: 2 }} spacing="lg">
-              <Pairs title="Key Pairs" testId="summary-key-pairs" pairs={model.settings.keyPairs} withFunction={false} />
+              <Pairs title="Key Pairs" testId="summary-key-pairs" pairs={model.settings.keyPairs} labels={labels} withFunction={false} />
               <Pairs
                 title="Compare Pairs"
                 testId="summary-compare-pairs"
                 pairs={model.settings.comparePairs}
+                labels={labels}
                 withFunction={model.settings.comparePairs.some((pair) => pair.function !== null)}
               />
             </SimpleGrid>
@@ -149,7 +152,7 @@ function Line({ group, line, emphasise, stacked }: { group: string; line: Summar
   );
 }
 
-function Pairs({ title, testId, pairs, withFunction }: { title: string; testId: string; pairs: PairLine[]; withFunction: boolean }) {
+function Pairs({ title, testId, pairs, labels, withFunction }: { title: string; testId: string; pairs: PairLine[]; labels: SideLabels; withFunction: boolean }) {
   return (
     <Box>
       <Text size="sm" fw={600} mb={4}>
@@ -159,8 +162,16 @@ function Pairs({ title, testId, pairs, withFunction }: { title: string; testId: 
         <Table.Thead>
           <Table.Tr>
             <Table.Th w={36}>#</Table.Th>
-            <Table.Th>Comparison header</Table.Th>
-            <Table.Th>Reference header</Table.Th>
+            <Table.Th>
+              <RoleWithTag side="comparison" label={labels.comparison}>
+                Comparison header
+              </RoleWithTag>
+            </Table.Th>
+            <Table.Th>
+              <RoleWithTag side="reference" label={labels.reference}>
+                Reference header
+              </RoleWithTag>
+            </Table.Th>
             {withFunction && <Table.Th>Aggregation function</Table.Th>}
           </Table.Tr>
         </Table.Thead>

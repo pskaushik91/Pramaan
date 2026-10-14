@@ -1,12 +1,12 @@
 /**
- * The owner's usability changes after testing Phase 5 (decisions F19 to F21 and F23 to F25, docs/phase-5-report.md
- * §4.4 to §4.7): the example key under the Key Pairs table, the group count in the Aggregation section, the
+ * The owner's usability changes after testing Phase 5 (decisions F19 to F21, F23 to F25 and F27, docs/phase-5-report.md
+ * §4.4 to §4.7 and §4.9): the example key under the Key Pairs table, the group count in the Aggregation section, the
  * Exceptions description, where the page scrolls to when the results open and when a results tab is chosen, the sheet
- * count in the folder panel, the merged-cells note and where Save setup sits. Chromium runs live folder mode, WebKit
+ * count in the folder panel, the merged-cells note, where Save setup sits and the side labels next to the role words. Chromium runs live folder mode, WebKit
  * read-only folder mode. F22's load pop-up is tested with the other setup tests, in setups.spec.ts.
  */
 import { expect, test } from './support/fixtures';
-import { backToSetup, chooseFileAndSheet, clickRun, keyCheckLines, loadFromDisk, openResultsTab, pairLabel, pick, setAggregation } from './support/app';
+import { backToSetup, chooseFileAndSheet, clickRun, combo, keyCheckLines, loadFromDisk, openResultsTab, pairLabel, pick, setAggregation } from './support/app';
 import { setupPath } from './support/expect-results';
 
 const MAIN_FILES = ['Comparison.xlsx', 'Reference.xlsx'];
@@ -130,4 +130,29 @@ test('F25 Save setup is next to Run, and its notice shows there; Load setup stay
   const notice = page.getByTestId('run-panel').getByTestId('save-setup-notice');
   await expect(notice).toContainText('Saved Pramaan.pramaan.json to');
   await expect(page.getByTestId('folder-panel').getByTestId('setup-notice')).toHaveCount(0);
+});
+
+test('F27 the setup sections name each side by its label next to the role words, and follow Swap', async ({ page, folder }) => {
+  await folder.fill({ only: MAIN_FILES });
+  await folder.choose();
+  const tags = page.getByTestId('side-tag');
+  await chooseFileAndSheet(page, 'Comparison', 'Reference.xlsx', 'Main');
+  // Until both sides have a file and a sheet, only the role words show.
+  await expect(tags).toHaveCount(0);
+  await chooseFileAndSheet(page, 'Reference', 'Comparison.xlsx', 'Main');
+
+  const expectTags = async (comparison: string, reference: string) => {
+    for (const where of ['table-keyPairs', 'aggregation-panel', 'table-comparePairs', 'settings-panel']) {
+      const scope = page.getByTestId(where);
+      await expect(scope.locator('[data-testid=side-tag][data-side=comparison]'), where).toHaveText(comparison);
+      await expect(scope.locator('[data-testid=side-tag][data-side=reference]'), where).toHaveText(reference);
+    }
+  };
+  await expectTags('Reference.xlsx', 'Comparison.xlsx');
+  // The controls keep their role-word names.
+  await expect(combo(page, 'Duplicate handling: Comparison')).toBeVisible();
+  await expect(page.getByRole('radiogroup', { name: 'Reference', exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Swap', exact: true }).click();
+  await expectTags('Comparison.xlsx', 'Reference.xlsx');
 });
