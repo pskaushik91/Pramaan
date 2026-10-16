@@ -27,7 +27,7 @@ export function KeyCheckPanel() {
             <Group key={line.text} gap="sm" justify="space-between" wrap="nowrap" data-testid="key-check-line" data-kind={line.kind}>
               <Group gap={8} wrap="nowrap">
                 <LineIcon line={line} />
-                <Text size="sm" c={line.kind === 'duplicates' || line.kind === 'long-numeric-id' ? 'orange.9' : undefined} data-testid="key-check-text" title={labelTitle(line.text)}>
+                <Text size="sm" c={line.kind === 'duplicates' || line.kind === 'stranded' || line.kind === 'long-numeric-id' ? 'orange.9' : undefined} data-testid="key-check-text" title={labelTitle(line.text)}>
                   {line.text}
                 </Text>
               </Group>

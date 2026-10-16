@@ -2,6 +2,7 @@
 import path from 'node:path';
 import { expect, type Locator, type Page } from '@playwright/test';
 import type { Results, Setup } from '../../../src/engine';
+import { setupFileOf } from '../../../src/setup/setup-file';
 import { TEST_DATA } from './folder';
 
 /** A dropdown, by its label. */
@@ -95,7 +96,7 @@ export async function setAggregation(page: Page, side: 'comparison' | 'reference
 
 /** The Setup on screen, as Save setup would write it: saved with a name and read back from the download or folder. */
 export function setupFileFromSetup(setup: Setup) {
-  return { format: 'pramaan-setup', formatVersion: 1, ...setup };
+  return setupFileOf(setup);
 }
 
 /**
@@ -250,4 +251,40 @@ export async function readWholeResultsGrid(page: Page): Promise<ScreenTable> {
   }
   expect(rows.size, 'rows read from the results grid').toBe(shown);
   return { headers, rows: [...rows.values()].sort((a, b) => a.index - b.index) };
+}
+
+/** A row filter's block in the Row filters section (F31): `n` is 1-based, per side. */
+export function filterBlock(page: Page, side: 'comparison' | 'reference', n: number): Locator {
+  return page.getByTestId(`filter-${side}-${n}`);
+}
+
+/** A row filter's effect line (design §7.1). */
+export function filterEffect(page: Page, side: 'comparison' | 'reference', n: number): Locator {
+  return page.getByTestId(`filter-effect-${side}-${n}`);
+}
+
+/** A side's total next to its heading in the Row filters section (design §7.2). */
+export function filterTotal(page: Page, side: 'comparison' | 'reference'): Locator {
+  return page.getByTestId(`filters-total-${side}`);
+}
+
+/** A row filter's value box (an input, whichever control the condition uses). */
+export function filterValue(page: Page, side: 'comparison' | 'reference', n: number): Locator {
+  const role = side === 'comparison' ? 'Comparison' : 'Reference';
+  return filterBlock(page, side, n).locator(`input[aria-label="${role} filter ${n} value"]`);
+}
+
+/** The tags of a list filter's value box (In list, Not in list). */
+export function filterPills(page: Page, side: 'comparison' | 'reference', n: number): Locator {
+  return filterBlock(page, side, n).locator('.mantine-TagsInput-pill');
+}
+
+/** Pastes text into an input as the clipboard would, for example a column copied from Excel. */
+export async function pasteInto(input: Locator, text: string): Promise<void> {
+  await input.focus();
+  await input.evaluate((el, pasted) => {
+    const data = new DataTransfer();
+    data.setData('text/plain', pasted);
+    el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+  }, text);
 }
