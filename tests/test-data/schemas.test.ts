@@ -103,8 +103,29 @@ describe('setupFileSchema', () => {
     const s = { ...validSetup, threshold: -1, keyPairs: [{ comparison: null, reference: null }] };
     expect(setupFileSchema.safeParse(s).success).toBe(true);
   });
-  it('rejects formatVersion 2', () => {
+  it('rejects formatVersion 3', () => {
+    expect(setupFileSchema.safeParse({ ...validSetup, formatVersion: 3 }).success).toBe(false);
+  });
+  it('parses a version 2 setup, which has filters on each side', () => {
+    const filters = [{ column: 'Desk', condition: 'In list', values: ['FX', 'Rates'] }, { column: null, condition: 'Is null', values: [] }];
+    const v2 = {
+      ...validSetup,
+      formatVersion: 2,
+      comparison: { ...validSetup.comparison, filters },
+      reference: { ...validSetup.reference, filters: [] },
+    };
+    expect(setupFileSchema.safeParse(v2).success).toBe(true);
+  });
+  it('rejects a version 2 setup with no filters on a side, and a version 1 setup with filters', () => {
     expect(setupFileSchema.safeParse({ ...validSetup, formatVersion: 2 }).success).toBe(false);
+    const v1WithFilters = { ...validSetup, comparison: { ...validSetup.comparison, filters: [] } };
+    expect(setupFileSchema.safeParse(v1WithFilters).success).toBe(false);
+  });
+  it('rejects an unknown filter condition and an extra key in a filter', () => {
+    const side = (filter: object) => ({ ...validSetup.comparison, filters: [filter] });
+    const v2 = (filter: object) => ({ ...validSetup, formatVersion: 2, comparison: side(filter), reference: { ...validSetup.reference, filters: [] } });
+    expect(setupFileSchema.safeParse(v2({ column: 'Desk', condition: 'Starts with', values: [] })).success).toBe(false);
+    expect(setupFileSchema.safeParse(v2({ column: 'Desk', condition: 'Is null', values: [], extra: 1 })).success).toBe(false);
   });
   it('rejects an extra key', () => {
     expect(setupFileSchema.safeParse({ ...validSetup, extra: 1 }).success).toBe(false);

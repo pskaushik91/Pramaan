@@ -249,7 +249,9 @@ class TestDataChecker {
     // A run marked allowMissing names a missing file or sheet on purpose (a validation scenario).
     if (allowMissing) return result.data;
     for (const side of ['comparison', 'reference'] as const) {
-      this.checkSetupSheet(scenario, runName, side, result.data[side].file, result.data[side].sheet);
+      const { file, sheet } = result.data[side];
+      this.checkSetupSheet(scenario, runName, side, file, sheet);
+      if (result.data.formatVersion === 2) this.checkFilterColumns(scenario, runName, side, file, sheet, result.data[side].filters);
     }
     return result.data;
   }
@@ -263,6 +265,19 @@ class TestDataChecker {
     for (const s of this.opts.scenarios) for (const f of s.files ?? []) add(f);
     for (const f of specialFiles()) add(f);
     return paths;
+  }
+
+  /** Each non-null filter column must be a header in row 1 of its sheet (F31). */
+  private checkFilterColumns(scenario: Scenario, runName: string, side: string, file: string, sheet: string, filters: readonly { column: string | null }[]): void {
+    const actual = this.listing.get(nfc(file));
+    if (actual === undefined || this.exempt.has(nfc(file))) return; // reported by checkSetupSheet, or unreadable by design
+    const loaded = this.loadSheet(actual, sheet);
+    if ('problem' in loaded) return; // reported by checkSetupSheet
+    for (const { column } of filters) {
+      if (column !== null && !loaded.sheet.headers.has(normaliseHeader(column))) {
+        this.problem(scenario.id, `run "${runName}": ${side} filter column "${column}" is not in row 1 of the ${side} sheet`);
+      }
+    }
   }
 
   private checkSetupSheet(scenario: Scenario, runName: string, side: string, file: string, sheet: string): void {

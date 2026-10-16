@@ -1,12 +1,15 @@
 /**
- * The setup file format (SPEC §4.9), format version 1. It holds names and settings only, never data from the input
- * files. Phase 0 defined this schema for the test data; the app reads and writes the same. Save setup writes
- * `Pramaan.pramaan.json`; a folder's saved setups are found by content, whatever their names (decision F22).
+ * The setup file format (SPEC §4.9), format versions 1 and 2. It holds names and settings only, never data from the
+ * input files. Phase 0 defined version 1 for the test data. Version 2 (F31) adds the row filters of each side. A
+ * Setup with no row filters is written as version 1, exactly as before, so older copies of the app can still read it.
+ * Save setup writes `Pramaan.pramaan.json`; a folder's saved setups are found by content, whatever their names
+ * (decision F22).
  */
 import { z } from 'zod';
+import { FILTER_CONDITIONS, hasFilters, type Setup } from '../engine';
 
 export const SETUP_FORMAT = 'pramaan-setup';
-export const SETUP_FORMAT_VERSION = 1;
+export const SETUP_FORMAT_VERSIONS = [1, 2] as const;
 
 /** The name Save setup gives a new setup file (decision F22: one setup per folder). */
 export const SAVED_SETUP_FILE_NAME = 'Pramaan.pramaan.json';
@@ -14,20 +17,24 @@ export const SAVED_SETUP_FILE_NAME = 'Pramaan.pramaan.json';
 /** Larger `.json` files are not read when the folder is scanned: no setup file comes close to this size. */
 export const SETUP_FILE_MAX_BYTES = 1_000_000;
 
-const sideSetup = z.strictObject({
+const sideSetup = {
   file: z.string(),
   sheet: z.string(),
   aggregation: z.enum(['None', 'Aggregate by key']),
   duplicateHandling: z.enum(['Exclude', 'First occurrence', 'Last occurrence']),
+};
+
+const rowFilter = z.strictObject({
+  column: z.string().nullable(),
+  condition: z.enum(FILTER_CONDITIONS),
+  values: z.array(z.string()),
 });
 
 const headerOrNull = z.string().nullable();
 
-export const setupFileSchema = z.strictObject({
+/** Everything outside the two sides, the same in both versions. */
+const body = {
   format: z.literal(SETUP_FORMAT),
-  formatVersion: z.literal(SETUP_FORMAT_VERSION),
-  comparison: sideSetup,
-  reference: sideSetup,
   keyPairs: z.array(z.strictObject({ comparison: headerOrNull, reference: headerOrNull })),
   comparePairs: z.array(
     z.strictObject({
@@ -38,9 +45,62 @@ export const setupFileSchema = z.strictObject({
   ),
   threshold: z.number(), // may be negative in a validation scenario
   ignoreSign: z.boolean(),
+};
+
+const setupFileV1 = z.strictObject({
+  format: body.format,
+  formatVersion: z.literal(1),
+  comparison: z.strictObject(sideSetup),
+  reference: z.strictObject(sideSetup),
+  keyPairs: body.keyPairs,
+  comparePairs: body.comparePairs,
+  threshold: body.threshold,
+  ignoreSign: body.ignoreSign,
 });
 
+const setupFileV2 = z.strictObject({
+  format: body.format,
+  formatVersion: z.literal(2),
+  comparison: z.strictObject({ ...sideSetup, filters: z.array(rowFilter) }),
+  reference: z.strictObject({ ...sideSetup, filters: z.array(rowFilter) }),
+  keyPairs: body.keyPairs,
+  comparePairs: body.comparePairs,
+  threshold: body.threshold,
+  ignoreSign: body.ignoreSign,
+});
+
+export const setupFileSchema = z.discriminatedUnion('formatVersion', [setupFileV1, setupFileV2]);
+
 export type SetupFile = z.infer<typeof setupFileSchema>;
+/** A version 1 file (no row filters): what the Phase 0 test data holds. */
+export type SetupFileV1 = z.infer<typeof setupFileV1>;
+
+/** The engine's Setup for a setup file: a version 1 file has no row filters. */
+export function setupOfFile(file: SetupFile): Setup {
+  const side = (s: SetupFile['comparison']) => ({ ...s, filters: 'filters' in s ? s.filters : [] });
+  const { keyPairs, comparePairs, threshold, ignoreSign } = file;
+  return { comparison: side(file.comparison), reference: side(file.reference), keyPairs, comparePairs, threshold, ignoreSign };
+}
+
+/** The setup file for a Setup: version 1 (no `filters`) when neither side has a row filter, else version 2. */
+export function setupFileOf(setup: Setup): SetupFile {
+  const { comparison, reference, keyPairs, comparePairs, threshold, ignoreSign } = setup;
+  const plain = ({ file, sheet, aggregation, duplicateHandling }: Setup['comparison']) => ({ file, sheet, aggregation, duplicateHandling });
+  if (!hasFilters(setup)) {
+    return { format: SETUP_FORMAT, formatVersion: 1, comparison: plain(comparison), reference: plain(reference), keyPairs, comparePairs, threshold, ignoreSign };
+  }
+  const withFilters = (side: Setup['comparison']) => ({ ...plain(side), filters: side.filters.map(({ column, condition, values }) => ({ column, condition, values })) });
+  return {
+    format: SETUP_FORMAT,
+    formatVersion: 2,
+    comparison: withFilters(comparison),
+    reference: withFilters(reference),
+    keyPairs,
+    comparePairs,
+    threshold,
+    ignoreSign,
+  };
+}
 
 export type SetupFileParse = { ok: true; setup: SetupFile } | { ok: false; message: string };
 
@@ -54,7 +114,7 @@ export function parseSetupFile(text: string): SetupFileParse {
   }
   const header = z.object({ format: z.literal(SETUP_FORMAT), formatVersion: z.number() }).safeParse(json);
   if (!header.success) return { ok: false, message: 'This file is not a Pramaan setup file.' };
-  if (header.data.formatVersion !== SETUP_FORMAT_VERSION) {
+  if (!(SETUP_FORMAT_VERSIONS as readonly number[]).includes(header.data.formatVersion)) {
     return {
       ok: false,
       message: `This setup file has format version ${header.data.formatVersion}, which this version of Pramaan can't read.`,

@@ -326,6 +326,18 @@ describe('loading a setup (SPEC §4.9)', () => {
     expect(toSetupFile(restored.state)).toEqual({ ok: true, file: MAIN });
   });
 
+  it('restores the sides of a version 2 file (restoring its row filters is a later step)', () => {
+    const file: SetupFile = {
+      ...MAIN,
+      formatVersion: 2,
+      comparison: { ...MAIN.comparison, filters: [{ column: 'Desk', condition: 'Equal to', values: ['FX'] }] },
+      reference: { ...MAIN.reference, filters: [] },
+    };
+    const restored = restoreSetup(file, FOLDER, headersOf);
+    expect(restored.notRestored).toEqual([]);
+    expect(toSetupFile(restored.state)).toEqual({ ok: true, file: MAIN });
+  });
+
   it('leaves a missing header empty and lists only it (UI-15)', () => {
     const file = { ...MAIN, comparePairs: [{ comparison: 'Notional', reference: 'Notional Amount', function: null }, ...MAIN.comparePairs.slice(1)] };
     const restored = restoreSetup(file, FOLDER, headersOf);
