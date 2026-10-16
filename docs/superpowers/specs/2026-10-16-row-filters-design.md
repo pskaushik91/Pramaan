@@ -196,8 +196,9 @@ on the other side then becomes `Only in …`.
   It counts the distinct composite keys of the named side's kept rows that are among the composite keys of the
   other side's filtered-out rows and not among its kept rows. Keys that the named side will exclude as duplicates
   (they repeat there, the side is not aggregated and its handling is Exclude) are not counted, so the sentence is
-  exact. Keys of filtered-out rows are padded to the length used for that comparison (§5), extended where a
-  filtered-out value is longer.
+  exact. For this count only, the check builds its own composite keys for every row of both sides, kept and
+  filtered out, with each Key Pair's pad length taken over all of those rows, and compares those. The run's own keys
+  (padded over kept rows, §5) are not affected.
 - Duplicate Review opened from the key check lists kept rows only.
 
 ### 7.4 After the run
@@ -261,7 +262,9 @@ sheet."
 **Suggestions** are the distinct displayed texts of the column, from the sheet as read at selection (after
 unmerging, empty rows skipped). They are ordered by how many rows hold them, then alphabetically, with each count shown,
 for example `FX-LDN · 412`. Values that are equal under §4.3 (`FX-LDN`, `fx-ldn`) are listed once, under the text
-of their first row. Blank cells are not offered. At most 200 suggestions are listed, and typing narrows them. Values
+of their first row: they are grouped by their `interpret()` form (`src/engine/compare.ts`) in one pass, never by
+comparing values in pairs. The count is shown through the option's rendering only: choosing a suggestion stores the
+value text, never the `· 412` part. Blank cells are not offered. At most 200 suggestions are listed, and typing narrows them. Values
 are always stored as typed text, so a setup also works on next month's file.
 
 ### 8.4 State transitions (pure functions, `src/ui/state/setup.ts`)
@@ -334,11 +337,14 @@ Format version **2** adds `filters` to each side's object:
   - `columnSuggestions(sheet, header)`: §8.3.
 - **`prepare.ts`**: `draftSide` applies the filters after skipping empty rows. `PreparedSide` gains
   `filteredOutRows: { row: number; cells: Value[]; displayedKey: string }[]` and keeps `sourceRows` as rows after
-  skipping empty rows (so `sourceRows = rows.length + filteredOutRows.length`). It also gains
-  `strandedKeys: number`, the §7.3 count for keys of this side.
+  skipping empty rows, before filters (so `sourceRows = rows.length + filteredOutRows.length`), for the Summary's
+  `Source rows`. It also gains `strandedKeys: number`, the §7.3 count for keys of this side. Preparing a side whose
+  filters keep no row must work (`padLength`, `rowsByKey` and the key check over an empty row list); no existing
+  scenario has a side with no data rows, so a unit test covers it before RF-12.
 - **`validate.ts`**: §6.
 - **`keycheck.ts`**: `CheckSide` gains `filters`, `checkSetup` passes them through, and `KeyCheckSide` gains
-  `strandedKeys`.
+  `strandedKeys`. `KeyCheckSide.rows`, which feeds every key check line and the Aggregation group line, becomes the
+  kept rows (`prepared.<side>.rows.length`), no longer `sourceRows`. With no filters the two are equal.
 - **`results.ts`**: `SideSummary` gains `filteredOutRows` and `strandedKeys`. `ResultsSide` carries
   `filteredOutRows` for the export.
 - No `Date`, `Intl` or locale use. Every rule reuses `valuesMatch`, `displayText`, `cleanText`, `isBlankValue` and
@@ -369,7 +375,7 @@ Format version **2** adds `filters` to each side's object:
 
 - **SPEC.md**:
   - §2: the term **row filter**; Swap exchanges row filters.
-  - new §4.4a **Row filters** (§4 and §8 of this spec).
+  - new §4.2a **Row filters** (§4 and §8 of this spec).
   - §4.7: the new step.
   - §4.8: the Row filters checks.
   - §4.9: the setup file contents and version.
@@ -398,7 +404,8 @@ Format version **2** adds `filters` to each side's object:
 ### 13.2 Scenarios (SPEC §13, new group "Row filters (RF)")
 
 Each RF scenario gets a sheet named after its ID in `Comparison.xlsx` and `Reference.xlsx`, so no file is added
-to `test-data/` (adding files would change the folder-listing scenarios). Each also gets a v2 Setup in
+to `test-data/` (adding files would change the folder-listing scenarios). IN-01's expected list of the two
+workbooks' sheets gains the RF sheets. That is the only change to an existing expected result. Each also gets a v2 Setup in
 `test-data/setups/` and hand-written expected results in `test-data/expected/` (Phase 0 method: reasoned from the
 spec, never by running app code).
 
