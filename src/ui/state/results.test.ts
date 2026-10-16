@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GridRow } from '../../engine';
-import { formatRunTime, gridFilterActive, gridRowHighlights, gridViewOptions, matchText, rowStatusHighlight, valueText } from './results';
+import { filterText, formatRunTime, gridFilterActive, gridRowHighlights, gridViewOptions, matchText, rowStatusHighlight, valueText } from './results';
 
 describe('results view helpers', () => {
   it('formats the run time as dd/mm/yyyy hh:mm in local time', () => {
@@ -68,5 +68,18 @@ describe('results view helpers', () => {
     expect(rowStatusHighlight('Only in Comparison')).toBe('only-in-comparison');
     expect(rowStatusHighlight('Only in Reference')).toBeNull();
     expect(rowStatusHighlight('Found')).toBeNull();
+  });
+});
+
+describe('row filter text (F31, SPEC §7.4)', () => {
+  it('words a filter as column, condition and value', () => {
+    expect(filterText({ column: 'Desk', condition: 'Equal to', values: ['FX-LDN'] })).toBe('Desk Equal to FX-LDN');
+    expect(filterText({ column: 'Status', condition: 'Not in list', values: ['Cancelled', 'Void'] })).toBe('Status Not in list Cancelled; Void');
+    expect(filterText({ column: 'Counterparty', condition: 'Is not null or empty', values: [] })).toBe('Counterparty Is not null or empty');
+  });
+
+  it('uses only the first value of a one-value condition and drops blank values, as the engine does', () => {
+    expect(filterText({ column: 'Desk', condition: 'Contains', values: ['LDN', 'NYC'] })).toBe('Desk Contains LDN');
+    expect(filterText({ column: 'Desk', condition: 'In list', values: ['A', ' ', 'B'] })).toBe('Desk In list A; B');
   });
 });

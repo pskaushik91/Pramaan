@@ -111,6 +111,64 @@ describe('Summary panel (SPEC §9.1)', () => {
     expect(lineValue(model.keyCounts, 'Found')).toBe('5');
   });
 
+  it('RF-04 adds the row filter lines, the stranded sub-line, the note and the filter (F31, SPEC §7.4)', () => {
+    const model = summaryModel({ results: results('RF-04'), ranAt: 0 }, labelsOf('RF-04'));
+    expect(model.rowCounts[0]!.lines.map((line) => [line.label, line.value])).toEqual([
+      ['Source rows', '3'],
+      ['Removed by row filters', '1'],
+      ['Rows compared', '2'],
+      ['Duplicate keys', '0'],
+      ['Duplicate rows', '0'],
+      ['Hidden or filtered in Excel', '0'],
+    ]);
+    expect(model.rowCounts[1]!.lines.map((line) => [line.label, line.value])).toEqual([
+      ['Source rows', '4'],
+      ['Removed by row filters', '0'],
+      ['Rows compared', '4'],
+      ['Duplicate keys', '0'],
+      ['Duplicate rows', '0'],
+      ['Hidden or filtered in Excel', '0'],
+    ]);
+    expect(model.keyCounts).toEqual([
+      { label: 'Found', value: '2' },
+      { label: 'Only in Comparison.xlsx', value: '0' },
+      { label: 'Only in Reference.xlsx', value: '2' },
+      { label: 'of which match rows the row filters removed from Comparison.xlsx', value: '1', sub: true },
+      { label: 'Keys Duplicate (excluded)', value: '0' },
+      { label: 'Rows Duplicate (not used)', value: '0' },
+    ]);
+    expect(model.hiddenRowsNote).toBe('Neither sheet has rows hidden or filtered in Excel. The row filters were then applied.');
+    expect(model.settings.filters).toEqual([{ side: 'Comparison', number: 1, text: 'Desk Equal to FX-LDN' }]);
+  });
+
+  it('RF-09 words list filters with their values joined by semicolons, numbered per side (F31)', () => {
+    const model = summaryModel({ results: results('RF-09'), ranAt: 0 }, labelsOf('RF-09'));
+    expect(model.settings.filters).toEqual([
+      { side: 'Comparison', number: 1, text: 'Desk In list FX-LDN; EQ-TKY' },
+      { side: 'Reference', number: 1, text: 'Desk Not in list IR-NYC; CR-HKG' },
+    ]);
+  });
+
+  it('words the note with the hidden count when a sheet has hidden rows and a row filter was applied (F31)', () => {
+    // IN-13 has 2 hidden or filtered rows in Comparison and 1 in Reference; give its Setup a filter to test the wording.
+    const base = results('IN-13');
+    const filtered: Results = {
+      ...base,
+      setup: { ...base.setup, comparison: { ...base.setup.comparison, filters: [{ column: 'Trade ID', condition: 'Is not null', values: [] }] } },
+    };
+    const model = summaryModel({ results: filtered, ranAt: 0 }, labelsOf('IN-13'));
+    expect(model.hiddenRowsNote).toBe(
+      'Rows hidden or filtered in Excel were included (Comparison.xlsx: 2, Reference.xlsx: 1 hidden or filtered). The row filters were then applied.',
+    );
+  });
+
+  it('a run without row filters has the same lines as before (Main, IN-13)', () => {
+    const main = summaryModel({ results: results('Main'), ranAt: 0 }, labelsOf('Main'));
+    expect(main.rowCounts[0]!.lines.map((line) => line.label)).toEqual(['Source rows', 'Rows compared', 'Duplicate keys', 'Duplicate rows', 'Hidden or filtered rows']);
+    expect(main.keyCounts.some((line) => line.sub)).toBe(false);
+    expect(main.settings.filters).toEqual([]);
+  });
+
   it('counts DU-06 duplicates and rows not used', () => {
     const model = summaryModel({ results: results('DU-06'), ranAt: 0 }, labelsOf('DU-06'));
     expect(model.rowCounts.map((side) => side.lines.slice(0, 4).map((line) => line.value))).toEqual([

@@ -22,8 +22,13 @@ export function SummaryPanel({ model, labels }: { model: SummaryModel; labels: S
 
         <Block title="Key counts">
           <SimpleGrid cols={{ base: 2, sm: 3, md: 5 }} spacing="sm" data-testid="summary-key-counts">
-            {model.keyCounts.map((line) => (
-              <Tile key={line.label} group="keys" line={line} />
+            {keyTiles(model.keyCounts).map(({ line, subs }) => (
+              <Box key={line.label}>
+                <Tile group="keys" line={line} />
+                {subs.map((sub) => (
+                  <SubLine key={sub.label} group="keys" line={sub} />
+                ))}
+              </Box>
             ))}
           </SimpleGrid>
         </Block>
@@ -86,10 +91,87 @@ export function SummaryPanel({ model, labels }: { model: SummaryModel; labels: S
                 withFunction={model.settings.comparePairs.some((pair) => pair.function !== null)}
               />
             </SimpleGrid>
+            {model.settings.filters.length > 0 && <RowFilters filters={model.settings.filters} labels={labels} />}
           </Stack>
         </Block>
       </Stack>
     </Paper>
+  );
+}
+
+/** Each key count with the sub-lines that follow it (F31): they are shown indented under their tile. */
+function keyTiles(lines: SummaryLine[]): { line: SummaryLine; subs: SummaryLine[] }[] {
+  const tiles: { line: SummaryLine; subs: SummaryLine[] }[] = [];
+  for (const line of lines) {
+    if (line.sub && tiles.length > 0) tiles[tiles.length - 1]!.subs.push(line);
+    else tiles.push({ line, subs: [] });
+  }
+  return tiles;
+}
+
+function SubLine({ group, line }: { group: string; line: SummaryLine }) {
+  const labelTitle = useLabelTitle();
+  return (
+    <Group
+      justify="space-between"
+      gap="sm"
+      wrap="nowrap"
+      align="flex-start"
+      ml="sm"
+      mt={4}
+      pl="xs"
+      style={{ borderLeft: '2px solid var(--mantine-color-gray-4)' }}
+      data-testid="summary-line"
+      data-group={group}
+      data-label={line.label}
+      data-sub="true"
+    >
+      <Text size="xs" c="dimmed" title={labelTitle(line.label)}>
+        {line.label}
+      </Text>
+      <Text size="xs" fw={600} data-testid="summary-value">
+        {line.value}
+      </Text>
+    </Group>
+  );
+}
+
+/** The row filters of the run (F31), by side: the side's role word with its label, then one line per filter. */
+function RowFilters({ filters, labels }: { filters: SummaryModel['settings']['filters']; labels: SideLabels }) {
+  return (
+    <Box data-testid="summary-filters">
+      <Text size="sm" fw={600} mb={4}>
+        Row filters
+      </Text>
+      <SimpleGrid cols={{ base: 1, md: 2 }} spacing="lg">
+        {(['Comparison', 'Reference'] as const).map((side) => {
+          const own = filters.filter((filter) => filter.side === side);
+          if (own.length === 0) return null;
+          return (
+            <Table key={side} withTableBorder verticalSpacing={4} fz="sm" data-testid="summary-filter-table" data-side={side}>
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th w={36}>#</Table.Th>
+                  <Table.Th>
+                    <RoleWithTag side={side === 'Comparison' ? 'comparison' : 'reference'} label={side === 'Comparison' ? labels.comparison : labels.reference}>
+                      {side}
+                    </RoleWithTag>
+                  </Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
+                {own.map((filter) => (
+                  <Table.Tr key={filter.number} data-testid="summary-filter">
+                    <Table.Td c="dimmed">{filter.number}</Table.Td>
+                    <Table.Td style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{filter.text}</Table.Td>
+                  </Table.Tr>
+                ))}
+              </Table.Tbody>
+            </Table>
+          );
+        })}
+      </SimpleGrid>
+    </Box>
   );
 }
 

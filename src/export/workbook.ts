@@ -15,6 +15,7 @@ import {
   displayText,
   duplicateReview,
   headersMatch,
+  type FilteredOutRow,
   type Results,
   type ResultRow,
   type Sheet,
@@ -103,21 +104,15 @@ function summaryTable(run: ExportRun, labels: SideLabels): Table {
 
   // The legend: the file and sheet behind each role, in full (SPEC §9.1, §9.4).
   for (const item of legendItems(setup)) line('Files', item.role, text(item.text));
-  for (const side of ['Comparison', 'Reference'] as const) {
-    const counts = summary[pickOf(side)];
-    const aggregated = setup[pickOf(side)].aggregation === 'Aggregate by key';
-    const label = labelOf(side, labels);
-    line('Row counts', `${label}: Source rows`, num(counts.sourceRows));
-    line('Row counts', `${label}: ${aggregated ? 'Groups compared' : 'Rows compared'}`, num(counts.comparedRows));
-    line('Row counts', `${label}: Duplicate keys`, num(counts.duplicateKeys));
-    line('Row counts', `${label}: Duplicate rows`, num(counts.duplicateRows));
-    line('Row counts', `${label}: Hidden or filtered rows`, num(counts.hiddenRows));
+  // The model's lines are display text with a thousands separator; the sheet holds the numbers.
+  const count = (shown: string) => num(Number(shown.replace(/,/g, '')));
+  for (const side of model.rowCounts) for (const entry of side.lines) line('Row counts', `${side.label}: ${entry.label}`, count(entry.value));
+  // A sub-line is written after the line it belongs to: `Only in <label>, of which match rows …` (F31).
+  let parent = '';
+  for (const entry of model.keyCounts) {
+    if (!entry.sub) parent = entry.label;
+    line('Key counts', entry.sub ? `${parent}, ${entry.label}` : entry.label, count(entry.value));
   }
-  line('Key counts', 'Found', num(summary.found));
-  line('Key counts', onlyInText(labels.comparison), num(summary.onlyInComparison));
-  line('Key counts', onlyInText(labels.reference), num(summary.onlyInReference));
-  line('Key counts', 'Keys Duplicate (excluded)', num(summary.duplicateExcludedKeys));
-  line('Key counts', 'Rows Duplicate (not used)', num(summary.duplicateNotUsedRows));
   for (const column of results.compareColumns) line('Results', `Mismatches: ${column}`, num(summary.mismatchesByColumn[column] ?? 0));
   line('Results', 'Keys where All Match is FALSE', num(summary.allMatchFalse));
   const issueTypes = DATA_ISSUE_TYPES.filter((type) => summary.dataIssuesByType[type]);
@@ -132,6 +127,7 @@ function summaryTable(run: ExportRun, labels: SideLabels): Table {
     `${role('Comparison')}: ${pair.comparison}; ${role('Reference')}: ${pair.reference}${pair.function ? `; Function: ${pair.function}` : ''}`;
   model.settings.keyPairs.forEach((pair, i) => line('Run settings', `Key Pair ${i + 1}`, text(pairText(pair))));
   model.settings.comparePairs.forEach((pair, i) => line('Run settings', `Compare Pair ${i + 1}`, text(pairText(pair))));
+  for (const filter of model.settings.filters) line('Run settings', `Row filter ${filter.number}: ${role(filter.side)}`, text(filter.text));
   for (const side of ['Comparison', 'Reference'] as const) line('Run settings', `Aggregation: ${role(side)}`, text(setup[pickOf(side)].aggregation));
   for (const side of ['Comparison', 'Reference'] as const) {
     line('Run settings', `Duplicate handling: ${role(side)}`, text(setup[pickOf(side)].duplicateHandling));
@@ -173,7 +169,8 @@ function uniqueHeader(name: string, existing: readonly string[]): string {
 /**
  * A copy of the Comparison sheet after unmerging, with Key, Key Status and Duplicate Note at the front and
  * `<Column>_<Reference side label>` and `<Column>_Match` after each compared column. Sheet row n holds source row n; a row skipped
- * as empty keeps its (empty) cells and blank added columns.
+ * as empty keeps its (empty) cells and blank added columns, and a row removed by a row filter has its displayed key,
+ * `Filtered out`, its own cells and blank added columns, with no highlight (F31).
  */
 function annotatedTable(run: ExportRun, labels: SideLabels): Table {
   const side = run.results.comparison;
@@ -197,9 +194,21 @@ function annotatedTable(run: ExportRun, labels: SideLabels): Table {
   });
 
   const byRow = new Map<number, ResultRow>(side.rows.map((row) => [row.row, row]));
-  const lastRow = Math.max(1, ...side.rows.map((row) => row.row), ...side.skippedEmptyRows);
+  const removedByRow = new Map<number, FilteredOutRow>(side.filteredOutRows.map((row) => [row.row, row]));
+  const lastRow = Math.max(1, ...side.rows.map((row) => row.row), ...side.filteredOutRows.map((row) => row.row), ...side.skippedEmptyRows);
   const rows: OutCell[][] = [];
   for (let r = 2; r <= lastRow; r++) {
+    const removed = removedByRow.get(r);
+    if (removed) {
+      // A row a row filter removed (F31): its displayed key, `Filtered out`, its own cells, and nothing else added.
+      const out: OutCell[] = [text(removed.displayedKey), text(rowStatusText('Filtered out', labels)), empty];
+      side.headers.forEach((_, c) => {
+        out.push(valueCell(removed.cells[c] ?? null));
+        if (compareIndex.has(c)) out.push(empty, empty);
+      });
+      rows.push(out);
+      continue;
+    }
     const row = byRow.get(r);
     const cells = row ? row.cells : (run.sheets.comparison.rows[r - 1] ?? []);
     const gridRow = row && (row.status === 'Found' || row.status === 'Only in Comparison') ? grid.get(row.compositeKey) : undefined;
