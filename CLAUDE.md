@@ -16,6 +16,7 @@ Status: Phase 0 complete and signed off by the product owner (2026-10-11), inclu
 - At the end of each phase: write `docs/phase-<n>-report.md` (what was built, tests added and their results, deviations from the spec and why, open questions), commit, then **stop**. The next phase starts only after the product owner reviews the report. Phase 1 cannot start until the owner has approved the Phase 0 scenarios and expected results.
 - `test-data/expected/` is the source of truth. It is worked out in Phase 0 by reasoning from the spec, never by running app code. Never change an expected result to make a test pass. If one looks wrong, raise it in the phase report.
 - When the spec is unclear or contradicts itself, ask the owner with AskUserQuestion rather than guessing.
+- Subagents (the Agent tool): never use the Fable model. The most capable model to use is Opus (`claude-opus-5-5`); pick Sonnet or Haiku for lighter work (owner instruction, 2026-10-16).
 
 ## Terminology
 
