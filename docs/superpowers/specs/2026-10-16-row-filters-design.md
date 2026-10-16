@@ -1,6 +1,6 @@
 # Row filters: compare only the rows that pass filters set on each side
 
-Date: 2026-10-16. Status: design approved in conversation by the product owner; this written spec awaits review.
+Date: 2026-10-16. Status: approved by the product owner on 2026-10-16 (written spec reviewed; filter values in setup files confirmed).
 Decision number: **F31** (owner request after Phase 5), to be recorded in `docs/phase-5-report.md` §4.11.
 
 ## 1. Problem
@@ -303,7 +303,7 @@ Format version **2** adds `filters` to each side's object:
   them (minor call M5).
 - A setup file still holds names and settings only. Filter values are typed by the user or chosen from
   suggestions, so they can be values from the files, as a key value can be in a user's notes. SPEC §4.9 is amended to
-  say so.
+  say so. The owner confirmed this on 2026-10-16.
 
 ## 10. Results and export
 
