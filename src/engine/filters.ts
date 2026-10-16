@@ -1,10 +1,12 @@
 /** Row filters (F31, SPEC §4.2a): which rows of a side are compared. Every rule reuses the existing engine rules. */
-import { interpret, valuesMatch } from './compare';
-import { isBlankValue, isPlaceholder } from './numeric';
+import { interpret, valuesMatch, type Interpreted } from './compare';
+import { isoDate, serialToDate } from './dates';
+import { numberToKeyText } from './numbers';
+import { isBlankValue, isPlaceholder, round10 } from './numeric';
 import { dataRows, headerTexts } from './sheet';
 import { cleanText, findHeaderColumns, headersMatch, isBlankText } from './text';
 import { BLANK, type FilterCondition, type RowFilter, type Setup, type Value } from './types';
-import { displayText, isEmptyCell } from './values';
+import { datePartText, displayText, isEmptyCell } from './values';
 import type { Sheet } from './workbook';
 
 /** How many values a condition takes: none, exactly one, or a list of one or more. */
@@ -92,6 +94,61 @@ export function cellPasses(cell: Value, filter: RowFilter, date1904: boolean): b
   }
 }
 
+/** A filter that applies (complete, with its single column). */
+interface ActiveFilter {
+  filter: RowFilter;
+  column: number;
+}
+
+function activeFilters(headers: readonly string[], filters: readonly RowFilter[]): ActiveFilter[] {
+  return filters.flatMap((filter) => {
+    const column = isComplete(headers, filter) ? filterColumn(headers, filter) : null;
+    return column === null ? [] : [{ filter, column }];
+  });
+}
+
+/** Builds each column's equality index once, on first use. */
+function indexCache(rows: readonly { cells: Value[] }[], date1904: boolean): (column: number) => ColumnIndex {
+  const indexes = new Map<number, ColumnIndex>();
+  return (column) => {
+    let index = indexes.get(column);
+    if (!index) {
+      index = new ColumnIndex(
+        rows.map((row) => row.cells[column] ?? BLANK),
+        date1904,
+      );
+      indexes.set(column, index);
+    }
+    return index;
+  };
+}
+
+/**
+ * Whether each row passes one filter. An equality condition is decided once per equality class of the column, through
+ * the column's index, so a long `In list` costs one lookup per value rather than one comparison per row and value.
+ */
+function rowPasses(rows: readonly { cells: Value[] }[], { filter, column }: ActiveFilter, indexOf: (column: number) => ColumnIndex, date1904: boolean): boolean[] {
+  if (EQUALITY_CONDITIONS.has(filter.condition)) {
+    const index = indexOf(column);
+    const passes = index.classPasses(filter);
+    return index.classOf.map((c) => passes[c]!);
+  }
+  return rows.map((row) => cellPasses(row.cells[column] ?? BLANK, filter, date1904));
+}
+
+function splitRows<R extends { cells: Value[] }>(
+  rows: readonly R[],
+  active: readonly ActiveFilter[],
+  indexOf: (column: number) => ColumnIndex,
+  date1904: boolean,
+): { kept: R[]; removed: R[] } {
+  const passes = active.map((entry) => rowPasses(rows, entry, indexOf, date1904));
+  const kept: R[] = [];
+  const removed: R[] = [];
+  rows.forEach((row, i) => (passes.every((p) => p[i]) ? kept : removed).push(row));
+  return { kept, removed };
+}
+
 /** Splits rows into those that pass every complete filter and those that do not. Incomplete filters are ignored. */
 export function applyFilters<R extends { cells: Value[] }>(
   rows: readonly R[],
@@ -99,17 +156,7 @@ export function applyFilters<R extends { cells: Value[] }>(
   filters: readonly RowFilter[],
   date1904: boolean,
 ): { kept: R[]; removed: R[] } {
-  const active = filters.flatMap((filter) => {
-    const column = isComplete(headers, filter) ? filterColumn(headers, filter) : null;
-    return column === null ? [] : [{ filter, column }];
-  });
-  const kept: R[] = [];
-  const removed: R[] = [];
-  for (const row of rows) {
-    const passes = active.every(({ filter, column }) => cellPasses(row.cells[column] ?? { type: 'blank' }, filter, date1904));
-    (passes ? kept : removed).push(row);
-  }
-  return { kept, removed };
+  return splitRows(rows, activeFilters(headers, filters), indexCache(rows, date1904), date1904);
 }
 
 /** True when either side of the Setup has a row filter, complete or not. */
@@ -148,8 +195,7 @@ const WILDCARD_EDGE = /^[%*_?]|[%*_?]$/;
  * Matching depends only on `interpret()` and the sheet's 1904 flag, except that a typed placeholder equals only a text
  * cell holding that placeholder, so a placeholder text cell also carries its cleaned, lower-cased text.
  */
-function equalityKey(cell: Value): string {
-  const form = interpret(cell);
+function equalityKey(cell: Value, form: Interpreted): string {
   let key: string;
   switch (form.kind) {
     case 'error':
@@ -171,16 +217,114 @@ function equalityKey(cell: Value): string {
   return cell.type === 'text' && isPlaceholder(cell.text) ? `${key}${cleanText(cell.text).toLowerCase()}` : key;
 }
 
-/** The equality classes of a column: one representative cell per class, with the number of rows in it. */
-function equalityClasses(cells: readonly Value[]): { cell: Value; rows: number }[] {
-  const classes = new Map<string, { cell: Value; rows: number }>();
-  for (const cell of cells) {
-    const key = equalityKey(cell);
-    const found = classes.get(key);
-    if (found) found.rows += 1;
-    else classes.set(key, { cell, rows: 1 });
+const NONE: readonly number[] = [];
+
+function addTo(map: Map<string, number[]>, key: string, id: number): void {
+  const found = map.get(key);
+  if (found) found.push(id);
+  else map.set(key, [id]);
+}
+
+/**
+ * One column's cells grouped into equality classes, with an index from each typed value's interpreted form to the
+ * classes it equals. `matches(text)` gives exactly the classes whose cells `valueEquals(cell, text)` holds for, under
+ * the order of rules of SPEC §8 with Threshold 0 and Ignore sign off:
+ * - a typed placeholder: the text cells holding that placeholder (ruling R3);
+ * - an error: the cells with the same error (rule 1); a blank: the blank cells (rule 2);
+ * - a date: the date cells with that date and the numbers whose serial is that date (rule 3);
+ * - a number: the numbers equal after rounding to 10 decimal places (rule 4) and the date cells on its serial (rule 3);
+ * - text: the text cells (and booleans) with the same cleaned, lower-cased text (rule 5).
+ * At Threshold 0 two numbers match exactly when they are equal after rounding to 10 decimal places, so a number is
+ * looked up by that rounded value.
+ */
+class ColumnIndex {
+  /** One representative cell per class, with the number of rows in it. */
+  readonly classes: { cell: Value; form: Interpreted; rows: number }[] = [];
+  /** The class of each row, in row order. */
+  readonly classOf: number[];
+  private readonly byKey = new Map<string, number[]>();
+  /** Number classes by the date their serial gives, built on the first typed date. */
+  private bySerialDate: Map<string, number[]> | null = null;
+
+  constructor(
+    cells: readonly Value[],
+    private readonly date1904: boolean,
+  ) {
+    const ids = new Map<string, number>();
+    this.classOf = cells.map((cell) => {
+      const form = interpret(cell);
+      const key = equalityKey(cell, form);
+      let id = ids.get(key);
+      if (id === undefined) {
+        id = this.classes.length;
+        ids.set(key, id);
+        this.classes.push({ cell, form, rows: 0 });
+        this.indexClass(id, cell, form);
+      }
+      this.classes[id]!.rows += 1;
+      return id;
+    });
   }
-  return [...classes.values()];
+
+  private indexClass(id: number, cell: Value, form: Interpreted): void {
+    if (cell.type === 'text' && isPlaceholder(cell.text)) addTo(this.byKey, `p:${cleanText(cell.text).toLowerCase()}`, id);
+    switch (form.kind) {
+      case 'error':
+        return addTo(this.byKey, `e:${form.error}`, id);
+      case 'blank':
+        return addTo(this.byKey, 'b:', id);
+      case 'date':
+        return addTo(this.byKey, `d:${form.date}`, id);
+      case 'number':
+        return addTo(this.byKey, `n:${round10(form.number)}`, id);
+      case 'text':
+        return addTo(this.byKey, `t:${form.text}`, id);
+    }
+  }
+
+  private serialDates(): Map<string, number[]> {
+    if (!this.bySerialDate) {
+      this.bySerialDate = new Map();
+      this.classes.forEach(({ form }, id) => {
+        if (form.kind === 'number') addTo(this.bySerialDate!, isoDate(serialToDate(form.number, this.date1904)), id);
+      });
+    }
+    return this.bySerialDate;
+  }
+
+  /** The classes whose cells equal the typed value (`valueEquals`). */
+  matches(text: string): readonly number[] {
+    if (isPlaceholder(text)) return this.byKey.get(`p:${cleanText(text).toLowerCase()}`) ?? NONE;
+    const form = interpret({ type: 'text', text });
+    switch (form.kind) {
+      case 'error':
+        return this.byKey.get(`e:${form.error}`) ?? NONE;
+      case 'blank':
+        return this.byKey.get('b:') ?? NONE;
+      case 'date':
+        return [...(this.byKey.get(`d:${form.date}`) ?? NONE), ...(this.serialDates().get(form.date) ?? NONE)];
+      case 'number':
+        return [
+          ...(this.byKey.get(`n:${round10(form.number)}`) ?? NONE),
+          ...(this.byKey.get(`d:${isoDate(serialToDate(form.number, this.date1904))}`) ?? NONE),
+        ];
+      case 'text':
+        return this.byKey.get(`t:${form.text}`) ?? NONE;
+    }
+  }
+
+  /** Whether each class passes an `Equal to`, `Not equal to`, `In list` or `Not in list` filter. */
+  classPasses(filter: RowFilter): boolean[] {
+    return this.passesFor(filter, filterValues(filter).map((value) => this.matches(value)));
+  }
+
+  /** Whether each class passes the filter, given the classes each of its values matches. */
+  passesFor(filter: RowFilter, matched: readonly (readonly number[])[]): boolean[] {
+    const negated = filter.condition === 'Not equal to' || filter.condition === 'Not in list';
+    const passes = this.classes.map(() => negated);
+    for (const ids of matched) for (const id of ids) passes[id] = !negated;
+    return passes;
+  }
 }
 
 /**
@@ -191,15 +335,7 @@ export function filterCheck(sheet: Sheet, filters: readonly RowFilter[]): Filter
   const headers = headerTexts(sheet);
   const { rows } = dataRows(sheet);
   const date1904 = sheet.date1904;
-  const classesByColumn = new Map<number, { cell: Value; rows: number }[]>();
-  const classesOf = (column: number) => {
-    let classes = classesByColumn.get(column);
-    if (!classes) {
-      classes = equalityClasses(rows.map((row) => row.cells[column] ?? { type: 'blank' }));
-      classesByColumn.set(column, classes);
-    }
-    return classes;
-  };
+  const indexOf = indexCache(rows, date1904);
 
   const effects = filters.map((filter, index): FilterEffect => {
     const effect: FilterEffect = { incomplete: null, kept: 0, missingValues: [], conflictsWith: null, wildcardHint: false };
@@ -209,11 +345,15 @@ export function filterCheck(sheet: Sheet, filters: readonly RowFilter[]): Filter
     const values = filterValues(filter);
 
     if (EQUALITY_CONDITIONS.has(filter.condition)) {
-      const classes = classesOf(column);
-      for (const { cell, rows: count } of classes) if (cellPasses(cell, filter, date1904)) effect.kept += count;
-      effect.missingValues = values.filter((value) => !classes.some(({ cell }) => valueEquals(cell, value, date1904)));
+      const columnIndex = indexOf(column);
+      const matched = values.map((value) => columnIndex.matches(value));
+      const passes = columnIndex.passesFor(filter, matched);
+      columnIndex.classes.forEach(({ rows: count }, id) => {
+        if (passes[id]) effect.kept += count;
+      });
+      effect.missingValues = values.filter((_, i) => matched[i]!.length === 0);
     } else {
-      for (const row of rows) if (cellPasses(row.cells[column] ?? { type: 'blank' }, filter, date1904)) effect.kept += 1;
+      for (const row of rows) if (cellPasses(row.cells[column] ?? BLANK, filter, date1904)) effect.kept += 1;
     }
 
     if (filter.condition === 'Equal to') {
@@ -236,18 +376,34 @@ export function filterCheck(sheet: Sheet, filters: readonly RowFilter[]): Filter
     return effect;
   });
 
-  return { rows: rows.length, kept: applyFilters(rows, headers, filters, date1904).kept.length, filters: effects };
+  return { rows: rows.length, kept: splitRows(rows, activeFilters(headers, filters), indexOf, date1904).kept.length, filters: effects };
 }
 
 /** The most suggestions a Value control lists (design §8.3). */
 const MAX_SUGGESTIONS = 200;
 
 /**
+ * The text a filter value control offers for a class of cells (ruling R16): the displayed text when it equals the
+ * cell under the filter equality; otherwise the exact value, so that choosing it keeps the cell's rows. A number is
+ * written in its shortest exact form (as in keys), and a date cell whose displayed text is not date-like as
+ * `dd/mm/yyyy`.
+ */
+function suggestionText(cell: Value, form: Interpreted, date1904: boolean): string {
+  const shown = cleanText(displayText(cell));
+  if (valueEquals(cell, shown, date1904)) return shown;
+  if (form.kind === 'number') return numberToKeyText(form.number);
+  if (form.kind === 'date' && cell.type === 'date') return datePartText(cell);
+  return shown;
+}
+
+/**
  * The values a filter on this column can suggest (design §8.3): the distinct displayed texts of the column as read
  * (unmerged, empty rows skipped), with how many rows hold each. Values equal under the comparison rules are listed
  * once, under the text of their first row, grouped like `filterCheck`'s equality classes (their `interpret()` form,
- * with a placeholder kept apart by its text, ruling R3). Empty cells and cells holding only spaces are left out;
- * `N/A`, `NULL` and `nil` are offered as written (ruling R4). Ordered by count, then by text ignoring case; at most 200.
+ * with a placeholder kept apart by its text, ruling R3). A number whose displayed text would not equal it (a rounded
+ * display, for example) is offered as its exact value, and classes offered under the same text are listed once with
+ * their rows added up (ruling R16). Empty cells and cells holding only spaces are left out; `N/A`, `NULL` and `nil`
+ * are offered as written (ruling R4). Ordered by count, then by text ignoring case; at most 200.
  */
 export function columnSuggestions(sheet: Sheet, header: string): { value: string; rows: number }[] {
   const columns = findHeaderColumns(headerTexts(sheet), header);
@@ -256,11 +412,17 @@ export function columnSuggestions(sheet: Sheet, header: string): { value: string
   const cells = dataRows(sheet)
     .rows.map((row) => row.cells[column] ?? BLANK)
     .filter((cell) => !isEmptyCell(cell));
-  const groups = equalityClasses(cells).map(({ cell, rows }) => ({ value: cleanText(displayText(cell)), rows }));
-  const byText = (a: string, b: string) => {
+  const byText = new Map<string, { value: string; rows: number }>();
+  for (const { cell, form, rows } of new ColumnIndex(cells, sheet.date1904).classes) {
+    const value = suggestionText(cell, form, sheet.date1904);
+    const found = byText.get(value);
+    if (found) found.rows += rows;
+    else byText.set(value, { value, rows });
+  }
+  const textOrder = (a: string, b: string) => {
     const x = a.toLowerCase();
     const y = b.toLowerCase();
     return x < y ? -1 : x > y ? 1 : 0;
   };
-  return groups.sort((a, b) => b.rows - a.rows || byText(a.value, b.value)).slice(0, MAX_SUGGESTIONS);
+  return [...byText.values()].sort((a, b) => b.rows - a.rows || textOrder(a.value, b.value)).slice(0, MAX_SUGGESTIONS);
 }

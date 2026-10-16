@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { applyFilters, cellPasses, columnSuggestions, conditionValues, filterCheck, filterColumn, filterValues, hasFilters, isComplete } from './filters';
+import { applyFilters, cellPasses, columnSuggestions, conditionValues, filterCheck, filterColumn, filterValues, hasFilters, isComplete, valueEquals } from './filters';
+import { dataRows } from './sheet';
+import { displayText } from './values';
 import { sheet, type CellInput } from '../../tests/engine/sheets';
 import { FILTER_CONDITIONS, type FilterCondition, type RowFilter, type Setup, type Value } from './types';
 
@@ -220,6 +222,119 @@ describe('applyFilters', () => {
   });
 });
 
+describe('the indexed equality agrees with valueEquals cell by cell (SPEC §4.2a)', () => {
+  const num = (number: number, display = String(number), format = 'General'): Value => ({ type: 'number', number, display, format });
+  const date = (iso: string, serial: number, display: string): Value => ({ type: 'date', date: iso, display, serial, format: 'dd/mm/yyyy' });
+  const column: Value[] = [
+    // Numbers, rounded displays and numbers that equal only after rounding to 10 decimal places.
+    num(1000, '1,000.00', '#,##0.00'),
+    num(1),
+    num(1.00000000001),
+    num(1.0000000001),
+    num(0.1 + 0.2),
+    num(0.3),
+    num(1e-11),
+    num(0),
+    num(-0),
+    num(-5),
+    num(45000.99999999999),
+    num(45001),
+    num(46461), // 15/03/2027 in the 1900 system
+    num(44999), // 15/03/2027 in the 1904 system
+    num(46461.75, '46461.75'),
+    num(1234.5678, '1,234.57', '#,##0.00'),
+    num(1.25, '1 1/4', '# ?/?'),
+    num(0.5208333333333334, '12:30', 'hh:mm'),
+    num(0.05, '5%', '0%'),
+    num(123456789012345680),
+    // Numeric text.
+    text('1000'),
+    text('$1,000'),
+    text('(500)'),
+    text('500-'),
+    text('5%'),
+    text('1,5'),
+    text('1e3'),
+    text(' 12 '),
+    text('-'),
+    // Dates and date-like text.
+    date('2027-03-15', 46461, '15/03/2027'),
+    date('2027-03-15', 46461.5, '15/03/2027 12:00'),
+    date('2027-03-16', 46462, '16-Mar-27'),
+    text('15/03/2027'),
+    text('2027-03-15'),
+    text('15-Mar-2027'),
+    text('15/03/2027 25:00'),
+    text('31/02/2027'),
+    // Text: case, spaces and line breaks.
+    text('FX-LDN'),
+    text('fx-ldn '),
+    text('Fx-Ldn'),
+    text('a  b'),
+    text('\nline'),
+    text('NA'),
+    text('TRUE'),
+    text('false'),
+    // Booleans and errors.
+    { type: 'boolean', boolean: true },
+    { type: 'boolean', boolean: false },
+    { type: 'error', error: '#N/A' },
+    { type: 'error', error: '#DIV/0!' },
+    text('#N/A'),
+    text(' #REF! '),
+    // Placeholders and blanks.
+    text('N/A'),
+    text('n/a '),
+    text('NULL'),
+    text('nil'),
+    text('NIL'),
+    { type: 'blank' },
+    { type: 'blank', uncachedFormula: true },
+    text('   '),
+  ];
+  const typed = [
+    ...new Set([
+      ...column.map((cell) => displayText(cell)).filter((v) => v.trim() !== ''),
+      ...['1', '1.0', '1.00000000001', '0.30000000000000004', '0.3', '0', '-0', '1e-11', '45001', '45000.99999999999'],
+      ...['46461', '44999', '46461.9', '16/03/2027', '1,000', '$1,000.00', '0.05', '1234.5678', '-5', '(5)'],
+      ...['true', 'TRUE', 'False', '#n/a', 'n/a', 'Nil ', 'null', 'x', '  FX-LDN ', 'line', 'a b', '123456789012345680'],
+    ]),
+  ];
+  const headers = ['V'];
+  const rows = column.map((cell, i) => ({ cells: [cell], i }));
+  const kept = (condition: FilterCondition, values: string[], date1904: boolean) =>
+    applyFilters(rows, headers, [{ column: 'V', condition, values }], date1904).kept.map((row) => row.i);
+  const oracle = (pass: (cell: Value) => boolean) => rows.filter((row) => pass(row.cells[0]!)).map((row) => row.i);
+
+  it.each([false, true])('for each typed value alone, Equal to and Not equal to (1904 system: %s)', (date1904) => {
+    for (const value of typed) {
+      const equal = oracle((cell) => valueEquals(cell, value, date1904));
+      expect(kept('Equal to', [value], date1904), `Equal to ${value}`).toEqual(equal);
+      expect(kept('Not equal to', [value], date1904), `Not equal to ${value}`).toEqual(rows.map((r) => r.i).filter((i) => !equal.includes(i)));
+    }
+  });
+
+  it.each([false, true])('for In list and Not in list over lists of typed values (1904 system: %s)', (date1904) => {
+    const lists = [typed, typed.slice(0, 20), typed.slice(20, 45), typed.filter((_, i) => i % 3 === 0)];
+    for (const list of lists) {
+      const any = oracle((cell) => list.some((v) => valueEquals(cell, v, date1904)));
+      expect(kept('In list', list, date1904)).toEqual(any);
+      expect(kept('Not in list', list, date1904)).toEqual(rows.map((r) => r.i).filter((i) => !any.includes(i)));
+    }
+  });
+
+  it.each([false, true])("gives filterCheck's counts and missing values (1904 system: %s)", (date1904) => {
+    const data = sheet('S', [['V'], ...column.map((cell) => [cell])], { date1904 });
+    const { rows: dataRowList } = dataRows(data);
+    for (const value of typed) {
+      const effect = filterCheck(data, [{ column: 'V', condition: 'In list', values: [value, 'zz-none'] }]).filters[0]!;
+      const equal = dataRowList.filter((row) => valueEquals(row.cells[0]!, value, date1904)).length;
+      expect(effect.kept, value).toBe(equal);
+      expect(effect.missingValues, value).toEqual(equal === 0 ? [value, 'zz-none'] : ['zz-none']);
+    }
+  });
+});
+
 describe('filterCheck (design §7.1, §7.2)', () => {
   // RF-17's Comparison sheet.
   const rf17 = sheet('RF-17', [
@@ -372,6 +487,36 @@ describe('columnSuggestions (design §8.3)', () => {
       { value: '1,000.00', rows: 2 },
       { value: '5', rows: 1 },
     ]);
+  });
+
+  it('offers a number whose displayed text would not equal it as its exact value, and merges equal texts (ruling R16)', () => {
+    const num = (number: number, display: string, format = 'General'): Value => ({ type: 'number', number, display, format });
+    const data = sheet('S', [
+      ['Amount'],
+      [num(1234.5678, '1,234.57', '#,##0.00')],
+      [num(1234.5711, '1,234.57', '#,##0.00')],
+      [num(1.25, '1 1/4', '# ?/?')],
+      [num(0.5208333333333334, '12:30', 'hh:mm')],
+      [num(1, '1')],
+      [num(1.00000000001, '1')],
+      [num(1.5, '1.50', '0.00')],
+      [{ type: 'date', date: '2027-03-16', display: '16-Mar-27', serial: 46462, format: 'dd-mmm-yy' }],
+      [{ type: 'date', date: '2027-03-15', display: '15/03/2027', serial: 46461, format: 'dd/mm/yyyy' }],
+    ]);
+    const list = columnSuggestions(data, 'Amount');
+    expect(list).toEqual([
+      { value: '1', rows: 2 },
+      { value: '0.5208333333333334', rows: 1 },
+      { value: '1.25', rows: 1 },
+      { value: '1.50', rows: 1 },
+      { value: '1234.5678', rows: 1 },
+      { value: '1234.5711', rows: 1 },
+      { value: '15/03/2027', rows: 1 },
+      { value: '16/03/2027', rows: 1 },
+    ]);
+    for (const { value, rows } of list) {
+      expect(filterCheck(data, [{ column: 'Amount', condition: 'Equal to', values: [value] }]).filters[0]!.kept, value).toBe(rows);
+    }
   });
 
   it('lists at most 200', () => {
