@@ -3,11 +3,14 @@
  * - Phase 1: preparing 1,000 rows per side takes under 1 second in Node.
  * - Phase 2: a full run at 1,000 rows per side (re-read, validation, preparation, duplicate handling, aggregation
  *   and comparison) takes under 2 seconds in Node.
- * The large test workbooks hold about 1,200 rows per side (UI-19). The times include reading both files.
+ * - Row filters (F31): the live checks must update within 300 ms (UI-19), also with a long `In list` pasted from a
+ *   column of IDs.
+ * The large test workbooks hold about 1,200 rows per side (UI-19). The times include reading both files, except for
+ * the live checks, which work on sheets already read.
  */
 import { performance } from 'node:perf_hooks';
 import { describe, expect, it } from 'vitest';
-import { finishRun, loadSheets, prepare, startRun, type Setup } from '../../src/engine';
+import { dataRows, displayText, filterCheck, finishRun, headerTexts, keyCheck, loadSheets, prepare, readSheet, startRun, type RowFilter, type Setup } from '../../src/engine';
 import { loadSetup, readTestFile } from './harness';
 import { setupOfFile } from '../../src/setup/setup-file';
 
@@ -63,5 +66,38 @@ describe('performance', () => {
     expect(results.grid.length).toBeGreaterThan(0);
     console.log(`${run} (${variant}): full run in ${elapsed.toFixed(0)} ms, ${results.grid.length} grid rows`);
     expect(elapsed).toBeLessThan(2000);
+  });
+
+  it('checks a 1,000-value In list on Trade ID of UI-19 (filter check and live key check) in under 300 ms', () => {
+    const setup = setupOfFile(loadSetup('UI-19'));
+    const read = (side: 'comparison' | 'reference') => {
+      const bytes = readTestFile(setup[side].file);
+      const result = bytes ? readSheet(setup[side].file, bytes, setup[side].sheet) : null;
+      if (!result?.ok) throw new Error(`cannot read ${setup[side].file}`);
+      return result.sheet;
+    };
+    const comparison = read('comparison');
+    const reference = read('reference');
+    const column = headerTexts(comparison).indexOf('Trade ID');
+    const ids = [...new Set(dataRows(comparison).rows.map((row) => displayText(row.cells[column]!)))].slice(0, 1000);
+    expect(ids).toHaveLength(1000);
+    const filters: RowFilter[] = [{ column: 'Trade ID', condition: 'In list', values: ids }];
+
+    const start = performance.now();
+    const check = filterCheck(comparison, filters);
+    const keys = keyCheck(
+      {
+        comparison: { sheet: comparison, aggregation: 'None', duplicateHandling: 'Exclude', filters },
+        reference: { sheet: reference, aggregation: 'None', duplicateHandling: 'Exclude', filters: [] },
+      },
+      setup.keyPairs,
+    );
+    const elapsed = performance.now() - start;
+
+    expect(check.filters[0]!.missingValues).toEqual([]);
+    expect(check.kept).toBeGreaterThanOrEqual(1000);
+    expect(keys?.comparison.rows).toBe(check.kept);
+    console.log(`UI-19 In list of 1,000 Trade IDs: filter check and live key check in ${elapsed.toFixed(0)} ms, ${check.kept} rows kept`);
+    expect(elapsed).toBeLessThan(300);
   });
 });
