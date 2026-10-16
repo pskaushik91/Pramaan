@@ -426,6 +426,16 @@ export function filterCheck(sheet: Sheet, filters: readonly RowFilter[]): Filter
 const MAX_SUGGESTIONS = 200;
 
 /**
+ * A number's exact value as filter text: its shortest exact form, as in keys, or, when that would be more than 15
+ * digits and nothing else (which a filter compares as text), scientific notation such as `1.2345678901234568E+17`.
+ * Either reads back as exactly that number (SPEC §8.2).
+ */
+function exactNumberText(n: number): string {
+  const exact = numberToKeyText(n);
+  return longDigits(exact) === null ? exact : n.toExponential().toUpperCase();
+}
+
+/**
  * The text a filter value control offers for a class of cells (ruling R16): the displayed text when it equals the
  * cell under the filter equality; otherwise the exact value, so that choosing it keeps the cell's rows. A number is
  * written in its shortest exact form (as in keys), or, when that would be more than 15 digits and nothing else (which a
@@ -435,10 +445,7 @@ const MAX_SUGGESTIONS = 200;
 function suggestionText(cell: Value, form: Interpreted, date1904: boolean): string {
   const shown = cleanText(displayText(cell));
   if (valueEquals(cell, shown, date1904)) return shown;
-  if (form.kind === 'number') {
-    const exact = numberToKeyText(form.number);
-    return longDigits(exact) === null ? exact : form.number.toExponential().toUpperCase();
-  }
+  if (form.kind === 'number') return exactNumberText(form.number);
   if (form.kind === 'date' && cell.type === 'date') {
     const day = datePartText(cell);
     // Excel's 29/02/1900 (serial 60) is no date of §8.3, so only its serial equals it.
@@ -451,11 +458,13 @@ function suggestionText(cell: Value, form: Interpreted, date1904: boolean): stri
  * The values a filter on this column can suggest (design §8.3): the distinct displayed texts of the column as read
  * (unmerged, empty rows skipped), with how many rows hold each. Values equal under the comparison rules are listed
  * once, under the text of their first row, grouped like `filterCheck`'s equality classes (their `interpret()` form,
- * with a placeholder kept apart by its text, ruling R3, and a display of more than 15 digits and nothing else kept apart
- * by that display). A number whose displayed text would not equal it (a rounded display, for example) is offered as
+ * with a placeholder kept apart by its text, ruling R3, and a text cell of more than 15 digits and nothing else kept
+ * apart by that text). A number whose displayed text would not equal it (a rounded display, for example) is offered as
  * its exact value (ruling R16). Numbers equal under the comparison rules (the same value after rounding to 10 decimal
- * places) are listed once, under the text of their first row, with their rows added up (owner ruling 2026-10-16); they
- * are never merged with dates. Classes offered under the same text are listed once with their rows added up. Empty cells and cells holding only spaces are left out; `N/A`, `NULL` and `nil`
+ * places) are listed once, whatever their display, with their rows added up (owner ruling 2026-10-16): under the text
+ * of their first row when every one of them equals it, else under the first of their texts that they all equal, else
+ * under their exact value. They are never merged with dates. Classes offered under the same text are listed once with
+ * their rows added up. Empty cells and cells holding only spaces are left out; `N/A`, `NULL` and `nil`
  * are offered as written (ruling R4). Ordered by count, then by text ignoring case; at most 200.
  */
 export function columnSuggestions(sheet: Sheet, header: string): { value: string; rows: number }[] {
@@ -465,22 +474,38 @@ export function columnSuggestions(sheet: Sheet, header: string): { value: string
   const cells = dataRows(sheet)
     .rows.map((row) => row.cells[column] ?? BLANK)
     .filter((cell) => !isEmptyCell(cell));
-  const byText = new Map<string, { value: string; rows: number }>();
-  /** The suggestion of the first number class of each value (rounded to 10 decimal places, with any long display). */
-  const byNumber = new Map<string, { value: string; rows: number }>();
-  for (const { cell, form, long, rows } of new ColumnIndex(cells, sheet.date1904).classes) {
-    const numberKey = form.kind === 'number' && !long.textOnly ? `${round10(form.number)}|${long.long ?? ''}` : null;
-    const first = numberKey === null ? undefined : byNumber.get(numberKey);
-    // The first row's text equals the whole group under these rules; checking it keeps the count exact all the same.
-    if (first && valueEquals(cell, first.value, sheet.date1904)) {
-      first.rows += rows;
+  const date1904 = sheet.date1904;
+  type Class = ColumnIndex['classes'][number];
+  // Classes in order of their first row; number classes equal under the comparison rules (the same value after
+  // rounding to 10 decimal places) form one group, whatever their display. A text cell of more than 15 digits and
+  // nothing else is compared as text, so it stays apart.
+  const groups: { members: Class[]; number: number | null }[] = [];
+  const byNumber = new Map<number, Class[]>();
+  for (const entry of new ColumnIndex(cells, date1904).classes) {
+    if (entry.form.kind !== 'number' || entry.long.textOnly) {
+      groups.push({ members: [entry], number: null });
       continue;
     }
-    const value = suggestionText(cell, form, sheet.date1904);
-    let found = byText.get(value);
+    const value = round10(entry.form.number);
+    const members = byNumber.get(value);
+    if (members) members.push(entry);
+    else {
+      byNumber.set(value, [entry]);
+      groups.push({ members: byNumber.get(value)!, number: entry.form.number });
+    }
+  }
+  const byText = new Map<string, { value: string; rows: number }>();
+  for (const { members, number } of groups) {
+    // The first row's text, else the first member's text that every member equals, else the exact value of the first
+    // row, which every member equals (a display of more than 15 digits equals only itself, so the first row's text may
+    // not do).
+    const equalsAll = (text: string) => members.every(({ cell }) => valueEquals(cell, text, date1904));
+    const texts = members.map(({ cell, form }) => suggestionText(cell, form, date1904));
+    const value = members.length === 1 || number === null ? texts[0]! : (texts.find(equalsAll) ?? exactNumberText(number));
+    const rows = members.reduce((sum, entry) => sum + entry.rows, 0);
+    const found = byText.get(value);
     if (found) found.rows += rows;
-    else byText.set(value, (found = { value, rows }));
-    if (numberKey !== null && !first) byNumber.set(numberKey, found);
+    else byText.set(value, { value, rows });
   }
   const textOrder = (a: string, b: string) => {
     const x = a.toLowerCase();

@@ -85,7 +85,7 @@ Threshold 0 and Ignore sign off. The typed value is read as if it were a text ce
 - `TRUE` equals a TRUE cell. `#N/A` equals an `#N/A` error cell.
 - A blank cell never equals a value, because a value can't be blank (§4.7).
 - A typed placeholder (`N/A`, `NULL` or `nil`) is compared as text, so it equals only a cell holding that placeholder text (ignoring case), never an empty cell.
-- In a filter, text of more than 15 digits and nothing else, typed or in a cell, is compared as text, because numbers keep only 15 significant digits. So `123456789012345678` equals only a cell showing exactly `123456789012345678`, not `123456789012345679`, and `1234` does not equal `000000000000001234` (owner ruling 2026-10-16).
+- In a filter, text of more than 15 digits and nothing else, typed or in a text cell, is compared as text, because numbers keep only 15 significant digits. So `123456789012345678` equals only a cell showing exactly `123456789012345678`, not `123456789012345679`, and `1234` does not equal `000000000000001234` (owner ruling 2026-10-16).
 
 Implementation: `valuesMatch` (`src/engine/compare.ts`) with `{ threshold: 0, ignoreSign: false }`, where the typed
 value is `{ type: 'text', text }` with the sheet's own 1904 flag. Nothing new decides equality, apart from the
@@ -279,8 +279,10 @@ as its exact value (ruling R16): its shortest exact form, as in keys (`1234.5678
 cell whose displayed text is not date-like (`16-Mar-27`) is offered as `dd/mm/yyyy`
 (Excel's 29/02/1900, which is no date of §8.3, as its serial `60`). A number whose exact form would be more than 15
 digits and nothing else (which §4.3 compares as text) is offered in scientific notation, such as
-`1.2345678901234568E+17`. Numbers equal under these rules (`1.00` and `1.00000000001`) are listed once, under the
-first row's text, with their rows added together (owner ruling 2026-10-16); they are never merged with dates. A text
+`1.2345678901234568E+17`. Numbers equal under these rules (`1.00` and `1.00000000001`) are listed once, whatever their
+display, with their rows added together (owner ruling 2026-10-16): under the first row's text when all of them equal
+it, else under the first of their texts that they all equal, else under their exact value (a display of more than 15
+digits equals only itself, so the first row's text may not do). They are never merged with dates. A text
 cell of more than 15 digits and nothing else is offered as written and listed apart from every other value. Groups
 offered under the same text are listed once, with their counts added up. The count is shown through the option's rendering only: choosing a suggestion stores the
 value text, never the `· 412` part. Empty cells and cells holding only spaces are not offered; `N/A`, `NULL` and `nil` are offered as written. At most 200 suggestions are listed, and typing narrows them. Values

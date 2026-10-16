@@ -489,6 +489,8 @@ describe('filterCheck (design §7.1, §7.2)', () => {
 });
 
 describe('columnSuggestions (design §8.3)', () => {
+  const num0 = (number: number, display: string, format = 'General'): Value => ({ type: 'number', number, display, format });
+
   it('lists distinct values by count, then text, under the text of their first row, without empty cells', () => {
     const data = sheet('S', [
       ['Desk', 'Other'],
@@ -579,6 +581,21 @@ describe('columnSuggestions (design §8.3)', () => {
     ]);
     for (const { value, rows } of list) {
       expect(filterCheck(data, [{ column: 'Amount', condition: 'Equal to', values: [value] }]).filters[0]!.kept, value).toBe(rows);
+    }
+  });
+
+  it.each([
+    ['a long number shown in scientific notation, then as its digits', [num0(1234567890123456, '1.23457E+15'), num0(1234567890123456, '1234567890123456', '0')], '1.234567890123456E+15'],
+    ['a long number shown as its digits, then in scientific notation', [num0(1234567890123456, '1234567890123456', '0'), num0(1234567890123456, '1.23457E+15')], '1.234567890123456E+15'],
+    ['numeric text, then the number shown with long zero padding', ['1234', num0(1234, '0000000000000001234', '0000000000000000000')], '1234'],
+    ['an 18-digit number shown in scientific notation, then as digits', [num0(123456789012345678, '1.23457E+17'), num0(123456789012345678, '123456789012345680', '0')], '1.2345678901234568E+17'],
+    ['numeric text with a decimal point, then the number shown as digits', ['1234567890123456.0', num0(1234567890123456, '1234567890123456', '0')], '1234567890123456.0'],
+  ] as const)('lists equal numbers once whatever their display: %s', (_, column, value) => {
+    const data = sheet('S', [['ID'], ...column.map((cell) => [cell])]);
+    const list = columnSuggestions(data, 'ID');
+    expect(list).toEqual([{ value, rows: 2 }]);
+    for (const { value: v, rows } of list) {
+      expect(filterCheck(data, [{ column: 'ID', condition: 'Equal to', values: [v] }]).filters[0]!.kept, v).toBe(rows);
     }
   });
 
