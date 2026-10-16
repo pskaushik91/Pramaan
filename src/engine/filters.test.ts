@@ -333,7 +333,7 @@ describe('filterCheck (design §7.1, §7.2)', () => {
 });
 
 describe('columnSuggestions (design §8.3)', () => {
-  it('lists distinct values by count, then text, under the text of their first row, without blanks', () => {
+  it('lists distinct values by count, then text, under the text of their first row, without empty cells', () => {
     const data = sheet('S', [
       ['Desk', 'Other'],
       ['fx-ldn', 1],
@@ -346,12 +346,17 @@ describe('columnSuggestions (design §8.3)', () => {
       ['A', 1],
       ['ir-ldn ', 1],
       ['FX-LDN', 1],
+      ['n/a ', 1],
+      ['NIL', 1],
     ]);
+    // Placeholders are offered as written (R4), each spelling of N/A once, apart from nil (R3).
     expect(columnSuggestions(data, ' desk')).toEqual([
       { value: 'fx-ldn', rows: 3 },
       { value: 'IR-LDN', rows: 2 },
+      { value: 'N/A', rows: 2 },
       { value: 'A', rows: 1 },
       { value: 'b', rows: 1 },
+      { value: 'NIL', rows: 1 },
     ]);
     expect(columnSuggestions(data, 'Gone')).toEqual([]);
   });
