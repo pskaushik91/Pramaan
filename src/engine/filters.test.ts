@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { applyFilters, cellPasses, conditionValues, filterColumn, filterValues, isComplete } from './filters';
-import { FILTER_CONDITIONS, type FilterCondition, type RowFilter, type Value } from './types';
+import { applyFilters, cellPasses, columnSuggestions, conditionValues, filterCheck, filterColumn, filterValues, hasFilters, isComplete } from './filters';
+import { sheet, type CellInput } from '../../tests/engine/sheets';
+import { FILTER_CONDITIONS, type FilterCondition, type RowFilter, type Setup, type Value } from './types';
 
 const text = (t: string): Value => ({ type: 'text', text: t });
 const cells: Record<string, Value> = {
@@ -216,5 +217,180 @@ describe('applyFilters', () => {
     );
     expect(kept).toHaveLength(4);
     expect(removed).toEqual([]);
+  });
+});
+
+describe('filterCheck (design §7.1, §7.2)', () => {
+  // RF-17's Comparison sheet.
+  const rf17 = sheet('RF-17', [
+    ['Trade ID', 'Desk', 'Type', 'Notional'],
+    ['T1701', 'FX-LDN', 'Spot', 1],
+    ['T1702', 'IR-LDN', 'Spot', 2],
+    [null, null, null, null],
+    ['T1703', 'FX-LDN', 'Fwd', 3],
+    ['T1704', 'IR-NYC', 'Spot', 4],
+  ]);
+  const rf17Filters: RowFilter[] = [
+    { column: 'Desk', condition: 'Equal to', values: ['FX-LDN'] },
+    { column: 'Desk', condition: 'Equal to', values: ['IR-LDN'] },
+    { column: 'Desk', condition: 'Is not null', values: [] },
+    { column: 'Desk', condition: 'Contains', values: ['%LDN'] },
+    { column: 'Type', condition: 'Equal to', values: ['Swap'] },
+    { column: null, condition: 'Equal to', values: [] },
+    { column: 'Type', condition: 'Equal to', values: [] },
+  ];
+
+  it("gives each filter's own effect and the side's total (RF-17)", () => {
+    const check = filterCheck(rf17, rf17Filters);
+    expect(check.rows).toBe(4);
+    expect(check.kept).toBe(0);
+    const none = { missingValues: [], conflictsWith: null, wildcardHint: false };
+    expect(check.filters).toEqual([
+      { incomplete: null, kept: 2, ...none },
+      { incomplete: null, kept: 1, ...none, conflictsWith: { filter: 1, value: 'FX-LDN' } },
+      { incomplete: null, kept: 4, ...none },
+      { incomplete: null, kept: 0, ...none, wildcardHint: true },
+      { incomplete: null, kept: 0, ...none, missingValues: ['Swap'] },
+      { incomplete: 'column', kept: 0, ...none },
+      { incomplete: 'value', kept: 0, ...none },
+    ]);
+  });
+
+  it('counts all complete filters together for the total', () => {
+    expect(filterCheck(rf17, [rf17Filters[0]!, rf17Filters[2]!, rf17Filters[5]!])).toMatchObject({ rows: 4, kept: 2 });
+    expect(filterCheck(rf17, [])).toEqual({ rows: 4, kept: 4, filters: [] });
+  });
+
+  it('names the list values that equal no cell, using equality (§4.3)', () => {
+    const check = filterCheck(rf17, [
+      { column: 'Desk', condition: 'In list', values: ['fx-ldn', 'EQ-TKY', ' ', 'CR-HKG'] },
+      { column: 'desk ', condition: 'Not in list', values: ['IR-NYC', 'CR-HKG'] },
+      { column: 'Desk', condition: 'Not equal to', values: ['FX-LDNN'] },
+      { column: 'Desk', condition: 'Contains', values: ['ZZ'] },
+    ]);
+    expect(check.filters.map((f) => [f.kept, f.missingValues])).toEqual([
+      [2, ['EQ-TKY', 'CR-HKG']],
+      [3, ['CR-HKG']],
+      [4, ['FX-LDNN']],
+      [0, []],
+    ]);
+  });
+
+  it('finds numbers, dates and placeholders as equal cells', () => {
+    // The empty cell comes before the N/A cell, so equality must not rest on one cell for every blank-like value.
+    const data = sheet('S', [
+      ['Ref', 'Other'],
+      [{ type: 'number', number: 1000, display: '1,000', format: '#,##0' }, 1],
+      [{ type: 'date', date: '2027-03-15', display: '15/03/2027', serial: 46461, format: 'dd/mm/yyyy' }, 1],
+      [null, 1],
+      ['N/A', 1],
+      ['x', 1],
+    ]);
+    const check = filterCheck(data, [
+      { column: 'Ref', condition: 'In list', values: ['1000', '2027-03-15', 'n/a', 'NULL', 'X'] },
+      { column: 'Ref', condition: 'Equal to', values: ['N/A'] },
+      { column: 'Ref', condition: 'Not equal to', values: ['nil'] },
+    ]);
+    expect(check.filters.map((f) => [f.kept, f.missingValues])).toEqual([
+      [4, ['NULL']],
+      [1, []],
+      [5, ['nil']],
+    ]);
+  });
+
+  it('reports a conflict only between complete Equal to filters on the same column whose values differ', () => {
+    const effects = filterCheck(rf17, [
+      { column: 'Desk', condition: 'Equal to', values: ['FX-LDN'] },
+      { column: 'DESK', condition: 'Equal to', values: [' fx-ldn '] },
+      { column: 'Type', condition: 'Equal to', values: ['Spot'] },
+      { column: 'Desk', condition: 'Equal to', values: [] },
+      { column: 'Desk', condition: 'In list', values: ['IR-LDN'] },
+      { column: ' desk', condition: 'Equal to', values: ['IR-NYC'] },
+    ]).filters.map((f) => f.conflictsWith);
+    expect(effects).toEqual([null, null, null, null, null, { filter: 1, value: 'FX-LDN' }]);
+  });
+
+  it('gives the wildcard hint only to Contains and Does not contain that keep no row', () => {
+    const hints = filterCheck(rf17, [
+      { column: 'Desk', condition: 'Contains', values: ['LDN*'] },
+      { column: 'Desk', condition: 'Contains', values: ['_LDN'] },
+      { column: 'Desk', condition: 'Contains', values: ['-LDN?'] },
+      { column: 'Desk', condition: 'Contains', values: ['%'] },
+      { column: 'Desk', condition: 'Contains', values: ['-'] },
+      { column: 'Desk', condition: 'Does not contain', values: ['-%'] },
+      { column: 'Desk', condition: 'Equal to', values: ['%X'] },
+    ]).filters.map((f) => f.wildcardHint);
+    expect(hints).toEqual([true, true, true, true, false, false, false]);
+  });
+
+  it('marks a filter on an ambiguous or unknown column as missing its column', () => {
+    const dup = sheet('S', [['Desk', 'desk'], ['a', 'b']]);
+    expect(filterCheck(dup, [{ column: 'Desk', condition: 'Is null', values: [] }, { column: 'Gone', condition: 'Is null', values: [] }]).filters.map((f) => f.incomplete)).toEqual([
+      'column',
+      'column',
+    ]);
+  });
+});
+
+describe('columnSuggestions (design §8.3)', () => {
+  it('lists distinct values by count, then text, under the text of their first row, without blanks', () => {
+    const data = sheet('S', [
+      ['Desk', 'Other'],
+      ['fx-ldn', 1],
+      ['IR-LDN', 1],
+      ['FX-LDN', 1],
+      [null, 1],
+      ['   ', 1],
+      ['N/A', 1],
+      ['b', 1],
+      ['A', 1],
+      ['ir-ldn ', 1],
+      ['FX-LDN', 1],
+    ]);
+    expect(columnSuggestions(data, ' desk')).toEqual([
+      { value: 'fx-ldn', rows: 3 },
+      { value: 'IR-LDN', rows: 2 },
+      { value: 'A', rows: 1 },
+      { value: 'b', rows: 1 },
+    ]);
+    expect(columnSuggestions(data, 'Gone')).toEqual([]);
+  });
+
+  it('groups values equal under the comparison rules, shown as the file shows them', () => {
+    const data = sheet('S', [
+      ['Amount'],
+      [{ type: 'number', number: 1000, display: '1,000.00', format: '#,##0.00' }],
+      ['1000'],
+      [{ type: 'number', number: 5, display: '5', format: 'General' }],
+    ]);
+    expect(columnSuggestions(data, 'Amount')).toEqual([
+      { value: '1,000.00', rows: 2 },
+      { value: '5', rows: 1 },
+    ]);
+  });
+
+  it('lists at most 200', () => {
+    const rows: CellInput[][] = Array.from({ length: 250 }, (_, i) => [`V${String(i).padStart(3, '0')}`]);
+    const list = columnSuggestions(sheet('S', [['Code'], ...rows]), 'Code');
+    expect(list).toHaveLength(200);
+    expect(list[0]).toEqual({ value: 'V000', rows: 1 });
+  });
+});
+
+describe('hasFilters', () => {
+  const side = { file: 'F', sheet: 'S', aggregation: 'None', duplicateHandling: 'Exclude' } as const;
+  const setupWith = (comparison: RowFilter[], reference: RowFilter[]): Setup => ({
+    comparison: { ...side, filters: comparison },
+    reference: { ...side, filters: reference },
+    keyPairs: [],
+    comparePairs: [],
+    threshold: 0,
+    ignoreSign: false,
+  });
+
+  it('is true when either side has a filter, complete or not', () => {
+    expect(hasFilters(setupWith([], []))).toBe(false);
+    expect(hasFilters(setupWith([], [{ column: null, condition: 'Equal to', values: [] }]))).toBe(true);
+    expect(hasFilters(setupWith([{ column: 'A', condition: 'Is null', values: [] }], []))).toBe(true);
   });
 });

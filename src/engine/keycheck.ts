@@ -6,7 +6,7 @@
 import { prepare, type PreparedData } from './prepare';
 import { checkHeaderRow, headerTexts } from './sheet';
 import { findHeaderColumns } from './text';
-import type { Aggregation, ComparePair, DuplicateHandling, KeyPair, Setup } from './types';
+import type { Aggregation, ComparePair, DuplicateHandling, KeyPair, RowFilter, Setup } from './types';
 import type { Sheet } from './workbook';
 
 /** One side as the setup screen has it: the sheet read when it was selected, and the side's settings. */
@@ -14,10 +14,12 @@ export interface CheckSide {
   sheet: Sheet;
   aggregation: Aggregation;
   duplicateHandling: DuplicateHandling;
+  /** The side's row filters as on the setup screen; filters that are not complete are ignored. */
+  filters: RowFilter[];
 }
 
 export interface KeyCheckSide {
-  /** Rows after empty rows are skipped. */
+  /** Rows after empty rows are skipped and after the row filters (the kept rows). */
   rows: number;
   aggregated: boolean;
   /** Duplicate keys on this side and their rows (0 on an aggregated side, which is unique by construction). */
@@ -28,6 +30,11 @@ export interface KeyCheckSide {
   duplicateHandling: DuplicateHandling;
   /** Key column headers holding numbers longer than 15 digits or in scientific notation (SPEC §6.8). */
   longNumericIdColumns: string[];
+  /**
+   * Keys of this side that match only rows the row filters removed from the other side, so they will show as `Only in`
+   * this side (design §7.3). Keys this side will exclude as duplicates are not counted.
+   */
+  strandedKeys: number;
 }
 
 export interface KeyCheck {
@@ -58,8 +65,20 @@ export function usablePairs<T extends KeyPair>(pairs: readonly T[], comparisonHe
 /** A Setup holding only what preparation needs for a check; files are not read again. */
 export function checkSetup(sides: { comparison: CheckSide; reference: CheckSide }, keyPairs: KeyPair[], comparePairs: ComparePair[]): Setup {
   return {
-    comparison: { file: '', sheet: sides.comparison.sheet.name, aggregation: sides.comparison.aggregation, duplicateHandling: sides.comparison.duplicateHandling, filters: [] },
-    reference: { file: '', sheet: sides.reference.sheet.name, aggregation: sides.reference.aggregation, duplicateHandling: sides.reference.duplicateHandling, filters: [] },
+    comparison: {
+      file: '',
+      sheet: sides.comparison.sheet.name,
+      aggregation: sides.comparison.aggregation,
+      duplicateHandling: sides.comparison.duplicateHandling,
+      filters: sides.comparison.filters,
+    },
+    reference: {
+      file: '',
+      sheet: sides.reference.sheet.name,
+      aggregation: sides.reference.aggregation,
+      duplicateHandling: sides.reference.duplicateHandling,
+      filters: sides.reference.filters,
+    },
     keyPairs,
     comparePairs,
     threshold: 0,
@@ -83,14 +102,16 @@ export function keyCheck(sides: { comparison: CheckSide; reference: CheckSide },
     const side = prepared[pick];
     const label = pick === 'comparison' ? 'Comparison' : 'Reference';
     const duplicates = prepared.duplicates.filter((key) => key.repeatsOn.includes(label));
+    const excluded = new Set(!side.aggregated && sides[pick].duplicateHandling === 'Exclude' ? duplicates.map((key) => key.compositeKey) : []);
     return {
-      rows: side.sourceRows,
+      rows: side.rows.length,
       aggregated: side.aggregated,
       duplicateKeys: duplicates.length,
       duplicateRows: duplicates.reduce((sum, key) => sum + key.rows[pick].length, 0),
       groups: side.aggregated ? new Set(side.rows.map((row) => row.compositeKey)).size : null,
       duplicateHandling: sides[pick].duplicateHandling,
       longNumericIdColumns: side.longNumericIdColumns,
+      strandedKeys: side.strandedKeys.filter((key) => !excluded.has(key)).length,
     };
   };
   return { comparison: sideOf('comparison'), reference: sideOf('reference'), usedKeyPairs, prepared };

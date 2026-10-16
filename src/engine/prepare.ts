@@ -1,9 +1,11 @@
 /**
- * Preparing each side (SPEC §4.7 step 3): unmerge and fill merged cells, skip empty rows, build composite keys and
- * detect duplicate keys, recording the data issues these steps find (SPEC §5, §6.1–6.3, §6.8, §8.6).
+ * Preparing each side (SPEC §4.7 step 3): unmerge and fill merged cells, skip empty rows, apply the row filters, build
+ * composite keys and detect duplicate keys, recording the data issues these steps find (SPEC §4.2a, §5, §6.1–6.3, §6.8,
+ * §8.6).
  */
 import { isNonNumericForAggregation, needsNumbers } from './aggregate';
 import { excelErrorOf } from './errors';
+import { applyFilters } from './filters';
 import { compositeKey, displayedKey, keyText, padKeyText, padLength } from './keys';
 import { integerDigitCount, isScientificDisplay } from './numbers';
 import { readNumber } from './numeric';
@@ -39,14 +41,30 @@ export interface PreparedSide {
   compareColumns: number[];
   aggregated: boolean;
   date1904: boolean;
-  /** Rows after empty rows are skipped. */
+  /** Rows after empty rows are skipped, before row filters: kept rows plus filtered-out rows. */
   sourceRows: number;
   skippedEmptyRows: number[];
   /** Hidden and filtered rows. They are included like any other row. */
   hiddenRows: number[];
+  /** The rows that pass every row filter of the side (all rows when it has none). */
   rows: PreparedRow[];
+  /** Rows that failed a row filter of the side (F31), in source order, with their cells and displayed key. */
+  filteredOutRows: FilteredOutRow[];
+  /**
+   * The composite keys (run form, unique, in source order) of this side's kept rows that match only filtered-out rows
+   * of the other side (design §7.3). Matching uses keys padded over every row of both sides, kept and filtered out.
+   */
+  strandedKeys: string[];
   /** Key column headers that hold long numeric IDs (SPEC §6.8), for the live key check warning. */
   longNumericIdColumns: string[];
+}
+
+/** A row that failed a row filter of its side (F31). */
+export interface FilteredOutRow {
+  row: number;
+  cells: Value[];
+  /** Its displayed key (SPEC §6.2), from its own original values. */
+  displayedKey: string;
 }
 
 /** A composite key that appears on more than one row of a side that is not aggregated (SPEC §6.3). */
@@ -114,6 +132,14 @@ export function loadSheets(setup: Setup, files: { comparison: SourceFile; refere
   return { ok: false, failures: [comparison, reference].flatMap((load) => (load.ok ? [] : [load.failure])) };
 }
 
+interface DraftRow {
+  row: number;
+  cells: Value[];
+  keyValues: Value[];
+  keyTexts: string[];
+  values: Value[];
+}
+
 interface SideDraft {
   side: Side;
   sheet: Sheet;
@@ -121,7 +147,10 @@ interface SideDraft {
   keyColumns: number[];
   compareColumns: number[];
   aggregated: boolean;
-  rows: { row: number; cells: Value[]; keyValues: Value[]; keyTexts: string[]; values: Value[] }[];
+  /** Rows that pass the side's row filters. */
+  rows: DraftRow[];
+  /** Rows that fail a row filter. */
+  removed: DraftRow[];
   skippedEmptyRows: number[];
 }
 
@@ -141,7 +170,7 @@ function draftSide(side: Side, sheet: Sheet, setup: Setup): SideDraft {
   const compareColumns = setup.comparePairs.map((pair) => resolveColumn(headers, pair[pick], side, sheet.name));
 
   const { rows: dataRowList, skippedEmptyRows } = dataRows(sheet);
-  const rows: SideDraft['rows'] = dataRowList.map(({ row, cells }) => {
+  const all: DraftRow[] = dataRowList.map(({ row, cells }) => {
     const keyValues = keyColumns.map((c) => cells[c]!);
     return {
       row,
@@ -151,8 +180,9 @@ function draftSide(side: Side, sheet: Sheet, setup: Setup): SideDraft {
       values: compareColumns.map((c) => cells[c]!),
     };
   });
+  const { kept: rows, removed } = applyFilters(all, headers, setup[pick].filters, sheet.date1904);
   const aggregated = setup[pick].aggregation === 'Aggregate by key';
-  return { side, sheet, headers, keyColumns, compareColumns, aggregated, rows, skippedEmptyRows };
+  return { side, sheet, headers, keyColumns, compareColumns, aggregated, rows, removed, skippedEmptyRows };
 }
 
 /** The data issues of one side found while preparing it (SPEC §8.6, convention C8). */
@@ -165,12 +195,15 @@ function sideIssues(draft: SideDraft, prepared: PreparedRow[], setup: Setup): Da
   const issues: DataIssue[] = [];
   const issueColumns = [...new Set([...keyColumns, ...compareColumns])].sort((a, b) => a - b);
 
-  // Merged cell in compare column: one per merged range that covers a compare column.
+  // Merged cell in compare column: one per merged range that covers a compare column, naming the range's rows that
+  // were not filtered out (none are recorded for filtered-out rows, F31).
+  const filteredOut = new Set(draft.removed.map((row) => row.row));
   for (const range of draft.sheet.merges) {
     if (range.s.r === 0) continue; // row 1 merges block the run (SPEC §4.2)
     const columns = [...new Set(compareColumns)].filter((c) => c >= range.s.c && c <= range.e.c).sort((a, b) => a - b);
     if (columns.length === 0) continue;
-    const rows = Array.from({ length: range.e.r - range.s.r + 1 }, (_, i) => range.s.r + i + 1);
+    const rows = Array.from({ length: range.e.r - range.s.r + 1 }, (_, i) => range.s.r + i + 1).filter((row) => !filteredOut.has(row));
+    if (rows.length === 0) continue;
     issues.push({
       side,
       rows,
@@ -226,7 +259,7 @@ function isLongNumericId(value: Value): boolean {
   return value.type === 'number' && (integerDigitCount(value.number) > 15 || isScientificDisplay(value.display));
 }
 
-function finishSide(draft: SideDraft, lengths: number[], setup: Setup): PreparedSide {
+function finishSide(draft: SideDraft, lengths: number[], setup: Setup, strandedKeys: string[]): PreparedSide {
   const pick = draft.side === 'Comparison' ? 'comparison' : 'reference';
   const rows: PreparedRow[] = draft.rows.map((row) => {
     const keyParts = row.keyTexts.map((text, i) => padKeyText(text, lengths[i]!));
@@ -252,10 +285,19 @@ function finishSide(draft: SideDraft, lengths: number[], setup: Setup): Prepared
     compareColumns: draft.compareColumns,
     aggregated: draft.aggregated,
     date1904: draft.sheet.date1904,
-    sourceRows: rows.length,
+    sourceRows: rows.length + draft.removed.length,
     skippedEmptyRows: draft.skippedEmptyRows,
     hiddenRows: draft.sheet.hiddenRows,
     rows,
+    filteredOutRows: draft.removed.map((row) => ({
+      row: row.row,
+      cells: row.cells,
+      displayedKey: displayedKey(
+        row.keyValues,
+        row.keyTexts.map((text, i) => padKeyText(text, lengths[i]!)),
+      ),
+    })),
+    strandedKeys,
     longNumericIdColumns,
   };
 }
@@ -301,9 +343,40 @@ export function findDuplicates(comparison: PreparedSide, reference: PreparedSide
   return duplicates;
 }
 
+/** The composite key of key texts padded to the given lengths. */
+function paddedKey(row: DraftRow, lengths: readonly number[]): string {
+  return compositeKey(row.keyTexts.map((text, i) => padKeyText(text, lengths[i]!)));
+}
+
 /**
- * Prepares both sides of a validated Setup: unmerges and fills merged cells, skips empty rows, builds composite
- * and displayed keys (padding each Key Pair across both sides), detects duplicate keys and records data issues.
+ * The stranded keys of each side (design §7.3): the composite keys of a side's kept rows that are among the composite
+ * keys of the other side's filtered-out rows and not among its kept rows. For this only, keys are padded over every
+ * row of both sides, kept and filtered out, so the answer does not depend on which rows the filters kept. Each key is
+ * given in the run's form (padded over kept rows, `runLengths`), once, in source order.
+ */
+function strandedKeys(comparison: SideDraft, reference: SideDraft, runLengths: readonly number[], keyPairs: number): { comparison: string[]; reference: string[] } {
+  if (comparison.removed.length === 0 && reference.removed.length === 0) return { comparison: [], reference: [] };
+  const lengths = Array.from({ length: keyPairs }, (_, i) =>
+    padLength(...[comparison.rows, comparison.removed, reference.rows, reference.removed].map((rows) => rows.map((row) => row.keyTexts[i]!))),
+  );
+  const keysOf = (rows: readonly DraftRow[]) => new Set(rows.map((row) => paddedKey(row, lengths)));
+  const strandedOn = (side: SideDraft, other: SideDraft): string[] => {
+    const otherKept = keysOf(other.rows);
+    const otherRemoved = keysOf(other.removed);
+    const keys = new Set<string>();
+    for (const row of side.rows) {
+      const key = paddedKey(row, lengths);
+      if (otherRemoved.has(key) && !otherKept.has(key)) keys.add(paddedKey(row, runLengths));
+    }
+    return [...keys];
+  };
+  return { comparison: strandedOn(comparison, reference), reference: strandedOn(reference, comparison) };
+}
+
+/**
+ * Prepares both sides of a validated Setup: unmerges and fills merged cells, skips empty rows, applies each side's
+ * row filters, builds composite and displayed keys of the kept rows (padding each Key Pair across both sides' kept
+ * rows), detects duplicate keys, finds stranded keys and records data issues.
  */
 export function prepare(setup: Setup, sheets: { comparison: Sheet; reference: Sheet }): PreparedData {
   const comparisonDraft = draftSide('Comparison', sheets.comparison, setup);
@@ -314,8 +387,9 @@ export function prepare(setup: Setup, sheets: { comparison: Sheet; reference: Sh
       referenceDraft.rows.map((row) => row.keyTexts[i]!),
     ),
   );
-  const comparison = finishSide(comparisonDraft, lengths, setup);
-  const reference = finishSide(referenceDraft, lengths, setup);
+  const stranded = strandedKeys(comparisonDraft, referenceDraft, lengths, setup.keyPairs.length);
+  const comparison = finishSide(comparisonDraft, lengths, setup, stranded.comparison);
+  const reference = finishSide(referenceDraft, lengths, setup, stranded.reference);
   return {
     comparison,
     reference,

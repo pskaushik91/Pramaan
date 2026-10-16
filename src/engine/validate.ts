@@ -4,10 +4,11 @@
  * problem, and every failure is returned at once.
  */
 import { needsNumbers } from './aggregate';
+import { conditionValues, filterValues } from './filters';
 import { numberOf } from './numeric';
 import { headerTexts, unmergeAndFill } from './sheet';
 import { findHeaderColumns, normaliseHeader } from './text';
-import type { KeyPair, Setup, Side, ValidationFailure, ValidationTable } from './types';
+import type { KeyPair, RowFilter, Setup, Side, ValidationFailure, ValidationTable } from './types';
 import type { Sheet } from './workbook';
 
 type Pick = 'comparison' | 'reference';
@@ -25,7 +26,8 @@ function isMissing(header: string | null): header is null {
  * its sheet is missing or its row 1 fails the header row checks) has already failed, so its headers are not looked
  * up and no "not in row 1" failure is reported for it (phase 0 ruling R2).
  *
- * Failures come in table order: Key Pairs, Compare Pairs, Settings.
+ * Failures come in table order: Key Pairs, Compare Pairs, Row filters (Comparison, then Reference), then the aggregation
+ * checks and Settings.
  */
 export function validateSetup(setup: Setup, sheets: { comparison: Sheet | null; reference: Sheet | null }): ValidationFailure[] {
   const headers = {
@@ -133,12 +135,52 @@ export function validateSetup(setup: Setup, sheets: { comparison: Sheet | null; 
     });
   }
 
+  for (const [side, pick] of SIDES) {
+    const sheet = sheets[pick];
+    const sheetHeaders = headers[pick];
+    if (!sheet || !sheetHeaders) continue;
+    setup[pick].filters.forEach((filter, i) => {
+      const failure = filterFailure(filter, i + 1, side, sheet.name, sheetHeaders);
+      if (failure) failures.push(failure);
+    });
+  }
+
   failures.push(...aggregationFailures(setup, sheets));
 
   if (!Number.isFinite(setup.threshold) || setup.threshold < 0) {
     failures.push({ problem: 'threshold-invalid', table: 'Settings', message: 'Settings: Threshold must be a number of 0 or more.' });
   }
   return failures;
+}
+
+/**
+ * The Row filters check of one filter (SPEC §4.8, F31): at most one failure, the first that applies of a missing
+ * column, a column that is not in row 1 or appears there more than once, and a missing value. Only the filter's own
+ * column is looked up; it may also be used in a pair.
+ */
+function filterFailure(filter: RowFilter, row: number, side: Side, sheetName: string, headers: readonly string[]): ValidationFailure | null {
+  const prefix = `Row filters, ${side} filter ${row}:`;
+  const base = { table: 'Row filters' as const, row, side };
+  if (isMissing(filter.column)) return { problem: 'filter-missing-column', ...base, message: `${prefix} choose a column.` };
+  const header = filter.column;
+  const columns = findHeaderColumns(headers, header);
+  if (columns.length === 0) {
+    return { problem: 'header-not-found', ...base, header, message: `${prefix} the column ${header} is not in row 1 of ${sheetName}.` };
+  }
+  if (columns.length > 1) {
+    return {
+      problem: 'header-ambiguous',
+      ...base,
+      header,
+      message: `${prefix} the column ${header} appears more than once in row 1 of ${sheetName}.`,
+    };
+  }
+  const kind = conditionValues(filter.condition);
+  if (kind !== 'none' && filterValues(filter).length === 0) {
+    const what = kind === 'list' ? 'at least one value' : 'a value';
+    return { problem: 'filter-missing-value', ...base, message: `${prefix} enter ${what} for ${filter.condition}.` };
+  }
+  return null;
 }
 
 /**

@@ -5,8 +5,8 @@ import { displayText } from './values';
 
 function input(comparison: CellInput[][], reference: CellInput[][], options: Partial<ReviewInput> = {}): ReviewInput {
   return {
-    comparison: { sheet: sheet('C', comparison), aggregation: 'None', duplicateHandling: 'Exclude' },
-    reference: { sheet: sheet('R', reference), aggregation: 'None', duplicateHandling: 'Exclude' },
+    comparison: { sheet: sheet('C', comparison), aggregation: 'None', duplicateHandling: 'Exclude', filters: [] },
+    reference: { sheet: sheet('R', reference), aggregation: 'None', duplicateHandling: 'Exclude', filters: [] },
     keyPairs: [{ comparison: 'Trade ID', reference: 'Trade ID' }],
     comparePairs: [{ comparison: 'Notional', reference: 'Notional Amt', function: null }],
     settings: { threshold: 0, ignoreSign: false },

@@ -46,8 +46,9 @@ export function useCheckSides(): { comparison: CheckSide; reference: CheckSide }
     if (comparison?.status !== 'ready' || reference?.status !== 'ready') return null;
     if (comparison.headerMessage !== null || reference.headerMessage !== null) return null;
     return {
-      comparison: { sheet: comparison.sheet, aggregation: c.aggregation, duplicateHandling: c.duplicateHandling },
-      reference: { sheet: reference.sheet, aggregation: r.aggregation, duplicateHandling: r.duplicateHandling },
+      // Row filters reach the setup state in a later task (F31); until then the check runs without them.
+      comparison: { sheet: comparison.sheet, aggregation: c.aggregation, duplicateHandling: c.duplicateHandling, filters: [] },
+      reference: { sheet: reference.sheet, aggregation: r.aggregation, duplicateHandling: r.duplicateHandling, filters: [] },
     };
   }, [comparison, reference, c.aggregation, c.duplicateHandling, r.aggregation, r.duplicateHandling]);
 }

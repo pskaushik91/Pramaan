@@ -10,6 +10,7 @@ const side = (overrides: Partial<KeyCheckSide> = {}): KeyCheckSide => ({
   groups: null,
   duplicateHandling: 'Exclude',
   longNumericIdColumns: [],
+  strandedKeys: 0,
   ...overrides,
 });
 const check = (comparison: KeyCheckSide, reference: KeyCheckSide) => ({ comparison, reference, usedKeyPairs: [0] }) as unknown as KeyCheck;
