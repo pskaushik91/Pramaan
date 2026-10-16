@@ -1313,3 +1313,27 @@ Each scenario has an ID that the acceptance criteria in Section 12 refer to. Pha
 | EX-09 | Duplicates sheet | Every row of every duplicate key, laid out as in Section 6.7. |
 | EX-10 | Network | No network requests other than the app's own files during a full run and export. |
 | EX-11 | Export in read-only folder mode (WebKit) | Workbook saved as a download, with the same name and contents as in live folder mode. |
+
+### Row filters (RF)
+
+> **Added 2026-10-16 (owner ruling F31).** Every RF scenario uses Key Pair `Trade ID` and Compare Pair `Notional`, and has its own sheet in `Comparison.xlsx` and `Reference.xlsx` (RF-14 uses the RF-09 sheets, RF-16 the RF-04 Setup).
+
+| ID | Scenario | Expected |
+|---|---|---|
+| RF-01 | `Equal to` on a column that is neither key nor compare, both sides, neither aggregated: only kept rows compared | Desk Equal to `FX-LDN` on both sides: `T0101` and `T0103` `Found`, TRUE; rows 3 and 5 filtered out on each side; `T0102`'s mismatch is never compared. |
+| RF-02 | Comparison aggregated, filter on an unrelated column changes the Sum (the pivot case) | Type Equal to `Spot`: group `T0201` (rows 2 and 4) sums to 125, TRUE; `T0202` `Only in Reference`, 1 Reference key stranded. |
+| RF-03 | Two filters on one side (`AC Desk` Equal to, `AC Type` Equal to): AND | Only rows passing both filters are kept: 2 keys `Found`, TRUE; rows 3 and 4 filtered out. |
+| RF-04 | Filter on one side only: keys whose other-side rows are filtered out become `Only in Reference`; stranded count | `T0401`, `T0403` `Found`; `T0402`, `T0404` exceptions; 1 Reference key stranded; the key check counts 2 and 4 rows and shows the stranded-keys line. |
+| RF-05 | A key that repeats only because of a filtered-out row is not a duplicate; no pop-up | Status Not equal to `Cancelled`: no duplicate keys, no pop-up; 2 keys `Found`, TRUE. |
+| RF-06 | Equality under §8: `1,000` vs a number cell, text date vs date cell, case, `5%` | In list `1,000`, `15/03/2027`, `fx-ldn`, `5%` keeps `T0601` to `T0604`; 4 keys `Found`, TRUE; no exceptions. |
+| RF-07 | `Not equal to` and `Not in list` keep blank cells | Empty, spaces-only and `N/A` cells are kept: `T0701`, `T0703` `Found`; `T0704`, `T0705` `Only in Comparison`; no stranded keys. |
+| RF-08 | `Contains` / `Does not contain`: case-insensitive; literal `%`; a number cell matched on its displayed text | Contains `ldn` keeps `FX-LDN` and `fx-ldn-2`; Contains `1,250,000` keeps cells shown `1,250,000.00`; Does not contain `LDN` keeps the other rows, the empty cell included; Contains `5%` keeps `5% Desk`. |
+| RF-09 | `In list` and `Not in list` with one value that is in no row | `T0901`, `T0904` `Found`; `T0902` an exception (stranded); each side's effect line names the value in no row (`EQ-TKY`, `CR-HKG`). |
+| RF-10 | `Is null` vs `Is null or empty`, and their NOT forms: empty, spaces only, `N/A`, `nil`, lone `-`, `#N/A` | Kept: `T1001` / `T1002`–`T1007` / `T1001`–`T1004` / `T1005`–`T1007`; the other keys are stranded exceptions; no data issue for the `#N/A`. |
+| RF-11 | Merged cell in a filter column: every covered row is filtered as the filled value | Rows 2 to 4 (merged `FX-LDN`) kept, row 5 filtered out; 3 keys `Found`, TRUE; no data issue. |
+| RF-12 | Filters keep no row of one side: run goes ahead; every other-side key is `Only in …` | Grid empty; both Reference keys are exceptions, both stranded; Comparison compares 0 rows. |
+| RF-13 | Validation: no column, column not in row 1, column twice in row 1, value missing, empty list (blocked) | Blocked with the five Row filters messages of Section 4.8, each naming the side and the filter number. |
+| RF-14 | Setup file: v1 loads with no filters; v2 save and load round-trip; Swap exchanges the lists; a missing column on load | Saving a loaded v2 Setup gives the same file; Swap moves each side's filters with its file; Swap twice gives the Setup back. |
+| RF-15 | Data issues are not recorded for filtered-out rows (an `#N/A` in a compare column of a removed row) | `T1501` `Found`, TRUE; no data issues. |
+| RF-16 | Export: Annotated Comparison `Filtered out` rows (Key, blank added columns); Summary lines and run settings | Annotated Comparison row for `T0402`: Key Status `Filtered out`, blank Duplicate Note and added columns, no fill; the Summary sheet has the row filter lines. |
+| RF-17 | Setup screen: effect lines and warnings of §7.1 and §7.2, the stranded-keys line, Copy enabled and disabled, suggestions | Every effect line of Section 4.2a, the side total `⚠ The row filters keep no rows of Comparison.xlsx.` and the stranded-keys line for 4 keys. |

@@ -9,7 +9,7 @@ Each entry gives:
 
 - **Kind**: \`engine\` (the comparison engine's results), \`ui\`, \`results-screen\` or \`export\` (checked on screen or in the exported workbook; these reuse engine results and add assertions).
 - **Files and sheets**: what the scenario adds to \`Comparison.xlsx\` and \`Reference.xlsx\` (sheets), the other files it owns, and files it uses that another scenario owns.
-- **Setup** blocks: one per run, the Setup file \`setups/<run>.pramaan.json\` (or the top-level \`<run>.pramaan.json\`), listing the Comparison and Reference file and sheet, aggregation and duplicate handling per side, the Key Pairs, the Compare Pairs with their functions, the Threshold and Ignore sign. An unfilled pair header shows as \`(empty)\`.
+- **Setup** blocks: one per run, the Setup file \`setups/<run>.pramaan.json\` (or the top-level \`<run>.pramaan.json\`), listing the Comparison and Reference file and sheet, aggregation and duplicate handling per side, the row filters of each side (format version 2 Setups only, F31), the Key Pairs, the Compare Pairs with their functions, the Threshold and Ignore sign. An unfilled pair header shows as \`(empty)\`.
 - **Expected outcome**: the SPEC section 13 expectation in words with the values that show it. The machine-readable version is \`expected/<ID>.json\`, the source of truth.
 - **Notes**: rulings specific to the scenario.
 `;
@@ -55,6 +55,15 @@ function setupBlock(name: string, location: 'setups' | 'root', setup: SetupFile)
   const pair = (p: { comparison: string | null; reference: string | null }): string =>
     `Comparison ${header(p.comparison)} = Reference ${header(p.reference)}`;
   const lines = [`**Setup ${code(name)}** (${code(where)})`, '', side('Comparison', setup.comparison), side('Reference', setup.reference)];
+  if (setup.formatVersion === 2) {
+    const filter = (f: (typeof setup.comparison.filters)[number], i: number): string => {
+      const values = f.values.length === 0 ? (f.condition.startsWith('Is ') ? '' : ' (no value)') : f.values.length === 1 && !f.condition.includes('list') ? ` ${code(f.values[0]!)}` : ` [${f.values.map(code).join(', ')}]`;
+      return `${i + 1}. ${header(f.column)} ${f.condition}${values}`;
+    };
+    for (const [label, s] of [['Comparison', setup.comparison], ['Reference', setup.reference]] as const) {
+      lines.push(`- Row filters, ${label}: ${s.filters.length === 0 ? 'none' : s.filters.map(filter).join('; ')}`);
+    }
+  }
   lines.push(setup.keyPairs.length === 0 ? '- Key Pairs: none' : `- Key Pairs: ${setup.keyPairs.map(pair).join('; ')}`);
   lines.push(
     setup.comparePairs.length === 0

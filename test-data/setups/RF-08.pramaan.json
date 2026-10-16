@@ -1,0 +1,49 @@
+{
+  "format": "pramaan-setup",
+  "formatVersion": 2,
+  "comparison": {
+    "file": "Comparison.xlsx",
+    "sheet": "RF-08",
+    "aggregation": "None",
+    "duplicateHandling": "Exclude",
+    "filters": [
+      {
+        "column": "Desk",
+        "condition": "Contains",
+        "values": [
+          "ldn"
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "file": "Reference.xlsx",
+    "sheet": "RF-08",
+    "aggregation": "None",
+    "duplicateHandling": "Exclude",
+    "filters": [
+      {
+        "column": "Notional",
+        "condition": "Contains",
+        "values": [
+          "1,250,000"
+        ]
+      }
+    ]
+  },
+  "keyPairs": [
+    {
+      "comparison": "Trade ID",
+      "reference": "Trade ID"
+    }
+  ],
+  "comparePairs": [
+    {
+      "comparison": "Notional",
+      "reference": "Notional",
+      "function": null
+    }
+  ],
+  "threshold": 0,
+  "ignoreSign": false
+}

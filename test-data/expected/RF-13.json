@@ -1,0 +1,37 @@
+{
+  "id": "RF-13",
+  "kind": "engine",
+  "runs": [
+    {
+      "run": "RF-13",
+      "scope": "blocked",
+      "validation": [
+        {
+          "problem": "filter-missing-column", "table": "Row filters", "row": 1, "side": "Comparison",
+          "message": "Row filters, Comparison filter 1: choose a column.",
+          "mustMention": ["Row filters", "Comparison filter 1"]
+        },
+        {
+          "problem": "header-not-found", "table": "Row filters", "row": 2, "side": "Comparison", "header": "Region",
+          "message": "Row filters, Comparison filter 2: the column Region is not in row 1 of RF-13.",
+          "mustMention": ["Row filters", "Comparison filter 2", "Region"]
+        },
+        {
+          "problem": "header-ambiguous", "table": "Row filters", "row": 3, "side": "Comparison", "header": "Desk",
+          "message": "Row filters, Comparison filter 3: the column Desk appears more than once in row 1 of RF-13.",
+          "mustMention": ["Row filters", "Comparison filter 3", "Desk"]
+        },
+        {
+          "problem": "filter-missing-value", "table": "Row filters", "row": 1, "side": "Reference",
+          "message": "Row filters, Reference filter 1: enter a value for Equal to.",
+          "mustMention": ["Row filters", "Reference filter 1", "Equal to"]
+        },
+        {
+          "problem": "filter-missing-value", "table": "Row filters", "row": 2, "side": "Reference",
+          "message": "Row filters, Reference filter 2: enter at least one value for In list.",
+          "mustMention": ["Row filters", "Reference filter 2", "In list"]
+        }
+      ]
+    }
+  ]
+}

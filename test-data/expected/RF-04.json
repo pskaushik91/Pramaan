@@ -1,0 +1,76 @@
+{
+  "id": "RF-04",
+  "kind": "engine",
+  "runs": [
+    {
+      "run": "RF-04",
+      "scope": "full",
+      "prepared": {
+        "comparison": {
+          "sourceRows": 3,
+          "skippedEmptyRows": [],
+          "rows": [
+            { "row": 2, "keyParts": ["T0401"], "displayedKey": "T0401", "status": "Found", "values": { "Notional": { "type": "number", "number": 1, "display": "1" } } },
+            { "row": 4, "keyParts": ["T0403"], "displayedKey": "T0403", "status": "Found", "values": { "Notional": { "type": "number", "number": 3, "display": "3" } } }
+          ],
+          "filteredOutRows": [3]
+        },
+        "reference": {
+          "sourceRows": 4,
+          "skippedEmptyRows": [],
+          "rows": [
+            { "row": 2, "keyParts": ["T0401"], "displayedKey": "T0401", "status": "Found", "values": { "Notional": { "type": "number", "number": 1, "display": "1" } } },
+            { "row": 3, "keyParts": ["T0402"], "displayedKey": "T0402", "status": "Only in Reference", "values": { "Notional": { "type": "number", "number": 2, "display": "2" } } },
+            { "row": 4, "keyParts": ["T0403"], "displayedKey": "T0403", "status": "Found", "values": { "Notional": { "type": "number", "number": 3, "display": "3" } } },
+            { "row": 5, "keyParts": ["T0404"], "displayedKey": "T0404", "status": "Only in Reference", "values": { "Notional": { "type": "number", "number": 4, "display": "4" } } }
+          ],
+          "filteredOutRows": []
+        }
+      },
+      "dataIssues": [],
+      "duplicates": [],
+      "grid": [
+        {
+          "key": "T0401", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 1, "display": "1" }, "comparison": { "type": "number", "number": 1, "display": "1" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [2], "reference": [2] }
+        },
+        {
+          "key": "T0403", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 3, "display": "3" }, "comparison": { "type": "number", "number": 3, "display": "3" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [4], "reference": [4] }
+        }
+      ],
+      "exceptions": [
+        { "key": "T0402", "sourceRows": [3], "values": [{ "column": "Notional", "reference": { "type": "number", "number": 2, "display": "2" } }] },
+        { "key": "T0404", "sourceRows": [5], "values": [{ "column": "Notional", "reference": { "type": "number", "number": 4, "display": "4" } }] }
+      ],
+      "summary": {
+        "comparison": { "sourceRows": 3, "comparedRows": 2, "duplicateKeys": 0, "duplicateRows": 0, "filteredOutRows": 1, "strandedKeys": 0 },
+        "reference": { "sourceRows": 4, "comparedRows": 4, "duplicateKeys": 0, "duplicateRows": 0, "filteredOutRows": 0, "strandedKeys": 1 },
+        "found": 2,
+        "onlyInComparison": 0,
+        "onlyInReference": 2,
+        "duplicateExcludedKeys": 0,
+        "duplicateNotUsedRows": 0,
+        "mismatchesByColumn": { "Notional": 0 },
+        "allMatchFalse": 0,
+        "dataIssuesByType": {}
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "type": "liveKeyCheck",
+      "run": "RF-04",
+      "lines": [
+        "✓ Key is unique in both files (2 and 4 rows)",
+        "⚠ 1 key in Reference.xlsx matches only rows that the row filters removed from Comparison.xlsx. It will show as Only in Reference.xlsx."
+      ]
+    }
+  ]
+}
