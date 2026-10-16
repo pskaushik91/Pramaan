@@ -203,7 +203,7 @@ function annotatedTable(run: ExportRun, labels: SideLabels): Table {
       // A row a row filter removed (F31): its displayed key, `Filtered out`, its own cells, and nothing else added.
       const out: OutCell[] = [text(removed.displayedKey), text(rowStatusText('Filtered out', labels)), empty];
       side.headers.forEach((_, c) => {
-        out.push(valueCell(removed.cells[c] ?? null));
+        out.push(cell(removed.cells[c] ?? null)); // no fill, not even on a cell showing FALSE (SPEC §9.4, ruling R17)
         if (compareIndex.has(c)) out.push(empty, empty);
       });
       rows.push(out);
