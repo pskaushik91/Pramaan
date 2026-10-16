@@ -386,13 +386,17 @@ const MAX_SUGGESTIONS = 200;
  * The text a filter value control offers for a class of cells (ruling R16): the displayed text when it equals the
  * cell under the filter equality; otherwise the exact value, so that choosing it keeps the cell's rows. A number is
  * written in its shortest exact form (as in keys), and a date cell whose displayed text is not date-like as
- * `dd/mm/yyyy`.
+ * `dd/mm/yyyy` (or, for Excel's 29/02/1900, as its serial).
  */
 function suggestionText(cell: Value, form: Interpreted, date1904: boolean): string {
   const shown = cleanText(displayText(cell));
   if (valueEquals(cell, shown, date1904)) return shown;
   if (form.kind === 'number') return numberToKeyText(form.number);
-  if (form.kind === 'date' && cell.type === 'date') return datePartText(cell);
+  if (form.kind === 'date' && cell.type === 'date') {
+    const day = datePartText(cell);
+    // Excel's 29/02/1900 (serial 60) is no date of §8.3, so only its serial equals it.
+    return valueEquals(cell, day, date1904) ? day : numberToKeyText(cell.serial);
+  }
   return shown;
 }
 
