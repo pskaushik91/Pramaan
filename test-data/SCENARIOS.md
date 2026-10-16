@@ -3627,3 +3627,49 @@ The Comparison Row filters section shows one effect line per filter: `✓ Keeps 
 **Notes**
 
 Run `RF-17` is marked `allowMissing` because filter 6 has no column on purpose. Filters 6 and 7 are incomplete, so they are left out of the total and the key check, and they block the run (`Row filters, Comparison filter 6: choose a column.` and `Row filters, Comparison filter 7: enter a value for Equal to.`).
+
+### RF-18 — Several filters on one column (pivot-style): keep filters combine with OR, exclude filters and other columns with AND
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `RF-18`; `Reference.xlsx` sheets `RF-18`
+
+**Setup `RF-18`** (`setups/RF-18.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `RF-18`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `RF-18`; aggregation None; duplicate handling Exclude
+- Row filters, Comparison: 1. `Counterparty` Equal to `Barclays`; 2. `Counterparty` Equal to `Deutsche Bank`; 3. `Counterparty` Not equal to `HSBC`; 4. `Desk` Equal to `FX-LDN`
+- Row filters, Reference: none
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Owner ruling F31c. The Comparison filters 1 and 2 (Equal to `Barclays`, Equal to `Deutsche Bank`) keep rows and filter 3 (Not equal to `HSBC`) excludes rows, all on Counterparty: a row passes Counterparty when it is `Barclays` or `Deutsche Bank` and not `HSBC` (rows 2, 3 and 7). Filter 4 is on Desk, so it applies as well (rows 2 to 6). Kept: rows 2 and 3 (`T1801`, `T1802`); filtered out: rows 4 to 7. Each effect line counts its filter on its own, with no warning: `✓ Keeps 2 of 6 rows.`, `✓ Keeps 1 of 6 rows.`, `✓ Keeps 5 of 6 rows.` (the empty cell is kept), `✓ Keeps 5 of 6 rows.`; the total is `Keeps 2 of 6 rows`. `T1801` and `T1802` are `Found`, TRUE; `T1803` and `T1806` are `Only in Reference`, both stranded.
+
+**Notes**
+
+Ruling (applies to every RF scenario): `prepared.<side>.rows` lists the kept rows only and `filteredOutRows` the rows the row filters removed; `sourceRows` counts both. Both sides carry `filteredOutRows`, and the summary its `filteredOutRows` and `strandedKeys`, whenever the Setup has a row filter on either side.
+
+### RF-19 — Several values separated by semicolons in `Equal to`, `Not equal to` and `Not in list`; commas do not split
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `RF-19`; `Reference.xlsx` sheets `RF-19`
+
+**Setup `RF-19`** (`setups/RF-19.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `RF-19`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `RF-19`; aggregation None; duplicate handling Exclude
+- Row filters, Comparison: 1. `Counterparty` Equal to `Barclays; Deutsche Bank; Lloyds`; 2. `Trader` Equal to `Smith, John`
+- Row filters, Reference: 1. `Counterparty` Not in list [`HSBC; Citi`]; 2. `Notional` Not equal to `1,250.00; 500`
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Owner ruling F31d. Comparison filter 1, Counterparty Equal to `Barclays; Deutsche Bank; Lloyds`, keeps a row equal to any of the three: rows 2 to 4; `Lloyds` is in no row, so its line is `⚠ 1 of 3 values is not in Counterparty: Lloyds. Keeps 3 of 5 rows.` Filter 2, Trader Equal to `Smith, John`, is one value (a comma does not split): rows 2, 3, 5 and 6, `✓ Keeps 4 of 5 rows.` Comparison keeps rows 2 and 3 (`Keeps 2 of 5 rows`). Reference filter 1, Counterparty Not in list with the one stored value `HSBC; Citi`, removes rows 5 and 6; filter 2, Notional Not equal to `1,250.00; 500`, removes row 6 (500) and row 7 (1250 equals `1,250.00`). Each reads `✓ Keeps 4 of 6 rows.`; Reference keeps rows 2 to 4 (`Keeps 3 of 6 rows`). `T1901` and `T1902` are `Found`, TRUE; `T1903` is `Only in Reference`, stranded (its Comparison row 4 was removed). The Run settings show the values as stored, for example `Counterparty Equal to Barclays; Deutsche Bank; Lloyds`.
+
+**Notes**
+
+Ruling (applies to every RF scenario): `prepared.<side>.rows` lists the kept rows only and `filteredOutRows` the rows the row filters removed; `sourceRows` counts both. Both sides carry `filteredOutRows`, and the summary its `filteredOutRows` and `strandedKeys`, whenever the Setup has a row filter on either side.

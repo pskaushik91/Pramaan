@@ -82,4 +82,12 @@ describe('row filter text (F31, SPEC §7.4)', () => {
     expect(filterText({ column: 'Desk', condition: 'Contains', values: ['LDN', 'NYC'] })).toBe('Desk Contains LDN');
     expect(filterText({ column: 'Desk', condition: 'In list', values: ['A', ' ', 'B'] })).toBe('Desk In list A; B');
   });
+
+  it('shows values separated by semicolons as stored (owner ruling F31d)', () => {
+    expect(filterText({ column: 'Counterparty', condition: 'Equal to', values: ['Barclays; Deutsche Bank; Lloyds'] })).toBe(
+      'Counterparty Equal to Barclays; Deutsche Bank; Lloyds',
+    );
+    expect(filterText({ column: 'Counterparty', condition: 'Not in list', values: ['HSBC;Citi', 'Lloyds'] })).toBe('Counterparty Not in list HSBC;Citi; Lloyds');
+    expect(filterText({ column: 'Trader', condition: 'Equal to', values: ['Smith, John'] })).toBe('Trader Equal to Smith, John');
+  });
 });

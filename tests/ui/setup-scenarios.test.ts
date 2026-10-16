@@ -73,7 +73,10 @@ describe('filter lines for every filterLines assertion (F31)', () => {
   const cases = assertions.flatMap(({ id, assertion }) =>
     assertion.type === 'filterLines' ? [{ id, run: assertion.run, side: assertion.side, total: assertion.total, lines: assertion.lines }] : [],
   );
-  it('has the four assertions of RF-09 and RF-17', () => expect(cases.map(({ id, side }) => `${id} ${side}`)).toEqual(['RF-09 Comparison', 'RF-09 Reference', 'RF-17 Comparison', 'RF-17 Reference']));
+  it('has the assertions of RF-09, RF-17, RF-18 and RF-19', () =>
+    expect(cases.map(({ id, side }) => `${id} ${side}`)).toEqual(
+      ['RF-09', 'RF-17', 'RF-18', 'RF-19'].flatMap((id) => [`${id} Comparison`, `${id} Reference`]),
+    ));
   it.each(cases)('$id run $run, $side side', ({ run, side, total, lines: want }) => {
     const state = load(run);
     const key = side === 'Comparison' ? 'comparison' : 'reference';
