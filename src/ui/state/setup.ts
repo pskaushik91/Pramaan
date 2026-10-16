@@ -323,11 +323,12 @@ export function setFilterValues(state: SetupState, side: SideKey, index: number,
 }
 
 /**
- * The values of a pasted list (design §8.3): one per line, split on CR, LF or CRLF only. Nothing else splits (a comma
- * does not, so `1,250.00` is one value) and nothing is trimmed; lines that are blank after text cleaning are dropped.
+ * The values of a pasted list (design §8.3): split on CR, LF or CRLF and on semicolons (owner ruling F31d). Nothing
+ * else splits (a comma does not, so `1,250.00` and `Smith, John` are one value each) and nothing is trimmed; parts
+ * that are blank after text cleaning are dropped.
  */
 export function parseListPaste(text: string): string[] {
-  return text.split(/\r\n|\n|\r/).filter((line) => cleanText(line) !== '');
+  return text.split(/\r\n|\n|\r|;/).filter((part) => cleanText(part) !== '');
 }
 
 /**

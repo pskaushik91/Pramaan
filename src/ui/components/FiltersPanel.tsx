@@ -1,5 +1,5 @@
 import { ActionIcon, Autocomplete, Badge, Box, Button, Group, Paper, Select, SimpleGrid, Stack, TagsInput, Text, TextInput, Tooltip } from '@mantine/core';
-import type { ComboboxLikeRenderOptionInput, ComboboxGenericItem } from '@mantine/core';
+import type { ComboboxGenericItem, ComboboxItem, ComboboxLikeRenderOptionInput, OptionsFilter } from '@mantine/core';
 import { IconCopy, IconPlus, IconTrash } from '@tabler/icons-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FILTER_CONDITIONS, conditionValues, type FilterCondition } from '../../engine';
@@ -37,7 +37,7 @@ export function FiltersPanel() {
       step={3}
       title="Row filters"
       testId="filters-panel"
-      description="Each side compares only the rows that pass every filter set for it. A filter can use any column of its sheet."
+      description="Each side compares only the rows its filters keep. A filter can use any column of its sheet."
       actions={
         <Badge variant="light" color="gray" tt="none" fw={500} style={{ flexShrink: 0 }}>
           Optional
@@ -263,13 +263,35 @@ function CopyButton({ side, index, column }: { side: SideKey; index: number; col
   );
 }
 
+/** The note under the value box of the four conditions that take several values separated by `;` (owner ruling F31d). */
+export const SEMICOLON_NOTE = 'Separate several values with a semicolon (;).';
+
+/** The text after the last semicolon: the value being typed in a box that holds several (owner ruling F31d). */
+function lastPart(text: string): string {
+  return text.slice(text.lastIndexOf(';') + 1);
+}
+
+/** Narrows the suggestions to those containing the value being typed (after the last `;`), ignoring case. */
+const lastPartFilter: OptionsFilter = ({ options, search, limit }) => {
+  const typed = lastPart(search).trim().toLowerCase();
+  const found: ComboboxItem[] = [];
+  for (const option of options) {
+    if (found.length === limit) break;
+    if ('label' in option && option.label.toLowerCase().includes(typed)) found.push(option);
+  }
+  return found;
+};
+
 /**
  * The Value control (design §8.3): free text with suggestions for Equal to and Not equal to, tags with suggestions for
- * the list conditions, plain text for Contains and Does not contain, and none for the null conditions.
+ * the list conditions, plain text for Contains and Does not contain, and none for the null conditions. In the first
+ * four a semicolon separates values (owner ruling F31d), and a note under the box says so.
  */
 function ValueControl({ side, index, filter, label }: { side: SideKey; index: number; filter: FilterRow; label: string }) {
   const setFilterValues = useAppStore((state) => state.setFilterValues);
   const suggestions = useColumnSuggestions(side, filter.column);
+  // The value a chosen suggestion makes: Mantine then reports the suggestion alone through onChange.
+  const chosen = useRef<string | null>(null);
   const { data, renderOption } = useMemo(() => {
     const rows = new Map<string, number>();
     for (const suggestion of suggestions) if (!rows.has(suggestion.value)) rows.set(suggestion.value, suggestion.rows);
@@ -286,19 +308,25 @@ function ValueControl({ side, index, filter, label }: { side: SideKey; index: nu
 
   const kind = conditionValues(filter.condition);
   if (kind === 'none') return null;
+  const note = {
+    description: SEMICOLON_NOTE,
+    inputWrapperOrder: ['label', 'input', 'description', 'error'] as ('label' | 'input' | 'description' | 'error')[],
+    descriptionProps: { 'data-testid': 'filter-semicolon-note', mt: 4 },
+  };
   if (kind === 'list') {
     return (
       <TagsInput
         aria-label={label}
         data={data}
         value={filter.values}
-        // Commas never split a value (`1,250.00` is one value). Mantine adds pasted text as one tag; a pasted column
-        // (one value per line) becomes one tag per line here.
-        splitChars={[]}
+        // A semicolon splits values as they are typed; commas never do (`1,250.00` is one value). Pasted text is split
+        // by Mantine at semicolons, then here at line breaks too, so a pasted column gives one tag per line.
+        splitChars={[';']}
         onChange={(values) => setFilterValues(side, index, values.flatMap(parseListPaste))}
         renderOption={renderOption}
         placeholder={filter.values.length === 0 ? 'Type a value and press Enter, or paste a column' : undefined}
         maxDropdownHeight={280}
+        {...note}
       />
     );
   }
@@ -311,10 +339,21 @@ function ValueControl({ side, index, filter, label }: { side: SideKey; index: nu
       aria-label={label}
       data={data}
       value={value}
-      onChange={(text) => setFilterValues(side, index, [text])}
+      filter={lastPartFilter}
+      // Choosing a suggestion replaces only the value being typed, after the last semicolon, and keeps the ones before.
+      onOptionSubmit={(option) => {
+        const cut = value.lastIndexOf(';');
+        chosen.current = cut < 0 ? option : `${value.slice(0, cut + 1)} ${option}`;
+      }}
+      onChange={(text) => {
+        const next = chosen.current ?? text;
+        chosen.current = null;
+        setFilterValues(side, index, [next]);
+      }}
       renderOption={renderOption}
       placeholder="Value"
       maxDropdownHeight={280}
+      {...note}
     />
   );
 }

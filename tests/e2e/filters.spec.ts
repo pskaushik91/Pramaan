@@ -1,5 +1,5 @@
 /**
- * The Row filters section of the setup screen (F31, SPEC §4.2a, design §8): RF-04, RF-09 and RF-17 on screen. Chromium
+ * The Row filters section of the setup screen (F31, SPEC §4.2a, design §8): RF-04, RF-09, RF-17, RF-18 and RF-19 on screen. Chromium
  * runs live folder mode, WebKit read-only folder mode.
  */
 import type { Page } from '@playwright/test';
@@ -21,12 +21,12 @@ function filterLines(id: string, side: 'Comparison' | 'Reference'): { total: str
   return { total: assertion.total, lines: assertion.lines };
 }
 
-/** Removes filter `n` of a side through its Remove button. */
 /** The live key check shows each of these lines (expected lines are a subset, as in keycheck.spec.ts). */
 async function expectKeyCheckHas(page: Page, lines: string[]) {
   for (const line of lines) await expect(keyCheck(page).filter({ hasText: line })).toHaveCount(1);
 }
 
+/** Removes filter `n` of a side through its Remove button. */
 async function removeFilter(page: Page, side: 'comparison' | 'reference', n: number) {
   await filterBlock(page, side, n).getByRole('button', { name: `Remove filter ${n}`, exact: true }).click();
 }
@@ -38,7 +38,7 @@ test('F31 Row filters is step 3, between Files and sheets and Key Pairs, and sta
   await expect(panel.getByTestId('section-step')).toHaveText('3');
   await expect(panel).toContainText('Optional');
   await expect(panel).toContainText(
-    'Each side compares only the rows that pass every filter set for it. A filter can use any column of its sheet.',
+    'Each side compares only the rows its filters keep. A filter can use any column of its sheet.',
   );
   // The sections in order, with the later steps moved down one.
   const steps = ['folder-panel', 'files-panel', 'filters-panel', 'key-pairs-panel', 'aggregation-panel', 'compare-pairs-panel', 'settings-panel', 'run-panel'];
@@ -195,6 +195,85 @@ test('F31 Swap moves the filters with their file', async ({ page, folder }) => {
   await expect(filterEffect(page, 'reference', 1)).toHaveText(comparison.lines[0]!);
   await expect(filterTotal(page, 'reference')).toHaveText(comparison.total);
   await expect(page.getByTestId('filters-comparison').locator('[data-testid=side-tag]')).toHaveText('Reference.xlsx');
+});
+
+test('F31c RF-18 two Equal to filters on one column keep both values, with no warning', async ({ page, folder }) => {
+  await folder.fill();
+  await folder.choose();
+  await loadFromDisk(page, 'RF-18');
+  const comparison = filterLines('RF-18', 'Comparison');
+  for (const [i, line] of comparison.lines.entries()) await expect(filterEffect(page, 'comparison', i + 1)).toHaveText(line);
+  await expect(filterTotal(page, 'comparison')).toHaveText(comparison.total);
+  await expect(filterTotal(page, 'reference')).toHaveText(filterLines('RF-18', 'Reference').total);
+  await expect(page.getByTestId('filters-comparison')).not.toContainText('⚠');
+  await expect(keyCheck(page)).toHaveText(liveKeyCheckLines('RF-18'));
+
+  // Removing the Deutsche Bank filter leaves Barclays (T1801) on FX-LDN; removing Barclays too leaves Counterparty with
+  // only its exclude filter (Not equal to HSBC), so FX-LDN rows other than HSBC pass.
+  await removeFilter(page, 'comparison', 2);
+  await expect(filterTotal(page, 'comparison')).toHaveText('Keeps 1 of 6 rows');
+  await removeFilter(page, 'comparison', 1);
+  await expect(filterTotal(page, 'comparison')).toHaveText('Keeps 4 of 6 rows');
+});
+
+test('F31d RF-19 several values separated by semicolons: typed, chosen from suggestions, and in a list', async ({ page, folder }) => {
+  await folder.fill();
+  await folder.choose();
+  await loadFromDisk(page, 'RF-19');
+  const comparison = filterLines('RF-19', 'Comparison');
+  const reference = filterLines('RF-19', 'Reference');
+  for (const [i, line] of comparison.lines.entries()) await expect(filterEffect(page, 'comparison', i + 1)).toHaveText(line);
+  for (const [i, line] of reference.lines.entries()) await expect(filterEffect(page, 'reference', i + 1)).toHaveText(line);
+  await expect(filterTotal(page, 'comparison')).toHaveText(comparison.total);
+  await expect(filterTotal(page, 'reference')).toHaveText(reference.total);
+  await expect(keyCheck(page)).toHaveText(liveKeyCheckLines('RF-19'));
+  // The stored list value `HSBC; Citi` is one tag.
+  await expect(filterPills(page, 'reference', 1)).toHaveText(['HSBC; Citi']);
+
+  // Typing two values into an Equal to box keeps rows with either.
+  const value = filterValue(page, 'comparison', 1);
+  await value.fill('Barclays; Deutsche Bank');
+  await expect(filterEffect(page, 'comparison', 1)).toHaveText('✓ Keeps 3 of 5 rows.');
+  await expect(filterTotal(page, 'comparison')).toHaveText('Keeps 2 of 5 rows');
+
+  // The suggestions narrow on the value after the last semicolon, and choosing one replaces only that value.
+  await value.click();
+  await value.fill('Barclays; hs');
+  await expect(page.getByRole('option')).toHaveText(['HSBC · 1']);
+  await page.getByRole('option', { name: 'HSBC · 1', exact: true }).click();
+  await expect(value).toHaveValue('Barclays; HSBC');
+  await expect(filterEffect(page, 'comparison', 1)).toHaveText('✓ Keeps 3 of 5 rows.');
+  await value.fill('Barclays;');
+  await expect(page.getByRole('option')).toHaveCount(4);
+
+  // In an In list box, a semicolon makes a tag as it is typed; a comma does not.
+  await pick(page, 'Comparison filter 2 condition', 'In list');
+  const list = filterValue(page, 'comparison', 2);
+  await expect(filterPills(page, 'comparison', 2)).toHaveText(['Smith, John']);
+  await list.click();
+  await list.pressSequentially('HSBC;');
+  await expect(filterPills(page, 'comparison', 2)).toHaveText(['Smith, John', 'HSBC']);
+  await expect(list).toHaveValue('');
+  await pasteInto(list, 'Citi; Jones, Amy\nLloyds');
+  await expect(filterPills(page, 'comparison', 2)).toHaveText(['Smith, John', 'HSBC', 'Citi', 'Jones, Amy', 'Lloyds']);
+  // Every Trader is Smith, John or Jones, Amy, so the list removes no rows.
+  await expect(filterEffect(page, 'comparison', 2)).toHaveText('⚠ 3 of 5 values are not in Trader: HSBC, Citi, Lloyds. Removes no rows.');
+});
+
+test('F31d the semicolon note shows under Equal to, Not equal to, In list and Not in list only', async ({ page, folder }) => {
+  await folder.fill();
+  await folder.choose();
+  await loadFromDisk(page, 'RF-04');
+  const note = filterBlock(page, 'comparison', 1).getByTestId('filter-semicolon-note');
+  for (const condition of ['Equal to', 'Not equal to', 'In list', 'Not in list']) {
+    await pick(page, 'Comparison filter 1 condition', condition);
+    await expect(note, condition).toHaveText('Separate several values with a semicolon (;).');
+    await expect(note, condition).toBeVisible();
+  }
+  for (const condition of ['Contains', 'Does not contain', 'Is null', 'Is not null', 'Is null or empty', 'Is not null or empty']) {
+    await pick(page, 'Comparison filter 1 condition', condition);
+    await expect(note, condition).toHaveCount(0);
+  }
 });
 
 test('F31 RF-04 results Summary and the export: the filtered-out row is marked and the filter is a run setting (RF-16)', async ({ page, folder, browserName }) => {
