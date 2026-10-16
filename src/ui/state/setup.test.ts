@@ -506,9 +506,12 @@ describe('row filters (F31, design §8.4)', () => {
     expect(plainFilters(state.comparison)).toEqual([{ column: null, condition: 'In list', values: ['A'] }]);
   });
 
-  it('splits a pasted list on line breaks only, keeping commas and spaces, and drops blank lines (Review Focus 4)', () => {
+  it('splits a pasted list on line breaks and semicolons only, keeping commas and spaces, and drops blank parts (Review Focus 4, F31d)', () => {
     expect(parseListPaste('FX-LDN\n1,250.00\n\nIR-LDN\n')).toEqual(['FX-LDN', '1,250.00', 'IR-LDN']);
     expect(parseListPaste('A\r\nB\rC\n  \r\n D ,E')).toEqual(['A', 'B', 'C', ' D ,E']);
+    expect(parseListPaste('HSBC; Citi')).toEqual(['HSBC', ' Citi']);
+    expect(parseListPaste('HSBC;Citi;\nSmith, John ;; \n;')).toEqual(['HSBC', 'Citi', 'Smith, John ']);
+    expect(parseListPaste(';')).toEqual([]);
     expect(parseListPaste('one\u2028two')).toEqual(['one\u2028two']);
     expect(parseListPaste('')).toEqual([]);
     expect(parseListPaste('\n\n')).toEqual([]);
