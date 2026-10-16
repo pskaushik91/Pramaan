@@ -233,8 +233,18 @@ function duplicatesTable(run: ExportRun, labels: SideLabels): Table {
   const { results, sheets } = run;
   const { setup } = results;
   const review = duplicateReview({
-    comparison: { sheet: sheets.comparison, aggregation: setup.comparison.aggregation, duplicateHandling: setup.comparison.duplicateHandling },
-    reference: { sheet: sheets.reference, aggregation: setup.reference.aggregation, duplicateHandling: setup.reference.duplicateHandling },
+    comparison: {
+      sheet: sheets.comparison,
+      aggregation: setup.comparison.aggregation,
+      duplicateHandling: setup.comparison.duplicateHandling,
+      filters: setup.comparison.filters,
+    },
+    reference: {
+      sheet: sheets.reference,
+      aggregation: setup.reference.aggregation,
+      duplicateHandling: setup.reference.duplicateHandling,
+      filters: setup.reference.filters,
+    },
     keyPairs: setup.keyPairs,
     comparePairs: setup.comparePairs,
     settings: { threshold: setup.threshold, ignoreSign: setup.ignoreSign },

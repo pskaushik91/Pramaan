@@ -375,3 +375,101 @@ describe('loadSheets: re-read at Run (SPEC §3, §4.8)', () => {
     if (!result.ok) expect(result.failures.map((failure) => failure.problem)).toEqual(['row1-empty']);
   });
 });
+
+describe('row filters (F31, SPEC §4.7 step 3)', () => {
+  const sideWith = (filters: RowFilter[], extra: Partial<Setup['comparison']> = {}): Setup['comparison'] => ({
+    file: 'F.xlsx',
+    sheet: 'S',
+    aggregation: 'None',
+    duplicateHandling: 'Exclude',
+    filters,
+    ...extra,
+  });
+  const bookIs = (value: string): RowFilter => ({ column: 'Book', condition: 'Equal to', values: [value] });
+  const NA: Value = { type: 'error', error: '#N/A' };
+
+  it('keeps the rows that pass, sets the others aside with their displayed key, and records no issue for them', () => {
+    const data = run(
+      [['T1', 'FX-LDN', 1, 'a'], ['T2', 'IR-LDN', NA, 'b'], ['T3', 'fx-ldn', 3, 'c'], [null, 'IR-NYC', 4, 'd']],
+      [['T1', 'FX-LDN', 1, 'a']],
+      { setup: { comparison: sideWith([bookIs('FX-LDN')]) } },
+    );
+    expect(data.comparison.rows.map((row) => row.row)).toEqual([2, 4]);
+    expect(data.comparison.filteredOutRows.map(({ row, displayedKey, cells }) => [row, displayedKey, cells.length])).toEqual([
+      [3, 'T2', 4],
+      [5, '(blank)', 4],
+    ]);
+    expect(data.comparison.sourceRows).toBe(4);
+    expect(data.reference.filteredOutRows).toEqual([]);
+    expect(data.dataIssues).toEqual([]);
+  });
+
+  it('lets a filter use a key column', () => {
+    const data = run([['T1', 'FX', 1, 'a'], ['T2', 'FX', 2, 'b']], [], {
+      setup: { comparison: sideWith([{ column: 'Trade ID', condition: 'Not equal to', values: ['t1'] }]) },
+    });
+    expect(data.comparison.rows.map((row) => row.displayedKey)).toEqual(['T2']);
+  });
+
+  it('prepares a side whose filters keep no row', () => {
+    const data = run([['T1', 'FX', 1, 'a'], ['T1', 'FX', 2, 'b']], [['T1', 'FX', 1, 'a']], {
+      setup: { comparison: sideWith([bookIs('ZZ')]) },
+    });
+    expect(data.comparison.rows).toEqual([]);
+    expect(data.comparison.sourceRows).toBe(2);
+    expect(data.duplicates).toEqual([]);
+    expect(data.reference.strandedKeys).toEqual(['t1']);
+  });
+
+  it('finds no duplicate when a filter removes one row of a repeated key', () => {
+    const data = run([['T1', 'FX', 1, 'a'], ['T1', 'IR', 2, 'b'], ['T2', 'FX', 3, 'c']], [], {
+      setup: { comparison: sideWith([bookIs('FX')]) },
+    });
+    expect(data.duplicates).toEqual([]);
+  });
+
+  it('pads key values over kept rows only', () => {
+    const data = run([['24', 'FX', 1, 'a'], ['00024', 'IR', 2, 'b']], [['0024', 'FX', 1, 'a']], {
+      setup: { comparison: sideWith([bookIs('FX')]) },
+    });
+    expect(data.comparison.rows.map((row) => row.keyParts)).toEqual([['0024']]);
+  });
+
+  it('records a merged compare range only for its kept rows', () => {
+    const data = run([['T1', 'FX', 100, 'a'], ['T2', 'IR', null, 'b'], ['T3', 'FX', null, 'c'], ['T4', 'IR', 7, 'd'], ['T5', 'IR', null, 'e']], [], {
+      comparisonMerges: ['C2:C4', 'C5:C6'],
+      setup: { comparison: sideWith([bookIs('FX')]) },
+    });
+    expect(issues(data, 'Merged cell in compare column')).toEqual([{ side: 'Comparison', rows: [2, 4], column: 'Notional', value: '100' }]);
+  });
+
+  describe('stranded keys (design §7.3)', () => {
+    it('pads over all rows of both sides, so 24 and 0024 are the same key', () => {
+      const kept = run([['24', 'FX', 1, 'a'], ['0024', 'IR', 2, 'b']], [['0024', 'FX', 1, 'a']], {
+        setup: { comparison: sideWith([bookIs('FX')]) },
+      });
+      expect(kept.reference.strandedKeys).toEqual([]);
+      expect(kept.comparison.strandedKeys).toEqual([]);
+
+      const removed = run([['T9', 'FX', 1, 'a'], ['0024', 'IR', 2, 'b']], [['24', 'FX', 1, 'a'], ['24', 'FX', 1, 'a']], {
+        setup: { comparison: sideWith([bookIs('FX')]) },
+      });
+      expect(removed.reference.strandedKeys).toHaveLength(1);
+      expect(removed.reference.strandedKeys).toEqual([removed.reference.rows[0]!.compositeKey]);
+    });
+
+    it('counts keys of either side, against the other side\'s filtered-out rows', () => {
+      const data = run([['T1', 'FX', 1, 'a'], ['T2', 'FX', 2, 'b'], ['T3', 'IR', 3, 'c']], [['T1', 'FX', 1, 'a'], ['T2', 'IR', 2, 'b'], ['T3', 'FX', 3, 'c']], {
+        setup: { comparison: sideWith([bookIs('FX')]), reference: sideWith([bookIs('FX')]) },
+      });
+      expect(data.comparison.strandedKeys).toEqual(['t2']);
+      expect(data.reference.strandedKeys).toEqual(['t3']);
+    });
+
+    it('is empty without filters', () => {
+      const data = run([['T1', 'FX', 1, 'a']], [['T2', 'FX', 1, 'a']]);
+      expect(data.comparison.strandedKeys).toEqual([]);
+      expect(data.comparison.filteredOutRows).toEqual([]);
+    });
+  });
+});

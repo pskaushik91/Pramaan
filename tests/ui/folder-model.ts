@@ -39,6 +39,7 @@ export function checkSides(state: SetupState): { comparison: CheckSide; referenc
     sheet: testSheet(state[pick].file!, state[pick].sheet!)!,
     aggregation: state[pick].aggregation,
     duplicateHandling: state[pick].duplicateHandling,
+    filters: [],
   });
   return { comparison: side('comparison'), reference: side('reference') };
 }

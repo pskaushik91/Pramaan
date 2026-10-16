@@ -3,12 +3,12 @@ import { applyDuplicateHandling, duplicateCounts } from './duplicates';
 import { prepare } from './prepare';
 import { buildResults, type Results } from './results';
 import { sheet, type CellInput } from '../../tests/engine/sheets';
-import type { AggregationFunction, DuplicateHandling, Setup } from './types';
+import type { AggregationFunction, DuplicateHandling, RowFilter, Setup } from './types';
 import { displayText } from './values';
 
 interface Options {
-  comparison?: { handling?: DuplicateHandling; aggregated?: boolean };
-  reference?: { handling?: DuplicateHandling; aggregated?: boolean };
+  comparison?: { handling?: DuplicateHandling; aggregated?: boolean; filters?: RowFilter[] };
+  reference?: { handling?: DuplicateHandling; aggregated?: boolean; filters?: RowFilter[] };
   functions?: AggregationFunction[];
   threshold?: number;
   ignoreSign?: boolean;
@@ -22,7 +22,7 @@ function setupOf(options: Options): Setup {
     sheet: 'S',
     aggregation: o?.aggregated ? ('Aggregate by key' as const) : ('None' as const),
     duplicateHandling: o?.handling ?? 'Exclude',
-    filters: [],
+    filters: o?.filters ?? [],
   });
   const functions = options.functions ?? [null, null];
   return {
@@ -267,5 +267,40 @@ describe('aggregation in the results (SPEC §7)', () => {
     expect(gridOf(r)).toEqual([
       { key: 'T1', status: 'Found', note: 'Reference: first of 2 rows used', allMatch: false, values: [['3', '3', true], ['x', '2', false]], rows: { comparison: [2, 3], reference: [2] } },
     ]);
+  });
+});
+
+describe('row filters (F31)', () => {
+  const counterparty = (value: string): RowFilter[] => [{ column: 'Counterparty', condition: 'Equal to', values: [value] }];
+  const r = results(
+    [['T1', 1, 'A'], ['T2', 2, 'B'], ['T3', 3, 'A'], ['T4', 4, 'A']],
+    [['T1', 1, 'A'], ['T2', 2, 'B'], ['T3', 3, 'B'], ['T5', 5, 'A'], ['T6', 6, 'B']],
+    { comparison: { filters: counterparty('A') }, reference: { filters: counterparty('A') } },
+  );
+
+  it('compares kept rows only: the grid and Exceptions hold no filtered-out row', () => {
+    expect(r.grid.map((row) => [row.key, row.keyStatus])).toEqual([['T1', 'Found'], ['T3', 'Only in Comparison'], ['T4', 'Only in Comparison']]);
+    expect(r.exceptions.map((row) => row.key)).toEqual(['T5']);
+    expect(statuses(r, 'comparison')).toEqual([[2, 'Found'], [4, 'Only in Comparison'], [5, 'Only in Comparison']]);
+    expect(r.comparison.filteredOutRows.map((row) => row.row)).toEqual([3]);
+  });
+
+  it('counts filtered-out rows and the Only in keys that match only filtered-out rows', () => {
+    expect(r.summary.comparison).toMatchObject({ sourceRows: 4, filteredOutRows: 1, strandedKeys: 1, comparedRows: 3 });
+    expect(r.summary.reference).toMatchObject({ sourceRows: 5, filteredOutRows: 3, strandedKeys: 0, comparedRows: 2 });
+  });
+
+  it('counts no stranded key that the side excludes as a duplicate', () => {
+    const excluded = results([['T1', 1, 'A'], ['T2', 2, 'B']], [['T1', 1, 'A'], ['T2', 2, 'A'], ['T2', 2, 'A']], {
+      comparison: { filters: counterparty('A') },
+    });
+    expect(excluded.reference.strandedKeys).toEqual(['t2']);
+    expect(excluded.summary.reference.strandedKeys).toBe(0);
+    expect(excluded.summary.comparison).toMatchObject({ filteredOutRows: 1, strandedKeys: 0 });
+  });
+
+  it('has zero counts without filters', () => {
+    const plain = results([['T1', 1, 'A']], [['T2', 1, 'A']]);
+    expect(plain.summary.comparison).toMatchObject({ filteredOutRows: 0, strandedKeys: 0 });
   });
 });

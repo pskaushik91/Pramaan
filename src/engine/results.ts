@@ -69,8 +69,12 @@ export interface ExceptionRow {
 }
 
 export interface SideSummary {
-  /** Source rows, after skipping empty rows. */
+  /** Source rows, after skipping empty rows and before row filters. */
   sourceRows: number;
+  /** Rows the side's row filters removed (F31). */
+  filteredOutRows: number;
+  /** This side's `Only in …` keys that match only rows the row filters removed from the other side (design §7.3). */
+  strandedKeys: number;
   /** Rows or Groups compared: `Found` keys plus this side's `Only in …` keys (convention C12). */
   comparedRows: number;
   /** Keys that repeat on this side, and all their rows on this side. */
@@ -234,11 +238,18 @@ export function buildResults(setup: Setup, prepared: PreparedData): Results {
   const reference = resultsSide(prepared.reference, referenceUnits, choices.reference);
 
   const found = grid.filter((row) => row.keyStatus === 'Found');
+  const onlyKeys = {
+    comparison: grid.filter((row) => row.keyStatus === 'Only in Comparison').map((row) => row.compositeKey),
+    reference: exceptions.map((row) => row.compositeKey),
+  };
   const sideSummary = (side: ResultsSide, name: Side, onlyHere: number): SideSummary => {
     const repeating = handling.duplicates.filter((key) => key.repeatsOn.includes(name));
     const pick = name === 'Comparison' ? 'comparison' : 'reference';
+    const stranded = new Set(side.strandedKeys);
     return {
       sourceRows: side.sourceRows,
+      filteredOutRows: side.filteredOutRows.length,
+      strandedKeys: onlyKeys[pick].filter((key) => stranded.has(key)).length,
       comparedRows: found.length + onlyHere,
       duplicateKeys: repeating.length,
       duplicateRows: repeating.reduce((total, key) => total + key.rows[pick].length, 0),
