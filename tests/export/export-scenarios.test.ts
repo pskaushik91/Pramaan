@@ -552,3 +552,45 @@ describe('EX-09 Duplicates sheet', () => {
     expect([status('Comparison.xlsx', 6), status('Reference.xlsx', 3)]).toEqual(['Found', 'Found']);
   });
 });
+
+// ---- RF-16: row filters in the export (F31, design §10) --------------------------------------------------------
+
+describe('RF-16 row filters in the export', () => {
+  it('keeps every Comparison source row on the Annotated Comparison sheet; the filtered-out row is marked and unhighlighted', async () => {
+    const { headers, rows } = sheetTable(await sheet('RF-16', 'Annotated Comparison'));
+    expect(headers).toEqual(['Key', 'Key Status', 'Duplicate Note', 'Trade ID', 'Desk', 'Notional', 'Notional_Reference.xlsx', 'Notional_Match']);
+    expect(rows.map(shapes)).toEqual([
+      [t('T0401'), t('Found'), E, t('T0401'), t('FX-LDN'), n(1), n(1), b(true)],
+      [t('T0402'), t('Filtered out'), E, t('T0402'), t('IR-LDN'), n(2), E, E],
+      [t('T0403'), t('Found'), E, t('T0403'), t('FX-LDN'), n(3), n(3), b(true)],
+    ]);
+    // Source row 3 is sheet row 3: no cell of the filtered-out row has a fill.
+    expect(rows[3 - 2]!.map(fillOf)).toEqual(headers.map(() => null));
+  });
+
+  it('adds the row filter lines to the Summary sheet', async () => {
+    const records = sheetRecords(await sheet('RF-16', 'Summary'));
+    const rowOf = (section: string, item: string) => records.find((record) => record.Section === section && record.Item === item);
+    expect(rowOf('Row counts', 'Comparison.xlsx: Removed by row filters')?.Value).toBe('1');
+    expect(rowOf('Row counts', 'Reference.xlsx: Removed by row filters')?.Value).toBe('0');
+    expect(rowOf('Row counts', 'Comparison.xlsx: Hidden or filtered in Excel')?.Value).toBe('0');
+    expect(rowOf('Row counts', 'Comparison.xlsx: Hidden or filtered rows')).toBeUndefined();
+    expect(rowOf('Key counts', 'Only in Reference.xlsx, of which match rows the row filters removed from Comparison.xlsx')?.Value).toBe('1');
+    expect(rowOf('Run settings', 'Row filter 1: Comparison (Comparison.xlsx)')?.Value).toBe('Desk Equal to FX-LDN');
+    expect(rowOf('Note', 'Hidden and filtered rows')?.Value).toBe('Neither sheet has rows hidden or filtered in Excel. The row filters were then applied.');
+
+    // The sheet's own order: Source rows, Removed by row filters; the sub-line right after its Only in line; the filter
+    // line after the Compare Pair rows and before the Aggregation rows.
+    const items = records.map((record) => record.Item!);
+    const at = (item: string) => items.indexOf(item);
+    expect(at('Comparison.xlsx: Removed by row filters')).toBe(at('Comparison.xlsx: Source rows') + 1);
+    expect(at('Only in Reference.xlsx, of which match rows the row filters removed from Comparison.xlsx')).toBe(at('Only in Reference.xlsx') + 1);
+    expect(at('Row filter 1: Comparison (Comparison.xlsx)')).toBe(at('Compare Pair 1') + 1);
+    expect(at('Aggregation: Comparison (Comparison.xlsx)')).toBe(at('Row filter 1: Comparison (Comparison.xlsx)') + 1);
+  });
+
+  it('writes nothing about row filters when there are none (run EX-04)', async () => {
+    const items = sheetRecords(await sheet('EX-04', 'Summary')).map((record) => record.Item!);
+    expect(items.filter((item) => /row filter|Removed by/i.test(item))).toEqual([]);
+  });
+});

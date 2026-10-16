@@ -10,10 +10,13 @@
  */
 import {
   displayText,
+  filterValues,
+  hasFilters,
   type AggregationFunction,
   type DataIssueType,
   type GridRow,
   type Results,
+  type RowFilter,
   type RowStatus,
   type Side,
   type Value,
@@ -35,6 +38,14 @@ const pickOf = (side: Side) => (side === 'Comparison' ? 'comparison' : 'referenc
 export interface SummaryLine {
   label: string;
   value: string;
+  /** A sub-line of the line before it (F31): shown indented under it, and written `<that line>, <this line>` in the export. */
+  sub?: true;
+}
+
+/** A row filter as the Run settings word it (F31, SPEC §7.4): `<column> <condition>`, then ` <value>` or ` <v1>; <v2>`. */
+export function filterText(filter: RowFilter): string {
+  const values = filterValues(filter);
+  return `${filter.column ?? ''} ${filter.condition}${values.length > 0 ? ` ${values.join('; ')}` : ''}`;
 }
 
 export interface SideCounts {
@@ -63,6 +74,8 @@ export interface SummaryModel {
     files: SummaryLine[];
     keyPairs: PairLine[];
     comparePairs: PairLine[];
+    /** The row filters of both sides, Comparison first, each numbered within its side (F31); empty without filters. */
+    filters: { side: Side; number: number; text: string }[];
     sides: SummaryLine[];
     shared: SummaryLine[];
     ranAt: string;
@@ -97,6 +110,8 @@ export function summaryModel(run: RunView, labels: SideLabels): SummaryModel {
   const { summary, setup } = results;
   const aggregating = setup.comparison.aggregation === 'Aggregate by key' || setup.reference.aggregation === 'Aggregate by key';
 
+  const filtered = hasFilters(setup);
+
   const rowCounts = sides.map((side): SideCounts => {
     const counts = summary[pickOf(side)];
     const aggregated = setup[pickOf(side)].aggregation === 'Aggregate by key';
@@ -105,19 +120,29 @@ export function summaryModel(run: RunView, labels: SideLabels): SummaryModel {
       label: labelOf(side, labels),
       lines: [
         { label: 'Source rows', value: formatCount(counts.sourceRows) },
+        ...(filtered ? [{ label: 'Removed by row filters', value: formatCount(counts.filteredOutRows) }] : []),
         { label: aggregated ? 'Groups compared' : 'Rows compared', value: formatCount(counts.comparedRows) },
         { label: 'Duplicate keys', value: formatCount(counts.duplicateKeys) },
         { label: 'Duplicate rows', value: formatCount(counts.duplicateRows) },
-        { label: 'Hidden or filtered rows', value: formatCount(counts.hiddenRows) },
+        { label: filtered ? 'Hidden or filtered in Excel' : 'Hidden or filtered rows', value: formatCount(counts.hiddenRows) },
       ],
     };
   });
 
   const hidden = summary.comparison.hiddenRows + summary.reference.hiddenRows;
-  const hiddenRowsNote =
-    hidden === 0
+  const hiddenRowsNote = filtered
+    ? hidden === 0
+      ? 'Neither sheet has rows hidden or filtered in Excel. The row filters were then applied.'
+      : `Rows hidden or filtered in Excel were included (${labels.comparison}: ${formatCount(summary.comparison.hiddenRows)}, ${labels.reference}: ${formatCount(summary.reference.hiddenRows)} hidden or filtered). The row filters were then applied.`
+    : hidden === 0
       ? 'All rows were included, whether hidden or filtered. Neither sheet has hidden or filtered rows.'
       : `All rows were included, whether hidden or filtered (${labels.comparison}: ${formatCount(summary.comparison.hiddenRows)}, ${labels.reference}: ${formatCount(summary.reference.hiddenRows)} hidden or filtered).`;
+
+  /** The line under an `Only in …` line (F31): its keys that match only rows the row filters removed from the other side. */
+  const strandedLine = (side: Side, count: number): SummaryLine[] =>
+    count > 0
+      ? [{ label: `of which match rows the row filters removed from ${labelOf(side === 'Comparison' ? 'Reference' : 'Comparison', labels)}`, value: formatCount(count), sub: true }]
+      : [];
 
   const pairLine = (pair: { comparison: string | null; reference: string | null }, fn: AggregationFunction | null): PairLine => ({
     comparison: pair.comparison ?? '',
@@ -130,7 +155,9 @@ export function summaryModel(run: RunView, labels: SideLabels): SummaryModel {
     keyCounts: [
       { label: 'Found', value: formatCount(summary.found) },
       { label: onlyInText(labels.comparison), value: formatCount(summary.onlyInComparison) },
+      ...strandedLine('Comparison', summary.comparison.strandedKeys),
       { label: onlyInText(labels.reference), value: formatCount(summary.onlyInReference) },
+      ...strandedLine('Reference', summary.reference.strandedKeys),
       { label: 'Keys Duplicate (excluded)', value: formatCount(summary.duplicateExcludedKeys) },
       { label: 'Rows Duplicate (not used)', value: formatCount(summary.duplicateNotUsedRows) },
     ],
@@ -150,6 +177,7 @@ export function summaryModel(run: RunView, labels: SideLabels): SummaryModel {
       ],
       keyPairs: setup.keyPairs.map((pair) => pairLine(pair, null)),
       comparePairs: setup.comparePairs.map((pair) => pairLine(pair, pair.function)),
+      filters: sides.flatMap((side) => setup[pickOf(side)].filters.map((filter, i) => ({ side, number: i + 1, text: filterText(filter) }))),
       sides: [
         { label: 'Aggregation: Comparison', value: setup.comparison.aggregation },
         { label: 'Aggregation: Reference', value: setup.reference.aggregation },

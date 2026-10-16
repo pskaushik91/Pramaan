@@ -4,7 +4,9 @@
  */
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
-import { chooseFileAndSheet, combo, filterBlock, filterEffect, filterPills, filterTotal, filterValue, keyCheck, loadFromDisk, pasteInto, pick } from './support/app';
+import { chooseFileAndSheet, combo, filterBlock, filterEffect, filterPills, filterTotal, filterValue, keyCheck, loadFromDisk, pasteInto, pick, runSetupToResults, summaryValue } from './support/app';
+import { exportAsDownload, exportToFolder } from './support/export';
+import { openWorkbook, sheetTable, cellShape, fillOf, sheetRecords } from '../export/read-export';
 import { loadExpected } from '../engine/harness';
 
 function liveKeyCheckLines(id: string): string[] {
@@ -193,4 +195,49 @@ test('F31 Swap moves the filters with their file', async ({ page, folder }) => {
   await expect(filterEffect(page, 'reference', 1)).toHaveText(comparison.lines[0]!);
   await expect(filterTotal(page, 'reference')).toHaveText(comparison.total);
   await expect(page.getByTestId('filters-comparison').locator('[data-testid=side-tag]')).toHaveText('Reference.xlsx');
+});
+
+test('F31 RF-04 results Summary and the export: the filtered-out row is marked and the filter is a run setting (RF-16)', async ({ page, folder, browserName }) => {
+  await folder.fill();
+  await folder.choose();
+  await runSetupToResults(page, 'RF-04');
+
+  // The Summary panel (SPEC §7.4).
+  const side = (name: 'Comparison' | 'Reference') => page.locator(`[data-testid=summary-side][data-side=${name}]`);
+  await expect(side('Comparison').getByTestId('summary-line')).toHaveText(['Source rows3', 'Removed by row filters1', 'Rows compared2', 'Duplicate keys0', 'Duplicate rows0', 'Hidden or filtered in Excel0']);
+  await expect(side('Reference').getByTestId('summary-line')).toHaveText(['Source rows4', 'Removed by row filters0', 'Rows compared4', 'Duplicate keys0', 'Duplicate rows0', 'Hidden or filtered in Excel0']);
+  await expect(summaryValue(page, 'keys', 'Only in Reference.xlsx')).toHaveText('2');
+  const sub = page.locator('[data-testid=summary-line][data-sub=true]');
+  await expect(sub).toHaveCount(1);
+  await expect(sub).toHaveText('of which match rows the row filters removed from Comparison.xlsx1');
+  await expect(page.getByTestId('summary-hidden-note')).toHaveText('Neither sheet has rows hidden or filtered in Excel. The row filters were then applied.');
+  const filters = page.getByTestId('summary-filters');
+  await expect(filters.getByTestId('summary-filter-table')).toHaveCount(1);
+  await expect(filters.getByTestId('summary-filter')).toHaveText(['1Desk Equal to FX-LDN']);
+  await expect(filters.locator('[data-testid=side-tag]')).toHaveText('Comparison.xlsx');
+
+  // The export.
+  const exported = browserName === 'chromium' ? await exportToFolder(page, folder) : await exportAsDownload(page);
+  const workbook = await openWorkbook(exported.bytes);
+  const annotated = sheetTable(workbook.getWorksheet('Annotated Comparison')!);
+  expect(annotated.headers).toEqual(['Key', 'Key Status', 'Duplicate Note', 'Trade ID', 'Desk', 'Notional', 'Notional_Reference.xlsx', 'Notional_Match']);
+  // Sheet row 3 is source row 3, which the row filter removed.
+  const row3 = annotated.rows[3 - 2]!;
+  expect(row3.map(cellShape)).toEqual([
+    { type: 'text', text: 'T0402' },
+    { type: 'text', text: 'Filtered out' },
+    { type: 'empty' },
+    { type: 'text', text: 'T0402' },
+    { type: 'text', text: 'IR-LDN' },
+    { type: 'number', number: 2, numFmt: 'General' },
+    { type: 'empty' },
+    { type: 'empty' },
+  ]);
+  expect(row3.map(fillOf)).toEqual(annotated.headers.map(() => null));
+  const records = sheetRecords(workbook.getWorksheet('Summary')!);
+  const value = (section: string, item: string) => records.find((record) => record.Section === section && record.Item === item)?.Value;
+  expect(value('Row counts', 'Comparison.xlsx: Removed by row filters')).toBe('1');
+  expect(value('Key counts', 'Only in Reference.xlsx, of which match rows the row filters removed from Comparison.xlsx')).toBe('1');
+  expect(value('Run settings', 'Row filter 1: Comparison (Comparison.xlsx)')).toBe('Desk Equal to FX-LDN');
+  expect(value('Note', 'Hidden and filtered rows')).toBe('Neither sheet has rows hidden or filtered in Excel. The row filters were then applied.');
 });
