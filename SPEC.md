@@ -204,6 +204,7 @@ Each condition in the dropdown carries a one-line hint, for example "Is null: th
 - Text is compared ignoring case and leading and trailing spaces: `fx-ldn` equals `FX-LDN`.
 - `TRUE` equals a TRUE cell. `#N/A` equals an `#N/A` error cell.
 - A blank cell never equals a value, because a value can't be blank (see "A complete filter" below).
+- A typed placeholder (`N/A`, `NULL` or `nil`) is compared as text, so it equals only a cell holding that placeholder text (ignoring case), never an empty cell.
 
 **Contains.** `Contains` looks for the typed text, as is, anywhere in the cell's **displayed text**: the value as the source file shows it. For example `1,250,000.00` for a number cell with a thousands format, `15/03/2027` for a date cell, and `TRUE` for a boolean. Both texts are cleaned as in Section 8.1 (non-breaking spaces and tabs become spaces, zero-width characters are removed, the ends are trimmed), and case is ignored.
 

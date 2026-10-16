@@ -13,7 +13,7 @@ const cells: Record<string, Value> = {
   code: text('FX-LDN'),
   thousand: { type: 'number', number: 1000, display: '1,000.00', format: '#,##0.00' },
   percent: { type: 'number', number: 0.05, display: '5%', format: '0%' },
-  date: { type: 'date', date: '2027-03-15', display: '15/03/2027', serial: 46466, format: 'dd/mm/yyyy' },
+  date: { type: 'date', date: '2027-03-15', display: '15/03/2027', serial: 46461, format: 'dd/mm/yyyy' },
   dateText: text('15/03/2027'),
   yes: { type: 'boolean', boolean: true },
   error: { type: 'error', error: '#N/A' },
@@ -65,10 +65,25 @@ describe('Equal to', () => {
   });
 
   it('never passes a blank cell', () => {
-    for (const v of ['x', '0', '-']) {
+    for (const v of ['x', '0', '-', 'N/A', 'NULL', 'nil']) {
       expect(cellPasses(cells.blank!, filter('Equal to', v), false)).toBe(false);
       expect(cellPasses(cells.uncached!, filter('Equal to', v), false)).toBe(false);
     }
+  });
+});
+
+describe('Equal to a placeholder', () => {
+  it('compares the typed placeholder as text', () => {
+    expect(passing(filter('Equal to', 'N/A'))).toEqual(['na']);
+    expect(cellPasses(text('n/a'), filter('Equal to', 'N/A'), false)).toBe(true);
+    expect(cellPasses(text('nil'), filter('Equal to', 'N/A'), false)).toBe(false);
+    expect(cellPasses(text('  NIL '), filter('Equal to', 'nil'), false)).toBe(true);
+    expect(cellPasses(cells.spaces!, filter('Equal to', 'N/A'), false)).toBe(false);
+  });
+
+  it('Not equal to a placeholder keeps blank cells', () => {
+    expect(cellPasses(cells.blank!, filter('Not equal to', 'N/A'), false)).toBe(true);
+    expect(cellPasses(cells.na!, filter('Not equal to', 'N/A'), false)).toBe(false);
   });
 });
 

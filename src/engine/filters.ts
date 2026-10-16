@@ -1,6 +1,6 @@
 /** Row filters (F31, SPEC §4.2a): which rows of a side are compared. Every rule reuses the existing engine rules. */
 import { valuesMatch } from './compare';
-import { isBlankValue } from './numeric';
+import { isBlankValue, isPlaceholder } from './numeric';
 import { cleanText, findHeaderColumns, isBlankText } from './text';
 import type { FilterCondition, RowFilter, Value } from './types';
 import { displayText } from './values';
@@ -45,8 +45,13 @@ export function isComplete(headers: readonly string[], filter: RowFilter): boole
   return conditionValues(filter.condition) === 'none' || filterValues(filter).length > 0;
 }
 
-/** Equality of a cell with a typed value: the comparison rules of SPEC §8 with Threshold 0 and Ignore sign off. */
-function equals(cell: Value, text: string, date1904: boolean): boolean {
+/**
+ * Equality of a cell with a typed value (SPEC §4.2a): the comparison rules of SPEC §8 with Threshold 0 and Ignore
+ * sign off. A typed placeholder (`N/A`, `NULL`, `nil`) is compared as text, so it equals only a text cell holding the
+ * same placeholder (ignoring case), never an empty cell or another placeholder spelling.
+ */
+export function valueEquals(cell: Value, text: string, date1904: boolean): boolean {
+  if (isPlaceholder(text)) return cell.type === 'text' && cleanText(cell.text).toLowerCase() === cleanText(text).toLowerCase();
   return valuesMatch(
     { value: { type: 'text', text }, date1904 },
     { value: cell, date1904 },
@@ -63,17 +68,17 @@ export function cellPasses(cell: Value, filter: RowFilter, date1904: boolean): b
   const values = filterValues(filter);
   switch (filter.condition) {
     case 'Equal to':
-      return values.some((v) => equals(cell, v, date1904));
+      return values.some((v) => valueEquals(cell, v, date1904));
     case 'Not equal to':
-      return !values.some((v) => equals(cell, v, date1904));
+      return !values.some((v) => valueEquals(cell, v, date1904));
     case 'Contains':
       return values.some((v) => contains(cell, v));
     case 'Does not contain':
       return !values.some((v) => contains(cell, v));
     case 'In list':
-      return values.some((v) => equals(cell, v, date1904));
+      return values.some((v) => valueEquals(cell, v, date1904));
     case 'Not in list':
-      return !values.some((v) => equals(cell, v, date1904));
+      return !values.some((v) => valueEquals(cell, v, date1904));
     case 'Is null':
       return cell.type === 'blank';
     case 'Is not null':

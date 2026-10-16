@@ -84,6 +84,7 @@ Threshold 0 and Ignore sign off. The typed value is read as if it were a text ce
 - Text is compared ignoring case and leading and trailing spaces: `fx-ldn` equals `FX-LDN`.
 - `TRUE` equals a TRUE cell. `#N/A` equals an `#N/A` error cell.
 - A blank cell never equals a value, because a value can't be blank (§4.7).
+- A typed placeholder (`N/A`, `NULL` or `nil`) is compared as text, so it equals only a cell holding that placeholder text (ignoring case), never an empty cell.
 
 Implementation: `valuesMatch` (`src/engine/compare.ts`) with `{ threshold: 0, ignoreSign: false }`, where the typed
 value is `{ type: 'text', text }` with the sheet's own 1904 flag. Nothing new decides equality.
