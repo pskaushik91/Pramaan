@@ -3,18 +3,36 @@
  * files and sheets, keeping pairs when a sheet changes, auto-fill, adding, removing and reordering pairs, the
  * aggregation function column, Swap, and saving and loading a Setup. No DOM, no React.
  */
-import { findHeaderColumns, normaliseHeader, sameName, type Aggregation, type AggregationFunction, type DuplicateHandling, type Setup } from '../../engine';
+import {
+  cleanText,
+  conditionValues,
+  findHeaderColumns,
+  normaliseHeader,
+  sameName,
+  type Aggregation,
+  type AggregationFunction,
+  type DuplicateHandling,
+  type FilterCondition,
+  type RowFilter,
+  type Setup,
+} from '../../engine';
 import { setupFileOf, setupOfFile, type SetupFile } from '../../setup/setup-file';
 
 export type SideKey = 'comparison' | 'reference';
 export const SIDE_KEYS: readonly SideKey[] = ['comparison', 'reference'];
 export const SIDE_LABEL: Record<SideKey, 'Comparison' | 'Reference'> = { comparison: 'Comparison', reference: 'Reference' };
 
+/** A row filter on the setup screen (F31): the engine's filter with a screen-only identity (React keys). Not saved. */
+export interface FilterRow extends RowFilter {
+  id: string;
+}
+
 export interface SideState {
   file: string | null;
   sheet: string | null;
   aggregation: Aggregation;
   duplicateHandling: DuplicateHandling;
+  filters: FilterRow[];
 }
 
 export interface PairRow {
@@ -58,7 +76,7 @@ export function newRowId(): string {
   return `row-${nextId}`;
 }
 
-const emptySide = (): SideState => ({ file: null, sheet: null, aggregation: 'None', duplicateHandling: 'Exclude' });
+const emptySide = (): SideState => ({ file: null, sheet: null, aggregation: 'None', duplicateHandling: 'Exclude', filters: [] });
 
 /** The setup screen when the app opens: one empty Key Pair row and one empty Compare Pair row, default settings. */
 export function initialSetup(): SetupState {
@@ -108,11 +126,12 @@ function headerIn(headers: readonly string[], header: string | null): string | n
 
 /**
  * Keeps each pair's header on a side wherever it exists in the side's newly selected sheet (SPEC §4.9), in the
- * sheet's own spelling, and empties it otherwise.
+ * sheet's own spelling, and empties it otherwise. A row filter's column follows the same rule (F31).
  */
 export function keepPairsWhereHeadersExist(state: SetupState, side: SideKey, headers: readonly string[]): SetupState {
   return {
     ...state,
+    [side]: { ...state[side], filters: state[side].filters.map((filter) => ({ ...filter, column: headerIn(headers, filter.column) })) },
     keyPairs: state.keyPairs.map((pair) => ({ ...pair, [side]: headerIn(headers, pair[side]) })),
     comparePairs: state.comparePairs.map((pair) => ({ ...pair, [side]: headerIn(headers, pair[side]) })),
   };
@@ -122,7 +141,7 @@ export function keepPairsWhereHeadersExist(state: SetupState, side: SideKey, hea
 export function clearSide(state: SetupState, side: SideKey): SetupState {
   return {
     ...state,
-    [side]: { ...state[side], file: null, sheet: null },
+    [side]: { ...state[side], file: null, sheet: null, filters: state[side].filters.map((filter) => ({ ...filter, column: null })) },
     keyPairs: state.keyPairs.map((pair) => ({ ...pair, [side]: null })),
     comparePairs: state.comparePairs.map((pair) => ({ ...pair, [side]: null })),
   };
@@ -264,11 +283,80 @@ export function parseThreshold(text: string): number {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// Row filters (F31, design §8.4)
+
+const OTHER_SIDE: Record<SideKey, SideKey> = { comparison: 'reference', reference: 'comparison' };
+
+function mapFilter(state: SetupState, side: SideKey, index: number, change: (filter: FilterRow) => FilterRow): SetupState {
+  return { ...state, [side]: { ...state[side], filters: state[side].filters.map((filter, i) => (i === index ? change(filter) : filter)) } };
+}
+
+/** Adds an empty filter at the end of a side's list: no column, `Equal to`, no value. */
+export function addFilter(state: SetupState, side: SideKey): SetupState {
+  const filter: FilterRow = { id: newRowId(), column: null, condition: 'Equal to', values: [] };
+  return { ...state, [side]: { ...state[side], filters: [...state[side].filters, filter] } };
+}
+
+export function removeFilter(state: SetupState, side: SideKey, index: number): SetupState {
+  return { ...state, [side]: { ...state[side], filters: state[side].filters.filter((_, i) => i !== index) } };
+}
+
+export function setFilterColumn(state: SetupState, side: SideKey, index: number, column: string | null): SetupState {
+  return mapFilter(state, side, index, (filter) => ({ ...filter, column }));
+}
+
+/**
+ * Sets a filter's condition. The values stay when both conditions take values; going from a list to a one-value
+ * condition keeps the first value; a condition that takes none keeps none.
+ */
+export function setFilterCondition(state: SetupState, side: SideKey, index: number, condition: FilterCondition): SetupState {
+  return mapFilter(state, side, index, (filter) => {
+    const kind = conditionValues(condition);
+    const values = kind === 'none' ? [] : kind === 'one' ? filter.values.slice(0, 1) : filter.values;
+    return { ...filter, condition, values };
+  });
+}
+
+/** Sets a filter's values as typed, leaving out the entries that are blank after text cleaning. */
+export function setFilterValues(state: SetupState, side: SideKey, index: number, values: string[]): SetupState {
+  return mapFilter(state, side, index, (filter) => ({ ...filter, values: values.filter((value) => cleanText(value) !== '') }));
+}
+
+/**
+ * The values of a pasted list (design §8.3): one per line, split on CR, LF or CRLF only. Nothing else splits (a comma
+ * does not, so `1,250.00` is one value) and nothing is trimmed; lines that are blank after text cleaning are dropped.
+ */
+export function parseListPaste(text: string): string[] {
+  return text.split(/\r\n|\n|\r/).filter((line) => cleanText(line) !== '');
+}
+
+/**
+ * The other side's spelling of a filter's column, for copying the filter to the other side: null when the filter has
+ * no column, the other sheet's headers are not known, or the sheet has the column not exactly once.
+ */
+export function copyTarget(state: SetupState, side: SideKey, index: number, otherHeaders: readonly string[] | null): string | null {
+  const column = state[side].filters[index]?.column ?? null;
+  if (column === null || !otherHeaders) return null;
+  const found = findHeaderColumns(otherHeaders, column);
+  return found.length === 1 ? otherHeaders[found[0]!]! : null;
+}
+
+/** Appends a copy of a filter to the other side's list, with that sheet's spelling of its column. No-op without one. */
+export function copyFilter(state: SetupState, side: SideKey, index: number, otherHeaders: readonly string[] | null): SetupState {
+  const column = copyTarget(state, side, index, otherHeaders);
+  if (column === null) return state;
+  const { condition, values } = state[side].filters[index]!;
+  const other = OTHER_SIDE[side];
+  return { ...state, [other]: { ...state[other], filters: [...state[other].filters, { id: newRowId(), column, condition, values: [...values] }] } };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // Swap (SPEC §2)
 
 /**
  * Swap exchanges everything that belongs to a side: the file and sheet selections, the two headers of every Key Pair
- * and Compare Pair, the aggregation setting and the duplicate handling setting. The aggregation functions, Threshold
+ * and Compare Pair, the aggregation setting, the duplicate handling setting and the row filters (each side's whole
+ * state moves). The aggregation functions, Threshold
  * and Ignore sign stay as they are.
  */
 export function swap(state: SetupState): SetupState {
@@ -286,7 +374,7 @@ export function swap(state: SetupState): SetupState {
 
 /** The Setup the engine runs. A side with no file or sheet chosen has empty names; Run reports it. */
 export function toEngineSetup(state: SetupState): Setup {
-  const side = (s: SideState) => ({ file: s.file ?? '', sheet: s.sheet ?? '', aggregation: s.aggregation, duplicateHandling: s.duplicateHandling, filters: [] });
+  const side = (s: SideState) => ({ file: s.file ?? '', sheet: s.sheet ?? '', aggregation: s.aggregation, duplicateHandling: s.duplicateHandling, filters: s.filters.map(({ column, condition, values }) => ({ column, condition, values: [...values] })) });
   return {
     comparison: side(state.comparison),
     reference: side(state.reference),
@@ -373,8 +461,28 @@ export function restoreSetup(file: SetupFile, folder: FolderModel, headersOf: He
     const sheet = entry ? (entry.sheetNames.find((name) => sameName(name, saved.sheet)) ?? null) : null;
     if (!entry) notRestored.push(`${label} file ${saved.file} (not in the folder, or can't be read)`);
     else if (sheet === null) notRestored.push(`${label} sheet ${saved.sheet} (not in ${entry.name})`);
-    sides[side] = { file: entry?.name ?? null, sheet, aggregation: saved.aggregation, duplicateHandling: saved.duplicateHandling };
+    sides[side] = {
+      file: entry?.name ?? null,
+      sheet,
+      aggregation: saved.aggregation,
+      duplicateHandling: saved.duplicateHandling,
+      filters: [],
+    };
     headers[side] = entry && sheet !== null ? headersOf(entry.name, sheet) : 'none';
+  }
+
+  // A filter whose column is missing is kept with its column empty and listed (design §8.4).
+  for (const side of SIDE_KEYS) {
+    sides[side].filters = setup[side].filters.map((filter, i) => {
+      const known = headers[side];
+      let column = filter.column;
+      if (column !== null && known === 'none') column = null; // the file or sheet is already listed
+      else if (column !== null && known !== 'none' && known !== null) {
+        column = headerIn(known, column);
+        if (column === null) notRestored.push(`${SIDE_LABEL[side]} filter ${i + 1}: column ${filter.column}`);
+      }
+      return { id: newRowId(), column, condition: filter.condition, values: [...filter.values] };
+    });
   }
 
   const restoreHeader = (table: PairTable, row: number, side: SideKey, header: string | null): string | null => {

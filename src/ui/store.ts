@@ -15,6 +15,7 @@ import {
   type AggregationFunction,
   type Aggregation,
   type DuplicateHandling,
+  type FilterCondition,
   type PreparedData,
   type Results,
   type Setup,
@@ -126,6 +127,14 @@ export interface AppState {
   setThreshold(text: string): void;
   setIgnoreSign(on: boolean): void;
   swap(): void;
+  /** Row filters (F31). */
+  addFilter(side: SideKey): void;
+  removeFilter(side: SideKey, index: number): void;
+  setFilterColumn(side: SideKey, index: number, column: string | null): void;
+  setFilterCondition(side: SideKey, index: number, condition: FilterCondition): void;
+  setFilterValues(side: SideKey, index: number, values: string[]): void;
+  /** Appends a copy of a filter to the other side, when the other sheet has its column. */
+  copyFilter(side: SideKey, index: number): void;
   loadSavedSetup(name: string): Promise<void>;
   /** Loads a setup file's text; false when it isn't a setup this version can load. */
   loadSetupText(text: string, name: string): boolean;
@@ -357,6 +366,17 @@ export const useAppStore = create<AppState>()((set, get) => {
     setThreshold: (text) => update((setup) => transitions.setThreshold(setup, text)),
     setIgnoreSign: (on) => update((setup) => transitions.setIgnoreSign(setup, on)),
     swap: () => update(transitions.swap),
+
+    addFilter: (side) => update((setup) => transitions.addFilter(setup, side)),
+    removeFilter: (side, index) => update((setup) => transitions.removeFilter(setup, side, index)),
+    setFilterColumn: (side, index, column) => update((setup) => transitions.setFilterColumn(setup, side, index, column)),
+    setFilterCondition: (side, index, condition) => update((setup) => transitions.setFilterCondition(setup, side, index, condition)),
+    setFilterValues: (side, index, values) => update((setup) => transitions.setFilterValues(setup, side, index, values)),
+    copyFilter(side, index) {
+      const other = selectedSheet(get(), side === 'comparison' ? 'reference' : 'comparison');
+      const headers = other?.status === 'ready' && other.headerMessage === null ? other.headers : null;
+      update((setup) => transitions.copyFilter(setup, side, index, headers));
+    },
 
     async loadSavedSetup(name) {
       const { folder } = get();
