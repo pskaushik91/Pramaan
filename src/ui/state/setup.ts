@@ -286,7 +286,7 @@ export function swap(state: SetupState): SetupState {
 
 /** The Setup the engine runs. A side with no file or sheet chosen has empty names; Run reports it. */
 export function toEngineSetup(state: SetupState): Setup {
-  const side = (s: SideState) => ({ file: s.file ?? '', sheet: s.sheet ?? '', aggregation: s.aggregation, duplicateHandling: s.duplicateHandling });
+  const side = (s: SideState) => ({ file: s.file ?? '', sheet: s.sheet ?? '', aggregation: s.aggregation, duplicateHandling: s.duplicateHandling, filters: [] });
   return {
     comparison: side(state.comparison),
     reference: side(state.reference),
@@ -312,7 +312,19 @@ export function toSetupFile(state: SetupState): SetupFileResult {
   const threshold = parseThreshold(state.threshold);
   if (Number.isNaN(threshold)) return { ok: false, message: 'Threshold must be a number before the setup can be saved.' };
   const engine = toEngineSetup(state);
-  return { ok: true, file: { format: SETUP_FORMAT, formatVersion: SETUP_FORMAT_VERSION, ...engine, threshold } };
+  // Setup files do not hold row filters yet (format version 1); Task 4 writes them.
+  const fileSide = ({ file, sheet, aggregation, duplicateHandling }: Setup['comparison']) => ({ file, sheet, aggregation, duplicateHandling });
+  return {
+    ok: true,
+    file: {
+      format: SETUP_FORMAT,
+      formatVersion: SETUP_FORMAT_VERSION,
+      ...engine,
+      comparison: fileSide(engine.comparison),
+      reference: fileSide(engine.reference),
+      threshold,
+    },
+  };
 }
 
 /** A saved setup found in the folder (decision F22): a `.json` file whose content is a Pramaan setup. */

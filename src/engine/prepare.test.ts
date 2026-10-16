@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { loadSheets, prepare, type PreparedData } from './prepare';
 import { sheet, type CellInput } from '../../tests/engine/sheets';
-import type { DataIssue, Setup, Value } from './types';
+import type { DataIssue, RowFilter, Setup, Value } from './types';
 import { displayText } from './values';
 
 function setup(keys: string[], compares: string[], options: Partial<Pick<Setup, 'comparison' | 'reference'>> = {}): Setup {
-  const side = { file: 'F.xlsx', sheet: 'S', aggregation: 'None', duplicateHandling: 'Exclude' } as const;
+  const side = { file: 'F.xlsx', sheet: 'S', aggregation: 'None', duplicateHandling: 'Exclude', filters: [] as RowFilter[] } as const;
   return {
     comparison: { ...side, ...options.comparison },
     reference: { ...side, ...options.reference },
@@ -214,7 +214,7 @@ describe('Excel errors and formulas without a cached value (SPEC §3, §8.4)', (
 describe('possible decimal commas and non-numeric values in aggregated columns (SPEC §8.2, §4.8, convention C8)', () => {
   const aggregatedRun = (rows: CellInput[][], fn: 'Sum' | 'Count' | 'Avg') => {
     const s = setup(['Trade ID'], ['Notional', 'Notes'], {
-      comparison: { file: 'F.xlsx', sheet: 'S', aggregation: 'Aggregate by key', duplicateHandling: 'Exclude' },
+      comparison: { file: 'F.xlsx', sheet: 'S', aggregation: 'Aggregate by key', duplicateHandling: 'Exclude', filters: [] },
     });
     s.comparePairs = s.comparePairs.map((pair, i) => ({ ...pair, function: i === 0 ? fn : 'Count' }));
     return prepare(s, { comparison: sheet('S', [HEADERS, ...rows]), reference: sheet('S', [HEADERS]) });
@@ -298,7 +298,7 @@ describe('duplicate keys (SPEC §6.3)', () => {
 
   it('does not detect duplicates on an aggregated side', () => {
     const data = run([['T1', 'FX', 1, 'a'], ['T1', 'FX', 2, 'b']], [['T2', 'FX', 1, 'a'], ['T2', 'FX', 1, 'a']], {
-      setup: { comparison: { file: 'F.xlsx', sheet: 'S', aggregation: 'Aggregate by key', duplicateHandling: 'Exclude' } },
+      setup: { comparison: { file: 'F.xlsx', sheet: 'S', aggregation: 'Aggregate by key', duplicateHandling: 'Exclude', filters: [] } },
     });
     expect(data.duplicates.map((duplicate) => duplicate.displayedKey)).toEqual(['T2']);
   });
@@ -340,8 +340,8 @@ describe('loadSheets: re-read at Run (SPEC §3, §4.8)', () => {
   const csv = (text: string) => new TextEncoder().encode(text);
   const s = (comparison: string, reference: string): Setup => ({
     ...setup(['Trade ID'], ['Notional']),
-    comparison: { file: 'Comparison.csv', sheet: comparison, aggregation: 'None', duplicateHandling: 'Exclude' },
-    reference: { file: 'Reference.csv', sheet: reference, aggregation: 'None', duplicateHandling: 'Exclude' },
+    comparison: { file: 'Comparison.csv', sheet: comparison, aggregation: 'None', duplicateHandling: 'Exclude', filters: [] },
+    reference: { file: 'Reference.csv', sheet: reference, aggregation: 'None', duplicateHandling: 'Exclude', filters: [] },
   });
 
   it('loads both sheets', () => {

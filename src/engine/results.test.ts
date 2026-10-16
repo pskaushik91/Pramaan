@@ -22,6 +22,7 @@ function setupOf(options: Options): Setup {
     sheet: 'S',
     aggregation: o?.aggregated ? ('Aggregate by key' as const) : ('None' as const),
     duplicateHandling: o?.handling ?? 'Exclude',
+    filters: [],
   });
   const functions = options.functions ?? [null, null];
   return {
