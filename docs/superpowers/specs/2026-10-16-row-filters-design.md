@@ -177,8 +177,13 @@ side's other filters, so that a user can see what each one does.
 | Contains value starts or ends with `%`, `*`, `_` or `?`, and keeps no row | adds `Contains finds the text anywhere. %, *, _ and ? are not wildcards.` |
 | Two complete `Equal to` filters on the same column whose values don't equal each other (the later one shows it) | `⚠ Filter 1 also needs AC Desk to equal FX-LDN, so no row can pass both. Use In list to keep rows with either value.` |
 
-A warning line replaces the normal line but keeps its count, for example `⚠ FX-LDNN is not in AC Desk. Keeps 0 of
-1,204 rows.` "Is not in" uses equality (§4.3), so `fx-ldn` is found in a column holding `FX-LDN`.
+A line is built as: the icon, then any warnings (the conflict, then the missing values), then the count sentence,
+then the wildcard hint. The count sentence is `Keeps K of N rows.`, `Removes no rows.` or `No row passes this filter.
+It removes all N rows.` The icon is `⚠` when there is a warning or no row passes, `ⓘ` when the filter removes no
+rows, and `✓` otherwise. For example: `⚠ FX-LDNN is not in AC Desk. No row passes this filter. It removes all 1,204
+rows.` A list with one value uses the one-value form (`EQ-TKY is not in AC Desk.`); otherwise `1 of 2 values is not
+in …` / `2 of 5 values are not in …`. "Is not in" uses equality (§4.3), so `fx-ldn` is found in a column holding
+`FX-LDN`.
 
 ### 7.2 Each side's total
 
@@ -193,6 +198,7 @@ on the other side then becomes `Only in …`.
   directly above shows the totals.
 - New line, per direction, when greater than 0:
   `⚠ 18 keys in Ledger match only rows that the row filters removed from Q3 Trades. They will show as Only in Ledger.`
+  (one key: `⚠ 1 key in Ledger matches only rows that … It will show as Only in Ledger.`)
   It counts the distinct composite keys of the named side's kept rows that are among the composite keys of the
   other side's filtered-out rows and not among its kept rows. Keys that the named side will exclude as duplicates
   (they repeat there, the side is not aggregated and its handling is Exclude) are not counted, so the sentence is
@@ -210,8 +216,9 @@ When the run had any row filter:
   `Hidden or filtered in Excel`.
 - **Summary, Key counts**: under each `Only in <label>` line, when greater than 0:
   `of which match rows the row filters removed from <other label>` with the count from §7.3, applied to the run.
-- **Note**: `Rows hidden or filtered in Excel were included (Q3 Trades: 2, Ledger: 0). The row filters were applied
-  after that.` (or `Neither sheet has rows hidden or filtered in Excel. The row filters were applied after that.`).
+- **Note**: `Rows hidden or filtered in Excel were included (Q3 Trades: 2, Ledger: 0 hidden or filtered). The row
+  filters were then applied.` (or `Neither sheet has rows hidden or filtered in Excel. The row filters were then
+  applied.`).
 - **Run settings**, after Compare Pairs: one line per filter, by side, naming the side by role with its label after it
   (F27), for example `Row filter 1: Comparison (Q3 Trades)` = `AC Desk Equal to FX-LDN`;
   `Row filter 2: Comparison (Q3 Trades)` = `Status Not in list Cancelled; Void`;
