@@ -1,0 +1,66 @@
+{
+  "format": "pramaan-setup",
+  "formatVersion": 2,
+  "comparison": {
+    "file": "Comparison.xlsx",
+    "sheet": "RF-13",
+    "aggregation": "None",
+    "duplicateHandling": "Exclude",
+    "filters": [
+      {
+        "column": null,
+        "condition": "Equal to",
+        "values": [
+          "x"
+        ]
+      },
+      {
+        "column": "Region",
+        "condition": "Equal to",
+        "values": [
+          "x"
+        ]
+      },
+      {
+        "column": "Desk",
+        "condition": "Equal to",
+        "values": [
+          "FX-LDN"
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "file": "Reference.xlsx",
+    "sheet": "RF-13",
+    "aggregation": "None",
+    "duplicateHandling": "Exclude",
+    "filters": [
+      {
+        "column": "Desk",
+        "condition": "Equal to",
+        "values": []
+      },
+      {
+        "column": "Desk",
+        "condition": "In list",
+        "values": []
+      }
+    ]
+  },
+  "keyPairs": [
+    {
+      "comparison": "Trade ID",
+      "reference": "Trade ID"
+    }
+  ],
+  "comparePairs": [
+    {
+      "comparison": "Notional",
+      "reference": "Notional",
+      "function": null
+    }
+  ],
+  "threshold": 0,
+  "ignoreSign": false
+}

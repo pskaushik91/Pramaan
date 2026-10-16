@@ -48,11 +48,11 @@ export function expectRun(expectation: RunExpectation, run = expectation.run, mo
  * quotes one, and every `mustMention` string (case-insensitive).
  */
 export function expectFailures(actual: ValidationFailure[], expected: ExpectedFailure[]): void {
-  const describe = (failures: { problem: string; table?: string; row?: number }[]) =>
-    failures.map((f) => `${f.problem}/${f.table}/${f.row ?? '-'}`).sort();
+  const describe = (failures: { problem: string; table?: string; row?: number; side?: string }[]) =>
+    failures.map((f) => `${f.problem}/${f.table}/${f.row ?? '-'}/${f.side ?? '-'}`).sort();
   expect(describe(actual), 'failures').toEqual(describe(expected));
   for (const want of expected) {
-    const failure = actual.find((f) => f.problem === want.problem && f.table === want.table && f.row === want.row)!;
+    const failure = actual.find((f) => f.problem === want.problem && f.table === want.table && f.row === want.row && f.side === want.side)!;
     if (want.header !== undefined) expect(failure.header, `${want.problem} header`).toBe(want.header);
     if (want.message !== undefined) expect(failure.message, `${want.problem} message`).toBe(want.message);
     for (const text of want.mustMention) {

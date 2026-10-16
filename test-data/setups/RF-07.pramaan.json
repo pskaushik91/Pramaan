@@ -1,0 +1,50 @@
+{
+  "format": "pramaan-setup",
+  "formatVersion": 2,
+  "comparison": {
+    "file": "Comparison.xlsx",
+    "sheet": "RF-07",
+    "aggregation": "None",
+    "duplicateHandling": "Exclude",
+    "filters": [
+      {
+        "column": "Status",
+        "condition": "Not equal to",
+        "values": [
+          "Cancelled"
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "file": "Reference.xlsx",
+    "sheet": "RF-07",
+    "aggregation": "None",
+    "duplicateHandling": "Exclude",
+    "filters": [
+      {
+        "column": "Status",
+        "condition": "Not in list",
+        "values": [
+          "Cancelled",
+          "Void"
+        ]
+      }
+    ]
+  },
+  "keyPairs": [
+    {
+      "comparison": "Trade ID",
+      "reference": "Trade ID"
+    }
+  ],
+  "comparePairs": [
+    {
+      "comparison": "Notional",
+      "reference": "Notional",
+      "function": null
+    }
+  ],
+  "threshold": 0,
+  "ignoreSign": false
+}

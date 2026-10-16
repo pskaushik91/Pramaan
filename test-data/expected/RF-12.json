@@ -1,0 +1,46 @@
+{
+  "id": "RF-12",
+  "kind": "engine",
+  "runs": [
+    {
+      "run": "RF-12",
+      "scope": "full",
+      "prepared": {
+        "comparison": {
+          "sourceRows": 2,
+          "skippedEmptyRows": [],
+          "rows": [],
+          "filteredOutRows": [2, 3]
+        },
+        "reference": {
+          "sourceRows": 2,
+          "skippedEmptyRows": [],
+          "rows": [
+            { "row": 2, "keyParts": ["T1201"], "displayedKey": "T1201", "status": "Only in Reference", "values": { "Notional": { "type": "number", "number": 1, "display": "1" } } },
+            { "row": 3, "keyParts": ["T1202"], "displayedKey": "T1202", "status": "Only in Reference", "values": { "Notional": { "type": "number", "number": 2, "display": "2" } } }
+          ],
+          "filteredOutRows": []
+        }
+      },
+      "dataIssues": [],
+      "duplicates": [],
+      "grid": [],
+      "exceptions": [
+        { "key": "T1201", "sourceRows": [2], "values": [{ "column": "Notional", "reference": { "type": "number", "number": 1, "display": "1" } }] },
+        { "key": "T1202", "sourceRows": [3], "values": [{ "column": "Notional", "reference": { "type": "number", "number": 2, "display": "2" } }] }
+      ],
+      "summary": {
+        "comparison": { "sourceRows": 2, "comparedRows": 0, "duplicateKeys": 0, "duplicateRows": 0, "filteredOutRows": 2, "strandedKeys": 0 },
+        "reference": { "sourceRows": 2, "comparedRows": 2, "duplicateKeys": 0, "duplicateRows": 0, "filteredOutRows": 0, "strandedKeys": 2 },
+        "found": 0,
+        "onlyInComparison": 0,
+        "onlyInReference": 2,
+        "duplicateExcludedKeys": 0,
+        "duplicateNotUsedRows": 0,
+        "mismatchesByColumn": { "Notional": 0 },
+        "allMatchFalse": 0,
+        "dataIssuesByType": {}
+      }
+    }
+  ]
+}

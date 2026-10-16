@@ -1,6 +1,6 @@
 # test-data
 
-Test files, Setups and expected results for the Pramaan test scenarios in SPEC §13 (155 scenario IDs: 149 at Phase 0, plus LB-01 to LB-06 for side labels, F26). This is Phase 0 output: **no application logic lives here or in the scripts that produce it.** The files are generated, committed, and reviewed by the product owner before Phase 1 starts.
+Test files, Setups and expected results for the Pramaan test scenarios in SPEC §13 (172 scenario IDs: 149 at Phase 0, plus LB-01 to LB-06 for side labels, F26, and RF-01 to RF-17 for row filters, F31). This is Phase 0 output: **no application logic lives here or in the scripts that produce it.** The files are generated, committed, and reviewed by the product owner before Phase 1 starts.
 
 ## What is in this folder
 
@@ -40,7 +40,7 @@ The generator and the scenario definitions live in `scripts/test-data/`. `script
 
 ## Setup format
 
-`<name>.pramaan.json`, format version 1 (defined by `setupFileSchema` in `src/setup/setup-file.ts`, which `scripts/test-data/setup-schema.ts` re-exports; the app reads and writes the same schema):
+`<name>.pramaan.json`, format version 1, or 2 when a side has row filters (defined by `setupFileSchema` in `src/setup/setup-file.ts`, which `scripts/test-data/setup-schema.ts` re-exports; the app reads and writes the same schema):
 
 ```json
 {
@@ -57,6 +57,7 @@ The generator and the scenario definitions live in `scripts/test-data/`. `script
 
 - `aggregation`: `None` or `Aggregate by key`. `duplicateHandling`: `Exclude`, `First occurrence` or `Last occurrence`.
 - `function` (Compare Pairs only): `Sum`, `Count`, `Min`, `Max`, `Avg`, or `null`.
+- Format version 2 (F31, the RF scenarios) adds `filters` to each side: a list of `{ "column", "condition", "values" }`, where `condition` is one of the ten SPEC §4.2a conditions and `values` holds typed text. A filter's `column` may be `null` (an unfilled filter); `check:test-data` checks that every other filter column is in row 1 of its sheet, except for a run marked `allowMissing`.
 - Pair headers may be `null` (an unfilled row). `threshold` may be negative in a validation scenario. Unknown keys are rejected.
 
 ## Expected-file format
@@ -68,6 +69,8 @@ The generator and the scenario definitions live in `scripts/test-data/`. `script
 - Values are typed (`blank`, `text`, `number` with its `display`, `date`, `boolean`, `error`) and always the original value as stored (C9).
 - `engine` scenarios need at least one run. `ui`, `results-screen` and `export` scenarios need at least one assertion or reference: they reuse engine results and add structured assertions (messages, folder listings, workbook sheets, validation failures, live key check lines, behaviours) checked by the e2e tests of the phase that builds them. Any scenario may also carry assertions.
 - A validation failure (in a `blocked` run or a `validation` assertion) gives its `problem`, and where they apply the `table` (or sheet), the pair `row` and the `header`. Harnesses check those fields as well as the message. `mustMention` lists strings that must appear in the message, compared case-insensitively: the minimum content, not the wording. For a failure on a pair row they include the table and the row (for example `Compare Pairs` and `row 2`), since SPEC §4.8 says each message names the table or sheet, the row and the problem. `message` is given only where SPEC quotes the text verbatim.
+- With row filters (F31), a `full` expectation gives `filteredOutRows` (the rows the side's row filters removed) on both prepared sides, and `filteredOutRows` and `strandedKeys` in both summary sides, exactly when the run's Setup has a row filter on either side; `sourceRows` then counts the kept rows plus the filtered-out rows. A `blocked` failure of the `Row filters` table gives the `side`, and its `row` is the filter's number on that side.
+- A `filterLines` assertion gives one side's Row filters section for a run's Setup (SPEC §4.2a): the total next to the side's heading and every filter's effect line, in filter order (a complete list).
 - A `liveKeyCheck` assertion lists status lines that must appear in the live key check; it is not a complete list, so other lines may also be shown.
 - A `folderListing` assertion's lists are minimums, not a complete listing: `listed` files are shown and selectable; `unreadable` files are shown, marked "Can't read this file" and not selectable; `notListed` files are absent. A file in none of the lists is not asserted.
 - A `workbookSheets` assertion (`file`, `sheets`) gives the file's sheet names, complete and in workbook order.

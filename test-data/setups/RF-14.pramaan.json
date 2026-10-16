@@ -1,0 +1,55 @@
+{
+  "format": "pramaan-setup",
+  "formatVersion": 2,
+  "comparison": {
+    "file": "Comparison.xlsx",
+    "sheet": "RF-09",
+    "aggregation": "None",
+    "duplicateHandling": "Exclude",
+    "filters": [
+      {
+        "column": "Desk",
+        "condition": "In list",
+        "values": [
+          "FX-LDN",
+          "EQ-TKY"
+        ]
+      },
+      {
+        "column": "Desk",
+        "condition": "Is not null",
+        "values": []
+      }
+    ]
+  },
+  "reference": {
+    "file": "Reference.xlsx",
+    "sheet": "RF-09",
+    "aggregation": "None",
+    "duplicateHandling": "Exclude",
+    "filters": [
+      {
+        "column": "Desk",
+        "condition": "Not in list",
+        "values": [
+          "IR-NYC"
+        ]
+      }
+    ]
+  },
+  "keyPairs": [
+    {
+      "comparison": "Trade ID",
+      "reference": "Trade ID"
+    }
+  ],
+  "comparePairs": [
+    {
+      "comparison": "Notional",
+      "reference": "Notional",
+      "function": null
+    }
+  ],
+  "threshold": 0,
+  "ignoreSign": false
+}

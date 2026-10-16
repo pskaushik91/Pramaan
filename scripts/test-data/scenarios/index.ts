@@ -9,6 +9,7 @@ import { kyScenarios } from './ky';
 import { lbScenarios } from './lb';
 import { mainScenarios } from './main';
 import { nuScenarios } from './nu';
+import { rfScenarios } from './rf';
 import { rsScenarios } from './rs';
 import { stScenarios } from './st';
 import { txScenarios } from './tx';
@@ -30,4 +31,5 @@ export const scenarios: Scenario[] = [
   ...rsScenarios,
   ...lbScenarios,
   ...exScenarios,
+  ...rfScenarios,
 ];

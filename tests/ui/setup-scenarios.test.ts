@@ -5,9 +5,9 @@
  */
 import { describe, expect, it } from 'vitest';
 import { duplicateReview, startRun, displayText, readSheet } from '../../src/engine';
-import { setupFileSchema, type SetupFile } from '../../src/setup/setup-file';
+import { setupFileSchema, setupOfFile, type SetupFile } from '../../src/setup/setup-file';
 import { aggregationLine, duplicatePopupText, exampleKeys, keyCheckLines, mergedCellsNote } from '../../src/ui/state/messages';
-import { keyCheck } from '../../src/engine';
+import { hasFilters, keyCheck } from '../../src/engine';
 import { sideLabels, sideLabelsOf, type SideLabels } from '../../src/ui/state/labels';
 import {
   movePair,
@@ -47,17 +47,26 @@ const lines = (state: SetupState) => {
 
 const assertions = expectedFiles.flatMap((file) => (file.assertions ?? []).map((assertion) => ({ id: file.id, assertion })));
 
+/**
+ * True when a run's Setup has a row filter (F31). The setup state keeps no row filters until Task 6 of the row filters
+ * plan, so the screen's key check and pop-up can't reflect them yet: those cases are skipped, and Task 6 turns them on.
+ */
+const filtered = (run: string) => hasFilters(setupOfFile(loadSetup(run)));
+
 describe('live key check lines for every liveKeyCheck assertion (SPEC §6.4)', () => {
   const cases = assertions.flatMap(({ id, assertion }) => (assertion.type === 'liveKeyCheck' ? [{ id, run: assertion.run, want: assertion.lines }] : []));
-  it.each(cases)('$id run $run', ({ run, want }) => {
+  const check = ({ run, want }: (typeof cases)[number]) => {
     const got = lines(load(run));
     for (const line of want) expect(got).toContain(line);
-  });
+  };
+  it.each(cases.filter(({ run }) => !filtered(run)))('$id run $run', check);
+  // Row filters (F31): Task 6 puts the filters into the setup state and turns these on.
+  it.skip.each(cases.filter(({ run }) => filtered(run)))('$id run $run (row filters)', check);
 });
 
 describe('duplicate pop-up for every duplicatePopup assertion (SPEC §6.5)', () => {
   const cases = assertions.flatMap(({ id, assertion }) => (assertion.type === 'duplicatePopup' ? [{ id, run: assertion.run, text: assertion.text }] : []));
-  it.each(cases)('$id run $run', ({ run, text }) => {
+  const check = ({ run, text }: (typeof cases)[number]) => {
     const setup = loadSetup(run);
     const started = startRun(toEngineSetup(load(run)), {
       comparison: { name: setup.comparison.file, bytes: readTestFile(setup.comparison.file) },
@@ -66,7 +75,17 @@ describe('duplicate pop-up for every duplicatePopup assertion (SPEC §6.5)', () 
     expect(started.ok).toBe(true);
     if (!started.ok) return;
     expect(started.duplicateCounts.total > 0 ? duplicatePopupText(started.duplicateCounts, sideLabels(setup)) : null).toBe(text);
-  });
+  };
+  it.each(cases.filter(({ run }) => !filtered(run)))('$id run $run', check);
+  // Row filters (F31): Task 6 puts the filters into the setup state and turns these on.
+  it.skip.each(cases.filter(({ run }) => filtered(run)))('$id run $run (row filters)', check);
+});
+
+describe('filter lines for every filterLines assertion (F31)', () => {
+  const cases = assertions.flatMap(({ id, assertion }) => (assertion.type === 'filterLines' ? [{ id, run: assertion.run, side: assertion.side }] : []));
+  // Task 6 turns these on: read the run's sheet for the side, build `filterCheck(sheet, setup.<side>.filters)` and word it
+  // with `filterTotalLine(check, label)` (the assertion's `total`) and `filterEffectLines(check, filters)` (its `lines`).
+  for (const { id, run, side } of cases) it.todo(`${id} run ${run}, ${side}`);
 });
 
 describe('setup transitions give the Setups the scenarios name', () => {
@@ -135,6 +154,21 @@ describe('setup transitions give the Setups the scenarios name', () => {
     expect(restored.notRestored).toEqual([]);
     expect(restored.state.comparison).toMatchObject({ file: 'Société.xlsx', sheet: 'Opérations' });
     expect(restored.state.reference).toMatchObject({ file: 'Société.xlsx', sheet: 'Référence' });
+  });
+
+  // Row filters (F31): Task 6 puts the filters into the setup state and turns this on.
+  it.skip('RF-14: a version 2 Setup saves as loaded, Swap moves the row filters with their files, and Swap twice gives it back', () => {
+    const file = loadSetup('RF-14');
+    if (file.formatVersion !== 2) throw new Error('RF-14 is a version 2 Setup');
+    const state = load('RF-14');
+    expect(saved(state)).toEqual(file);
+    const swapped = saved(swap(state));
+    if (swapped.formatVersion !== 2) throw new Error('RF-14 swapped is a version 2 Setup');
+    expect(swapped.comparison).toEqual(file.reference);
+    expect(swapped.reference).toEqual(file.comparison);
+    expect(saved(swap(swap(state)))).toEqual(file);
+    // Swap, Save setup, Load, Swap (Review Focus 3): the filters stay with their files.
+    expect(saved(swap(restoreSetup(swapped, folder, testHeadersOf).state))).toEqual(file);
   });
 
   it('UI-08: Load restores the unfilled header, the repeated header and the negative Threshold as saved', () => {

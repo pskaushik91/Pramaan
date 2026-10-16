@@ -1,0 +1,77 @@
+{
+  "format": "pramaan-setup",
+  "formatVersion": 2,
+  "comparison": {
+    "file": "Comparison.xlsx",
+    "sheet": "RF-17",
+    "aggregation": "None",
+    "duplicateHandling": "Exclude",
+    "filters": [
+      {
+        "column": "Desk",
+        "condition": "Equal to",
+        "values": [
+          "FX-LDN"
+        ]
+      },
+      {
+        "column": "Desk",
+        "condition": "Equal to",
+        "values": [
+          "IR-LDN"
+        ]
+      },
+      {
+        "column": "Desk",
+        "condition": "Is not null",
+        "values": []
+      },
+      {
+        "column": "Desk",
+        "condition": "Contains",
+        "values": [
+          "%LDN"
+        ]
+      },
+      {
+        "column": "Type",
+        "condition": "Equal to",
+        "values": [
+          "Swap"
+        ]
+      },
+      {
+        "column": null,
+        "condition": "Equal to",
+        "values": []
+      },
+      {
+        "column": "Type",
+        "condition": "Equal to",
+        "values": []
+      }
+    ]
+  },
+  "reference": {
+    "file": "Reference.xlsx",
+    "sheet": "RF-17",
+    "aggregation": "None",
+    "duplicateHandling": "Exclude",
+    "filters": []
+  },
+  "keyPairs": [
+    {
+      "comparison": "Trade ID",
+      "reference": "Trade ID"
+    }
+  ],
+  "comparePairs": [
+    {
+      "comparison": "Notional",
+      "reference": "Notional",
+      "function": null
+    }
+  ],
+  "threshold": 0,
+  "ignoreSign": false
+}
