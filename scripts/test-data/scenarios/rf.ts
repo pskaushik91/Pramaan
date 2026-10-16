@@ -1,5 +1,6 @@
 /**
- * Row filter scenarios RF-01 to RF-17 (SPEC §13, Row filters; SPEC §4.2a, §4.7, §4.8, §6.4, §8; owner ruling F31).
+ * Row filter scenarios RF-01 to RF-19 (SPEC §13, Row filters; SPEC §4.2a, §4.7, §4.8, §6.4, §8; owner rulings F31, F31c
+ * and F31d).
  *
  * One small sheet per scenario in `Comparison.xlsx` and `Reference.xlsx`, named after the scenario ID (RF-14 reuses
  * the RF-09 sheets and RF-16 the RF-04 Setup). Every Key Pair is `Trade ID` / `Trade ID` and every Compare Pair is
@@ -14,7 +15,7 @@
  * row filter on either side. A side's summary `strandedKeys` counts its `Only in` keys that match only rows the other
  * side's row filters removed (SPEC §6.4, §9.1).
  *
- * RF-01 to RF-13 and RF-15 are engine scenarios (RF-13 is blocked by validation); RF-14 and RF-17 are setup screen
+ * RF-01 to RF-13, RF-15, RF-18 and RF-19 are engine scenarios (RF-13 is blocked by validation); RF-14 and RF-17 are setup screen
  * scenarios and RF-16 an export scenario. Expected results are in `test-data/expected/RF-*.json`, worked out by hand.
  */
 import type { CellValue, Scenario, SheetData } from '../model';
@@ -491,5 +492,90 @@ export const rfScenarios: Scenario[] = [
       'Run `RF-17` is marked `allowMissing` because filter 6 has no column on purpose. Filters 6 and 7 are incomplete, so ' +
       'they are left out of the total and the key check, and they block the run (`Row filters, Comparison filter 6: ' +
       'choose a column.` and `Row filters, Comparison filter 7: enter a value for Equal to.`).',
+  },
+  {
+    id: 'RF-18',
+    title: 'Several filters on one column (pivot-style): keep filters combine with OR, exclude filters and other columns with AND',
+    kind: 'engine',
+    sheets: sheets(
+      'RF-18',
+      [
+        ['Trade ID', 'Counterparty', 'Desk', 'Notional'],
+        ['T1801', 'Barclays', 'FX-LDN', n(1)],
+        ['T1802', 'Deutsche Bank', 'FX-LDN', n(2)],
+        ['T1803', 'HSBC', 'FX-LDN', n(3)],
+        ['T1804', 'Citi', 'FX-LDN', n(4)],
+        ['T1805', null, 'FX-LDN', n(5)],
+        ['T1806', 'Barclays', 'IR-NYC', n(6)],
+      ],
+      [ID_NOTIONAL, ['T1801', n(1)], ['T1802', n(2)], ['T1803', n(3)], ['T1806', n(6)]],
+    ),
+    runs: [
+      {
+        name: 'RF-18',
+        setup: setup('RF-18', {
+          comparison: [
+            f('Counterparty', 'Equal to', 'Barclays'),
+            f('Counterparty', 'Equal to', 'Deutsche Bank'),
+            f('Counterparty', 'Not equal to', 'HSBC'),
+            f('Desk', 'Equal to', 'FX-LDN'),
+          ],
+        }),
+      },
+    ],
+    outcome:
+      'Owner ruling F31c. The Comparison filters 1 and 2 (Equal to `Barclays`, Equal to `Deutsche Bank`) keep rows and ' +
+      'filter 3 (Not equal to `HSBC`) excludes rows, all on Counterparty: a row passes Counterparty when it is `Barclays` ' +
+      'or `Deutsche Bank` and not `HSBC` (rows 2, 3 and 7). Filter 4 is on Desk, so it applies as well (rows 2 to 6). ' +
+      'Kept: rows 2 and 3 (`T1801`, `T1802`); filtered out: rows 4 to 7. Each effect line counts its filter on its own, ' +
+      'with no warning: `✓ Keeps 2 of 6 rows.`, `✓ Keeps 1 of 6 rows.`, `✓ Keeps 5 of 6 rows.` (the empty cell is kept), ' +
+      '`✓ Keeps 5 of 6 rows.`; the total is `Keeps 2 of 6 rows`. `T1801` and `T1802` are `Found`, TRUE; `T1803` and ' +
+      '`T1806` are `Only in Reference`, both stranded.',
+    notes: KEPT_ROWS_RULING,
+  },
+  {
+    id: 'RF-19',
+    title: 'Several values separated by semicolons in `Equal to`, `Not equal to` and `Not in list`; commas do not split',
+    kind: 'engine',
+    sheets: sheets(
+      'RF-19',
+      [
+        ['Trade ID', 'Counterparty', 'Trader', 'Notional'],
+        ['T1901', 'Barclays', 'Smith, John', n(100)],
+        ['T1902', 'Deutsche Bank', 'Smith, John', n(200)],
+        ['T1903', 'Barclays', 'Jones, Amy', n(300)],
+        ['T1904', 'HSBC', 'Smith, John', n(400)],
+        ['T1905', 'Citi', 'Smith, John', n(500)],
+      ],
+      [
+        ['Trade ID', 'Counterparty', 'Notional'],
+        ['T1901', 'Barclays', n(100)],
+        ['T1902', 'Deutsche Bank', n(200)],
+        ['T1903', 'Barclays', n(300)],
+        ['T1904', 'HSBC', n(400)],
+        ['T1905', 'Citi', n(500)],
+        ['T1906', 'Lloyds', n(1250)],
+      ],
+    ),
+    runs: [
+      {
+        name: 'RF-19',
+        setup: setup('RF-19', {
+          comparison: [f('Counterparty', 'Equal to', 'Barclays; Deutsche Bank; Lloyds'), f('Trader', 'Equal to', 'Smith, John')],
+          reference: [f('Counterparty', 'Not in list', 'HSBC; Citi'), f('Notional', 'Not equal to', '1,250.00; 500')],
+        }),
+      },
+    ],
+    outcome:
+      'Owner ruling F31d. Comparison filter 1, Counterparty Equal to `Barclays; Deutsche Bank; Lloyds`, keeps a row equal ' +
+      'to any of the three: rows 2 to 4; `Lloyds` is in no row, so its line is `⚠ 1 of 3 values is not in Counterparty: ' +
+      'Lloyds. Keeps 3 of 5 rows.` Filter 2, Trader Equal to `Smith, John`, is one value (a comma does not split): rows 2, ' +
+      '3, 5 and 6, `✓ Keeps 4 of 5 rows.` Comparison keeps rows 2 and 3 (`Keeps 2 of 5 rows`). Reference filter 1, ' +
+      'Counterparty Not in list with the one stored value `HSBC; Citi`, removes rows 5 and 6; filter 2, Notional Not ' +
+      'equal to `1,250.00; 500`, removes row 6 (500) and row 7 (1250 equals `1,250.00`). Each reads `✓ Keeps 4 of 6 ' +
+      'rows.`; Reference keeps rows 2 to 4 (`Keeps 3 of 6 rows`). `T1901` and `T1902` are `Found`, TRUE; `T1903` is ' +
+      '`Only in Reference`, stranded (its Comparison row 4 was removed). The Run settings show the values as stored, for ' +
+      'example `Counterparty Equal to Barclays; Deutsche Bank; Lloyds`.',
+    notes: KEPT_ROWS_RULING,
   },
 ];

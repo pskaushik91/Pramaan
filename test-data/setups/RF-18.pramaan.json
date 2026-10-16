@@ -1,0 +1,62 @@
+{
+  "format": "pramaan-setup",
+  "formatVersion": 2,
+  "comparison": {
+    "file": "Comparison.xlsx",
+    "sheet": "RF-18",
+    "aggregation": "None",
+    "duplicateHandling": "Exclude",
+    "filters": [
+      {
+        "column": "Counterparty",
+        "condition": "Equal to",
+        "values": [
+          "Barclays"
+        ]
+      },
+      {
+        "column": "Counterparty",
+        "condition": "Equal to",
+        "values": [
+          "Deutsche Bank"
+        ]
+      },
+      {
+        "column": "Counterparty",
+        "condition": "Not equal to",
+        "values": [
+          "HSBC"
+        ]
+      },
+      {
+        "column": "Desk",
+        "condition": "Equal to",
+        "values": [
+          "FX-LDN"
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "file": "Reference.xlsx",
+    "sheet": "RF-18",
+    "aggregation": "None",
+    "duplicateHandling": "Exclude",
+    "filters": []
+  },
+  "keyPairs": [
+    {
+      "comparison": "Trade ID",
+      "reference": "Trade ID"
+    }
+  ],
+  "comparePairs": [
+    {
+      "comparison": "Notional",
+      "reference": "Notional",
+      "function": null
+    }
+  ],
+  "threshold": 0,
+  "ignoreSign": false
+}

@@ -1,6 +1,6 @@
 # test-data
 
-Test files, Setups and expected results for the Pramaan test scenarios in SPEC §13 (172 scenario IDs: 149 at Phase 0, plus LB-01 to LB-06 for side labels, F26, and RF-01 to RF-17 for row filters, F31). This is Phase 0 output: **no application logic lives here or in the scripts that produce it.** The files are generated, committed, and reviewed by the product owner before Phase 1 starts.
+Test files, Setups and expected results for the Pramaan test scenarios in SPEC §13 (174 scenario IDs: 149 at Phase 0, plus LB-01 to LB-06 for side labels, F26, RF-01 to RF-17 for row filters, F31, and RF-18 and RF-19 for filters on one column and values separated by semicolons, F31c and F31d). This is Phase 0 output: **no application logic lives here or in the scripts that produce it.** The files are generated, committed, and reviewed by the product owner before Phase 1 starts.
 
 ## What is in this folder
 
