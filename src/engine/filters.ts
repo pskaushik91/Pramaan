@@ -49,13 +49,30 @@ export function isComplete(headers: readonly string[], filter: RowFilter): boole
   return conditionValues(filter.condition) === 'none' || filterValues(filter).length > 0;
 }
 
+/** More digits than a number keeps significant digits (doubles keep about 15). */
+const LONG_DIGITS = /^[0-9]{16,}$/;
+
+/**
+ * The cleaned text when it is more than 15 digits and nothing else, or null. Such text is compared as text in a filter
+ * (owner ruling 2026-10-16): read as numbers, `123456789012345678` and `123456789012345679` would be equal.
+ */
+function longDigits(text: string): string | null {
+  const cleaned = cleanText(text);
+  return LONG_DIGITS.test(cleaned) ? cleaned : null;
+}
+
 /**
  * Equality of a cell with a typed value (SPEC §4.2a): the comparison rules of SPEC §8 with Threshold 0 and Ignore
  * sign off. A typed placeholder (`N/A`, `NULL`, `nil`) is compared as text, so it equals only a text cell holding the
- * same placeholder (ignoring case), never an empty cell or another placeholder spelling.
+ * same placeholder (ignoring case), never an empty cell or another placeholder spelling. When the typed value, or a
+ * text cell, is more than 15 digits and nothing else, the two are compared as text: the cell equals the value only when
+ * its cleaned displayed text is the cleaned typed text (owner ruling 2026-10-16).
  */
 export function valueEquals(cell: Value, text: string, date1904: boolean): boolean {
   if (isPlaceholder(text)) return cell.type === 'text' && cleanText(cell.text).toLowerCase() === cleanText(text).toLowerCase();
+  if (longDigits(text) !== null || (cell.type === 'text' && longDigits(cell.text) !== null)) {
+    return cleanText(displayText(cell)) === cleanText(text);
+  }
   return valuesMatch(
     { value: { type: 'text', text }, date1904 },
     { value: cell, date1904 },
@@ -191,11 +208,29 @@ const EQUALITY_CONDITIONS: ReadonlySet<FilterCondition> = new Set(['Equal to', '
 const WILDCARD_EDGE = /^[%*_?]|[%*_?]$/;
 
 /**
+ * How a cell meets a typed value of more than 15 digits and nothing else: `long` is its cleaned displayed text when
+ * that is such a value (it then equals exactly that typed text), and `textOnly` says the cell is a text cell holding
+ * one, which is compared as text with every typed value and so equals nothing else (owner ruling 2026-10-16).
+ */
+interface LongForm {
+  long: string | null;
+  textOnly: boolean;
+}
+
+function longFormOf(cell: Value): LongForm {
+  const long = longDigits(displayText(cell));
+  return { long, textOnly: long !== null && cell.type === 'text' };
+}
+
+/**
  * The key of a cell's equality class: two cells with the same key equal exactly the same typed values (`valueEquals`).
  * Matching depends only on `interpret()` and the sheet's 1904 flag, except that a typed placeholder equals only a text
- * cell holding that placeholder, so a placeholder text cell also carries its cleaned, lower-cased text.
+ * cell holding that placeholder, so a placeholder text cell also carries its cleaned, lower-cased text; and a typed
+ * value of more than 15 digits equals only cells displaying exactly it, so such a display is part of the key (a text
+ * cell holding one is keyed by it alone).
  */
-function equalityKey(cell: Value, form: Interpreted): string {
+function equalityKey(cell: Value, form: Interpreted, { long, textOnly }: LongForm): string {
+  if (textOnly) return `l:${long}`;
   let key: string;
   switch (form.kind) {
     case 'error':
@@ -214,6 +249,7 @@ function equalityKey(cell: Value, form: Interpreted): string {
       key = `t:${form.text}`;
       break;
   }
+  if (long !== null) key = `${key}|l:${long}`;
   return cell.type === 'text' && isPlaceholder(cell.text) ? `${key}${cleanText(cell.text).toLowerCase()}` : key;
 }
 
@@ -233,13 +269,15 @@ function addTo(map: Map<string, number[]>, key: string, id: number): void {
  * - an error: the cells with the same error (rule 1); a blank: the blank cells (rule 2);
  * - a date: the date cells with that date and the numbers whose serial is that date (rule 3);
  * - a number: the numbers equal after rounding to 10 decimal places (rule 4) and the date cells on its serial (rule 3);
- * - text: the text cells (and booleans) with the same cleaned, lower-cased text (rule 5).
+ * - text: the text cells (and booleans) with the same cleaned, lower-cased text (rule 5);
+ * - more than 15 digits and nothing else: the cells whose cleaned displayed text is that text, and no other cell
+ *   (owner ruling 2026-10-16). A text cell holding such digits equals only that.
  * At Threshold 0 two numbers match exactly when they are equal after rounding to 10 decimal places, so a number is
  * looked up by that rounded value.
  */
 class ColumnIndex {
   /** One representative cell per class, with the number of rows in it. */
-  readonly classes: { cell: Value; form: Interpreted; rows: number }[] = [];
+  readonly classes: { cell: Value; form: Interpreted; long: LongForm; rows: number }[] = [];
   /** The class of each row, in row order. */
   readonly classOf: number[];
   private readonly byKey = new Map<string, number[]>();
@@ -253,20 +291,23 @@ class ColumnIndex {
     const ids = new Map<string, number>();
     this.classOf = cells.map((cell) => {
       const form = interpret(cell);
-      const key = equalityKey(cell, form);
+      const long = longFormOf(cell);
+      const key = equalityKey(cell, form, long);
       let id = ids.get(key);
       if (id === undefined) {
         id = this.classes.length;
         ids.set(key, id);
-        this.classes.push({ cell, form, rows: 0 });
-        this.indexClass(id, cell, form);
+        this.classes.push({ cell, form, long, rows: 0 });
+        this.indexClass(id, cell, form, long);
       }
       this.classes[id]!.rows += 1;
       return id;
     });
   }
 
-  private indexClass(id: number, cell: Value, form: Interpreted): void {
+  private indexClass(id: number, cell: Value, form: Interpreted, { long, textOnly }: LongForm): void {
+    if (long !== null) addTo(this.byKey, `l:${long}`, id);
+    if (textOnly) return;
     if (cell.type === 'text' && isPlaceholder(cell.text)) addTo(this.byKey, `p:${cleanText(cell.text).toLowerCase()}`, id);
     switch (form.kind) {
       case 'error':
@@ -285,8 +326,8 @@ class ColumnIndex {
   private serialDates(): Map<string, number[]> {
     if (!this.bySerialDate) {
       this.bySerialDate = new Map();
-      this.classes.forEach(({ form }, id) => {
-        if (form.kind === 'number') addTo(this.bySerialDate!, isoDate(serialToDate(form.number, this.date1904)), id);
+      this.classes.forEach(({ form, long }, id) => {
+        if (form.kind === 'number' && !long.textOnly) addTo(this.bySerialDate!, isoDate(serialToDate(form.number, this.date1904)), id);
       });
     }
     return this.bySerialDate;
@@ -295,6 +336,8 @@ class ColumnIndex {
   /** The classes whose cells equal the typed value (`valueEquals`). */
   matches(text: string): readonly number[] {
     if (isPlaceholder(text)) return this.byKey.get(`p:${cleanText(text).toLowerCase()}`) ?? NONE;
+    const long = longDigits(text);
+    if (long !== null) return this.byKey.get(`l:${long}`) ?? NONE;
     const form = interpret({ type: 'text', text });
     switch (form.kind) {
       case 'error':
@@ -385,13 +428,17 @@ const MAX_SUGGESTIONS = 200;
 /**
  * The text a filter value control offers for a class of cells (ruling R16): the displayed text when it equals the
  * cell under the filter equality; otherwise the exact value, so that choosing it keeps the cell's rows. A number is
- * written in its shortest exact form (as in keys), and a date cell whose displayed text is not date-like as
- * `dd/mm/yyyy` (or, for Excel's 29/02/1900, as its serial).
+ * written in its shortest exact form (as in keys), or, when that would be more than 15 digits and nothing else (which a
+ * filter compares as text), in scientific notation, such as `1.2345678901234568E+17`; a date cell whose displayed
+ * text is not date-like is written as `dd/mm/yyyy` (or, for Excel's 29/02/1900, as its serial).
  */
 function suggestionText(cell: Value, form: Interpreted, date1904: boolean): string {
   const shown = cleanText(displayText(cell));
   if (valueEquals(cell, shown, date1904)) return shown;
-  if (form.kind === 'number') return numberToKeyText(form.number);
+  if (form.kind === 'number') {
+    const exact = numberToKeyText(form.number);
+    return longDigits(exact) === null ? exact : form.number.toExponential().toUpperCase();
+  }
   if (form.kind === 'date' && cell.type === 'date') {
     const day = datePartText(cell);
     // Excel's 29/02/1900 (serial 60) is no date of §8.3, so only its serial equals it.
@@ -404,9 +451,11 @@ function suggestionText(cell: Value, form: Interpreted, date1904: boolean): stri
  * The values a filter on this column can suggest (design §8.3): the distinct displayed texts of the column as read
  * (unmerged, empty rows skipped), with how many rows hold each. Values equal under the comparison rules are listed
  * once, under the text of their first row, grouped like `filterCheck`'s equality classes (their `interpret()` form,
- * with a placeholder kept apart by its text, ruling R3). A number whose displayed text would not equal it (a rounded
- * display, for example) is offered as its exact value, and classes offered under the same text are listed once with
- * their rows added up (ruling R16). Empty cells and cells holding only spaces are left out; `N/A`, `NULL` and `nil`
+ * with a placeholder kept apart by its text, ruling R3, and a display of more than 15 digits and nothing else kept apart
+ * by that display). A number whose displayed text would not equal it (a rounded display, for example) is offered as
+ * its exact value (ruling R16). Numbers equal under the comparison rules (the same value after rounding to 10 decimal
+ * places) are listed once, under the text of their first row, with their rows added up (owner ruling 2026-10-16); they
+ * are never merged with dates. Classes offered under the same text are listed once with their rows added up. Empty cells and cells holding only spaces are left out; `N/A`, `NULL` and `nil`
  * are offered as written (ruling R4). Ordered by count, then by text ignoring case; at most 200.
  */
 export function columnSuggestions(sheet: Sheet, header: string): { value: string; rows: number }[] {
@@ -417,11 +466,21 @@ export function columnSuggestions(sheet: Sheet, header: string): { value: string
     .rows.map((row) => row.cells[column] ?? BLANK)
     .filter((cell) => !isEmptyCell(cell));
   const byText = new Map<string, { value: string; rows: number }>();
-  for (const { cell, form, rows } of new ColumnIndex(cells, sheet.date1904).classes) {
+  /** The suggestion of the first number class of each value (rounded to 10 decimal places, with any long display). */
+  const byNumber = new Map<string, { value: string; rows: number }>();
+  for (const { cell, form, long, rows } of new ColumnIndex(cells, sheet.date1904).classes) {
+    const numberKey = form.kind === 'number' && !long.textOnly ? `${round10(form.number)}|${long.long ?? ''}` : null;
+    const first = numberKey === null ? undefined : byNumber.get(numberKey);
+    // The first row's text equals the whole group under these rules; checking it keeps the count exact all the same.
+    if (first && valueEquals(cell, first.value, sheet.date1904)) {
+      first.rows += rows;
+      continue;
+    }
     const value = suggestionText(cell, form, sheet.date1904);
-    const found = byText.get(value);
+    let found = byText.get(value);
     if (found) found.rows += rows;
-    else byText.set(value, { value, rows });
+    else byText.set(value, (found = { value, rows }));
+    if (numberKey !== null && !first) byNumber.set(numberKey, found);
   }
   const textOrder = (a: string, b: string) => {
     const x = a.toLowerCase();
