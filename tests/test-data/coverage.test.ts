@@ -261,6 +261,36 @@ describe('checkTestData', () => {
     expect(p.some((x) => x.includes('Deleted'))).toBe(true);
   });
 
+  describe('filter columns in a version 2 setup (F31)', () => {
+    const withFilter = (comparison: string | null, reference: string | null, allowMissing = false) => (s: Scenario) => {
+      const v1 = s.runs[0].setup;
+      if (v1.formatVersion !== 1) throw new Error('fixture is version 1');
+      s.runs[0].setup = {
+        ...v1,
+        formatVersion: 2,
+        comparison: { ...v1.comparison, filters: [{ column: comparison, condition: 'Is null', values: [] }] },
+        reference: { ...v1.reference, filters: [{ column: reference, condition: 'Equal to', values: ['100'] }] },
+      };
+      if (allowMissing) s.runs[0].allowMissing = true;
+    };
+
+    it('accepts filter columns that are headers in their sheet, matched by the header matching rule, and empty columns', () => {
+      expect(problemsFor({ scenario: withFilter('Trade ID', 'Notional') })).toEqual([]);
+      expect(problemsFor({ scenario: withFilter(null, null) })).toEqual([]);
+    });
+
+    it('reports a filter column that is not in row 1 of its sheet', () => {
+      const p = problemsFor({ scenario: withFilter('Desk', 'Book') });
+      expect(p).toHaveLength(2);
+      expect(p.some((x) => x.includes('comparison filter column "Desk"'))).toBe(true);
+      expect(p.some((x) => x.includes('reference filter column "Book"'))).toBe(true);
+    });
+
+    it('does not check filter columns of a run marked allowMissing', () => {
+      expect(problemsFor({ scenario: withFilter('Desk', 'Book', true) })).toEqual([]);
+    });
+  });
+
   it('reports an expected row number that is empty in the sheet', () => {
     const p = problemsFor({ expected: (e) => (e.runs[0].prepared.comparison.rows[1].row = 3) });
     expect(p).toHaveLength(1);

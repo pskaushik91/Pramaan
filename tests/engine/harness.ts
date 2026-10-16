@@ -33,6 +33,7 @@ import {
   type Value as ExpectedValue,
 } from '../../scripts/test-data/expected-schema';
 import { setupFileSchema, type SetupFile } from '../../scripts/test-data/setup-schema';
+import { setupOfFile } from '../../src/setup/setup-file';
 
 export const TEST_DATA = path.resolve(import.meta.dirname, '../../test-data');
 
@@ -50,11 +51,6 @@ export function loadSetup(run: string): SetupFile {
     }
   }
   throw new Error(`no Setup for run ${run}`);
-}
-
-/** A parsed setup file (version 1, no row filters) as the engine's Setup. Task 4 replaces this with `setupOfFile`. */
-export function engineSetup(file: SetupFile): Setup {
-  return { ...file, comparison: { ...file.comparison, filters: [] }, reference: { ...file.reference, filters: [] } };
 }
 
 export function readTestFile(name: string): Uint8Array | null {
@@ -78,7 +74,7 @@ function runFiles(setup: Setup) {
 
 /** Reads a run's files and prepares it (re-read, header checks, prepare), without the §4.8 pairing checks. */
 export function runSetup(run: string): RunOutcome {
-  const setup = engineSetup(loadSetup(run));
+  const setup = setupOfFile(loadSetup(run));
   const files = runFiles(setup);
   const loaded = loadSheets(setup, files);
   if (!loaded.ok) return { kind: 'blocked', failures: loaded.failures };
@@ -206,7 +202,7 @@ export type FullRunOutcome =
 
 /** A whole run as the app does it: re-read, validate, prepare, then (duplicates confirmed) handle, aggregate, compare. */
 export function runFull(run: string): FullRunOutcome {
-  const setup = engineSetup(loadSetup(run));
+  const setup = setupOfFile(loadSetup(run));
   const started = startRun(setup, runFiles(setup));
   if (!started.ok) return { kind: 'blocked', failures: started.failures };
   return {

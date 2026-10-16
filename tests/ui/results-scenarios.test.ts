@@ -26,10 +26,11 @@ import {
 } from '../../src/ui/state/results';
 import { sideLabels } from '../../src/ui/state/labels';
 import { expectedFiles } from '../engine/expect-run';
-import { engineSetup, loadSetup, readTestFile } from '../engine/harness';
+import { loadSetup, readTestFile } from '../engine/harness';
+import { setupOfFile } from '../../src/setup/setup-file';
 
 function results(run: string): Results {
-  const setup = engineSetup(loadSetup(run));
+  const setup = setupOfFile(loadSetup(run));
   const outcome = runComparison(setup, {
     comparison: { name: setup.comparison.file, bytes: readTestFile(setup.comparison.file) },
     reference: { name: setup.reference.file, bytes: readTestFile(setup.reference.file) },

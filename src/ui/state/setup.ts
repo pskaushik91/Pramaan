@@ -4,7 +4,7 @@
  * aggregation function column, Swap, and saving and loading a Setup. No DOM, no React.
  */
 import { findHeaderColumns, normaliseHeader, sameName, type Aggregation, type AggregationFunction, type DuplicateHandling, type Setup } from '../../engine';
-import { SETUP_FORMAT, SETUP_FORMAT_VERSION, type SetupFile } from '../../setup/setup-file';
+import { setupFileOf, setupOfFile, type SetupFile } from '../../setup/setup-file';
 
 export type SideKey = 'comparison' | 'reference';
 export const SIDE_KEYS: readonly SideKey[] = ['comparison', 'reference'];
@@ -311,20 +311,7 @@ export function toSetupFile(state: SetupState): SetupFileResult {
   }
   const threshold = parseThreshold(state.threshold);
   if (Number.isNaN(threshold)) return { ok: false, message: 'Threshold must be a number before the setup can be saved.' };
-  const engine = toEngineSetup(state);
-  // Setup files do not hold row filters yet (format version 1); Task 4 writes them.
-  const fileSide = ({ file, sheet, aggregation, duplicateHandling }: Setup['comparison']) => ({ file, sheet, aggregation, duplicateHandling });
-  return {
-    ok: true,
-    file: {
-      format: SETUP_FORMAT,
-      formatVersion: SETUP_FORMAT_VERSION,
-      ...engine,
-      comparison: fileSide(engine.comparison),
-      reference: fileSide(engine.reference),
-      threshold,
-    },
-  };
+  return { ok: true, file: setupFileOf({ ...toEngineSetup(state), threshold }) };
 }
 
 /** A saved setup found in the folder (decision F22): a `.json` file whose content is a Pramaan setup. */
@@ -378,8 +365,9 @@ export function restoreSetup(file: SetupFile, folder: FolderModel, headersOf: He
   const notRestored: string[] = [];
   const sides = {} as Record<SideKey, SideState>;
   const headers = {} as Record<SideKey, string[] | null | 'none'>;
+  const setup = setupOfFile(file);
   for (const side of SIDE_KEYS) {
-    const saved = file[side];
+    const saved = setup[side];
     const label = SIDE_LABEL[side];
     const entry = findFile(folder, saved.file);
     const sheet = entry ? (entry.sheetNames.find((name) => sameName(name, saved.sheet)) ?? null) : null;
