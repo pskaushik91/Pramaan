@@ -273,7 +273,8 @@ for example `FX-LDN · 412`. Values that are equal under §4.3 (`FX-LDN`, `fx-ld
 of their first row: they are grouped by their `interpret()` form (`src/engine/compare.ts`) in one pass, never by
 comparing values in pairs. A number whose displayed text would not equal it (for example a rounded display) is offered
 as its exact value (ruling R16): its shortest exact form, as in keys (`1234.5678` for a cell shown as `1,234.57`); a date
-cell whose displayed text is not date-like (`16-Mar-27`) is offered as `dd/mm/yyyy`. Groups offered under the same text
+cell whose displayed text is not date-like (`16-Mar-27`) is offered as `dd/mm/yyyy`
+(Excel's 29/02/1900, which is no date of §8.3, as its serial `60`). Groups offered under the same text
 are listed once, with their counts added up. The count is shown through the option's rendering only: choosing a suggestion stores the
 value text, never the `· 412` part. Empty cells and cells holding only spaces are not offered; `N/A`, `NULL` and `nil` are offered as written. At most 200 suggestions are listed, and typing narrows them. Values
 are always stored as typed text, so a setup also works on next month's file.

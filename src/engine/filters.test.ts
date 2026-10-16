@@ -502,6 +502,7 @@ describe('columnSuggestions (design §8.3)', () => {
       [num(1.5, '1.50', '0.00')],
       [{ type: 'date', date: '2027-03-16', display: '16-Mar-27', serial: 46462, format: 'dd-mmm-yy' }],
       [{ type: 'date', date: '2027-03-15', display: '15/03/2027', serial: 46461, format: 'dd/mm/yyyy' }],
+      [{ type: 'date', date: '1900-02-29', display: '29/02/1900', serial: 60, format: 'dd/mm/yyyy' }],
     ]);
     const list = columnSuggestions(data, 'Amount');
     expect(list).toEqual([
@@ -513,6 +514,7 @@ describe('columnSuggestions (design §8.3)', () => {
       { value: '1234.5711', rows: 1 },
       { value: '15/03/2027', rows: 1 },
       { value: '16/03/2027', rows: 1 },
+      { value: '60', rows: 1 },
     ]);
     for (const { value, rows } of list) {
       expect(filterCheck(data, [{ column: 'Amount', condition: 'Equal to', values: [value] }]).filters[0]!.kept, value).toBe(rows);
