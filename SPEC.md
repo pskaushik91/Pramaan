@@ -470,7 +470,7 @@ Values that differ only in leading zeros become the same key: `A7` and `0A7` bot
 
 ### 6.4 Live key check
 
-The check appears under the Key Pairs table. It recalculates whenever the files, sheets, Key Pairs, aggregation settings or duplicate handling change. It never blocks the run.
+The check appears under the Key Pairs table. It recalculates whenever the files, sheets, row filters, Key Pairs, aggregation settings or duplicate handling change. It never blocks the run.
 
 | Situation | Status line |
 |---|---|

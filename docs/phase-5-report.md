@@ -225,6 +225,7 @@ Results after F27: `npm test` 1,202 of 1,202 passing in each time zone; `npm run
 Tests: `folder.spec.ts` F30, in Chromium, with a new `askWrite` fixture that makes write access a prompt the user grants or refuses and counts requests: the picker is asked for `{ mode: 'read' }`; choosing the folder and Rescan ask for nothing; Save setup asks once and saves into the folder, and a later export asks nothing; Export to Excel asks once and saves into the folder; with the prompt refused, Save setup and Export to Excel each ask once and both download, writing nothing to the folder; and, in both browsers, the Choose folder description. Expected results are unchanged.
 
 Results after F30: `npm test` 1,202 of 1,202 passing in each time zone; `npm run test:e2e` `529 passed`, `149 skipped` (Chromium and WebKit, 4.4 min). Type-check and build clean; ESLint clean on `src` and `tests`. The e2e harness mocks the permission calls, so Chrome's real prompts are checked by hand: manual test checklist B1, B4 and B8. Trade-off: a user who saves or exports now sees two prompts (view files at Choose folder, edit files at the first save) instead of one.
+
 ### 4.11 Changes after owner request: row filters (2026-10-16)
 
 | # | Change | Why |
