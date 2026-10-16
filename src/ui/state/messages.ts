@@ -159,7 +159,7 @@ export function savedSetupNotice(fileName: string, where: 'folder' | 'download',
 /** At most this many missing values are named in a filter's line; the rest are shown as `…`. */
 const MISSING_VALUES_NAMED = 5;
 
-/** The warning for values that equal no cell of the column: the one-value form, or `k of n values …`. */
+/** The warning for values that equal no cell of the column: the one-value form, or `k of n values …`. `given` counts the filter's values after splitting at semicolons. */
 function missingValuesWarning(missing: readonly string[], given: number, column: string): string {
   const named = missing.map(cleanText);
   if (given === 1) return `${named[0]} is not in ${column}.`;
@@ -170,8 +170,9 @@ function missingValuesWarning(missing: readonly string[], given: number, column:
 
 /**
  * The line under each filter (design §7.1), one per filter, in order. A filter that is not complete says what it
- * needs. Otherwise the line is the icon, then the warnings (the conflict, then the missing values), then the count
- * sentence, then the wildcard hint. `filters` are the same filters `check` was made for; each is counted on its own.
+ * needs. Otherwise the line is the icon, then the warning about missing values, then the count sentence, then the
+ * wildcard hint. `filters` are the same filters `check` was made for; each is counted on its own. The values of an
+ * equality condition are counted after splitting at semicolons (owner ruling F31d), so `Barclays; Lloyds` is a list.
  */
 export function filterEffectLines(check: FilterCheck, filters: readonly RowFilter[]): string[] {
   return check.filters.map((effect, index) => {
@@ -180,10 +181,6 @@ export function filterEffectLines(check: FilterCheck, filters: readonly RowFilte
     const filter = filters[index]!;
     const column = filter.column ?? '';
     const warnings: string[] = [];
-    if (effect.conflictsWith) {
-      const { filter: other, value } = effect.conflictsWith;
-      warnings.push(`Filter ${other} also needs ${column} to equal ${cleanText(value)}, so no row can pass both. Use In list to keep rows with either value.`);
-    }
     if (effect.missingValues.length > 0) {
       warnings.push(missingValuesWarning(effect.missingValues, filterValues(filter).length, column));
     }

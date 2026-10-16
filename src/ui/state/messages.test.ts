@@ -128,7 +128,7 @@ describe('the Save setup notice (decision F22)', () => {
 });
 
 describe('row filter lines and totals (F31, design §7.1, §7.2)', () => {
-  const effect = (overrides: Partial<FilterEffect> = {}): FilterEffect => ({ incomplete: null, kept: 0, missingValues: [], conflictsWith: null, wildcardHint: false, ...overrides });
+  const effect = (overrides: Partial<FilterEffect> = {}): FilterEffect => ({ incomplete: null, kept: 0, missingValues: [], wildcardHint: false, ...overrides });
   const checkOf = (rows: number, kept: number, filters: FilterEffect[]): FilterCheck => ({ rows, kept, filters });
   const filter = (column: string | null, condition: RowFilter['condition'] = 'Equal to', values: string[] = []): RowFilter => ({ column, condition, values });
 
@@ -145,7 +145,7 @@ describe('row filter lines and totals (F31, design §7.1, §7.2)', () => {
     ];
     const check = checkOf(4, 0, [
       effect({ kept: 2 }),
-      effect({ kept: 1, conflictsWith: { filter: 1, value: 'FX-LDN' } }),
+      effect({ kept: 1 }),
       effect({ kept: 4 }),
       effect({ kept: 0, wildcardHint: true }),
       effect({ kept: 0, missingValues: ['Swap'] }),
@@ -154,7 +154,7 @@ describe('row filter lines and totals (F31, design §7.1, §7.2)', () => {
     ]);
     expect(filterEffectLines(check, filters)).toEqual([
       '✓ Keeps 2 of 4 rows.',
-      '⚠ Filter 1 also needs Desk to equal FX-LDN, so no row can pass both. Use In list to keep rows with either value. Keeps 1 of 4 rows.',
+      '✓ Keeps 1 of 4 rows.',
       'ⓘ Removes no rows.',
       '⚠ No row passes this filter. It removes all 4 rows. Contains finds the text anywhere. %, *, _ and ? are not wildcards.',
       '⚠ Swap is not in Type. No row passes this filter. It removes all 4 rows.',
@@ -180,14 +180,32 @@ describe('row filter lines and totals (F31, design §7.1, §7.2)', () => {
     expect(line).toBe('⚠ 7 of 7 values are not in AC Desk: a, b, c, d, e, … Keeps 3 of 10 rows.');
   });
 
-  it('puts the conflict first, then the missing values, then the count, then the wildcard hint', () => {
-    const line = filterEffectLines(
-      checkOf(1204, 0, [effect(), effect({ kept: 0, conflictsWith: { filter: 1, value: ' FX-LDN ' }, missingValues: ['FX-LDNN'] })]),
+  it('puts the missing values first, then the count, then the wildcard hint', () => {
+    const lines = filterEffectLines(
+      checkOf(1204, 412, [effect({ kept: 412 }), effect({ kept: 0, missingValues: ['FX-LDNN'] })]),
       [filter('AC Desk', 'Equal to', ['FX-LDN']), filter('AC Desk', 'Equal to', ['FX-LDNN'])],
-    )[1];
-    expect(line).toBe(
-      '⚠ Filter 1 also needs AC Desk to equal FX-LDN, so no row can pass both. Use In list to keep rows with either value. FX-LDNN is not in AC Desk. No row passes this filter. It removes all 1,204 rows.',
     );
+    expect(lines).toEqual(['✓ Keeps 412 of 1,204 rows.', '⚠ FX-LDNN is not in AC Desk. No row passes this filter. It removes all 1,204 rows.']);
+  });
+
+  it('gives two Equal to filters on one column no warning (owner ruling F31c)', () => {
+    const lines = filterEffectLines(checkOf(6, 3, [effect({ kept: 2 }), effect({ kept: 1 })]), [
+      filter('Counterparty', 'Equal to', ['Barclays']),
+      filter('Counterparty', 'Equal to', ['Deutsche Bank']),
+    ]);
+    expect(lines).toEqual(['✓ Keeps 2 of 6 rows.', '✓ Keeps 1 of 6 rows.']);
+  });
+
+  it('words values separated by semicolons as a list (owner ruling F31d)', () => {
+    const line = (condition: RowFilter['condition'], values: string[], missing: string[]) =>
+      filterEffectLines(checkOf(5, 3, [effect({ kept: 3, missingValues: missing })]), [filter('Counterparty', condition, values)])[0];
+    expect(line('Equal to', ['Barclays; Deutsche Bank; Lloyds'], ['Lloyds'])).toBe('⚠ 1 of 3 values is not in Counterparty: Lloyds. Keeps 3 of 5 rows.');
+    expect(line('Not equal to', ['Lloyds; HSBC'], ['Lloyds', 'HSBC'])).toBe('⚠ 2 of 2 values are not in Counterparty: Lloyds, HSBC. Keeps 3 of 5 rows.');
+    expect(line('Not in list', ['HSBC; Citi', 'Lloyds'], ['Lloyds'])).toBe('⚠ 1 of 3 values is not in Counterparty: Lloyds. Keeps 3 of 5 rows.');
+    // One part left after splitting: the one-value form.
+    expect(line('Equal to', ['Lloyds; '], ['Lloyds'])).toBe('⚠ Lloyds is not in Counterparty. Keeps 3 of 5 rows.');
+    // A comma does not split.
+    expect(line('Equal to', ['Smith, John'], ['Smith, John'])).toBe('⚠ Smith, John is not in Counterparty. Keeps 3 of 5 rows.');
   });
 
   it('uses ⓘ for a filter that removes no rows, ⚠ when it also has a warning, and ✓ otherwise', () => {

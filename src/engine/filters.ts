@@ -4,7 +4,7 @@ import { isoDate, serialToDate } from './dates';
 import { numberToKeyText } from './numbers';
 import { isBlankValue, isPlaceholder, round10 } from './numeric';
 import { dataRows, headerTexts } from './sheet';
-import { cleanText, findHeaderColumns, headersMatch, isBlankText } from './text';
+import { cleanText, findHeaderColumns, isBlankText } from './text';
 import { BLANK, type FilterCondition, type RowFilter, type Setup, type Value } from './types';
 import { datePartText, displayText, isEmptyCell } from './values';
 import type { Sheet } from './workbook';
@@ -28,13 +28,37 @@ export function conditionValues(condition: FilterCondition): 'none' | 'one' | 'l
   }
 }
 
-/** The values that count: blank values are dropped, a one-value condition uses only the first, a none-condition none. */
-export function filterValues(filter: RowFilter): string[] {
+/** `Equal to`, `Not equal to`, `In list` and `Not in list`: the conditions that use equality (SPEC §4.2a). */
+const EQUALITY_CONDITIONS: ReadonlySet<FilterCondition> = new Set(['Equal to', 'Not equal to', 'In list', 'Not in list']);
+
+/**
+ * The stored values that count, as typed: blank values are dropped, a one-value condition uses only the first, a
+ * none-condition none. The Run settings show these (owner ruling F31d).
+ */
+export function storedFilterValues(filter: RowFilter): string[] {
   const kind = conditionValues(filter.condition);
   if (kind === 'none') return [];
   const given = kind === 'one' ? filter.values.slice(0, 1) : filter.values;
   return given.filter((v) => !isBlankText(v));
 }
+
+/**
+ * The values a filter uses (SPEC §4.2a): the stored values that count; in `Equal to`, `Not equal to`, `In list` and
+ * `Not in list`, each split at every semicolon, each part cleaned (SPEC §8.1) and empty parts dropped (owner ruling
+ * F31d). A comma never splits, so `1,250.00` and `Smith, John` stay one value. `Contains` and `Does not contain` take a
+ * semicolon as it is.
+ */
+export function filterValues(filter: RowFilter): string[] {
+  const stored = storedFilterValues(filter);
+  if (!EQUALITY_CONDITIONS.has(filter.condition)) return stored;
+  return stored.flatMap((value) => value.split(';').map(cleanText)).filter((part) => part !== '');
+}
+
+/**
+ * The conditions that keep the rows they name (owner ruling F31c). The others (`Not equal to`, `Not in list`, `Does
+ * not contain`, `Is not null`, `Is not null or empty`) exclude the rows they name.
+ */
+const KEEP_CONDITIONS: ReadonlySet<FilterCondition> = new Set(['Equal to', 'In list', 'Contains', 'Is null', 'Is null or empty']);
 
 /** The one column the filter names, or null when it names none, none matches, or the header is ambiguous. */
 export function filterColumn(headers: readonly string[], filter: RowFilter): number | null {
@@ -153,20 +177,52 @@ function rowPasses(rows: readonly { cells: Value[] }[], { filter, column }: Acti
   return rows.map((row) => cellPasses(row.cells[column] ?? BLANK, filter, date1904));
 }
 
+/**
+ * Splits rows into kept and removed (owner ruling F31c): the complete filters are grouped by their column, and a row is
+ * kept when it passes the group of every column. A row passes a column's group when it passes at least one of the
+ * group's keep filters (or the group has none) and every one of its exclude filters, as the ticked items of a pivot
+ * table's field do.
+ */
 function splitRows<R extends { cells: Value[] }>(
   rows: readonly R[],
   active: readonly ActiveFilter[],
   indexOf: (column: number) => ColumnIndex,
   date1904: boolean,
 ): { kept: R[]; removed: R[] } {
-  const passes = active.map((entry) => rowPasses(rows, entry, indexOf, date1904));
+  const groups = new Map<number, { keeps: boolean[][]; excludes: boolean[][] }>();
+  for (const entry of active) {
+    let group = groups.get(entry.column);
+    if (!group) {
+      group = { keeps: [], excludes: [] };
+      groups.set(entry.column, group);
+    }
+    (KEEP_CONDITIONS.has(entry.filter.condition) ? group.keeps : group.excludes).push(rowPasses(rows, entry, indexOf, date1904));
+  }
+  const passes = rows.map(() => true);
+  for (const { keeps, excludes } of groups.values()) {
+    for (let i = 0; i < rows.length; i++) {
+      if (!passes[i]) continue;
+      let kept = keeps.length === 0;
+      for (const keep of keeps) {
+        if (keep[i]) {
+          kept = true;
+          break;
+        }
+      }
+      if (kept) for (const exclude of excludes) if (!exclude[i]) kept = false;
+      passes[i] = kept;
+    }
+  }
   const kept: R[] = [];
   const removed: R[] = [];
-  rows.forEach((row, i) => (passes.every((p) => p[i]) ? kept : removed).push(row));
+  rows.forEach((row, i) => (passes[i] ? kept : removed).push(row));
   return { kept, removed };
 }
 
-/** Splits rows into those that pass every complete filter and those that do not. Incomplete filters are ignored. */
+/**
+ * Splits rows into those the complete filters keep and those they remove (SPEC §4.2a, owner ruling F31c). Incomplete
+ * filters are ignored.
+ */
 export function applyFilters<R extends { cells: Value[] }>(
   rows: readonly R[],
   headers: readonly string[],
@@ -187,10 +243,8 @@ export interface FilterEffect {
   incomplete: 'column' | 'value' | null;
   /** Rows that pass this filter alone (0 when it is not complete). */
   kept: number;
-  /** The values of an `Equal to`, `Not equal to`, `In list` or `Not in list` filter that equal no cell of the column. */
+  /** The values (after splitting at semicolons) of an `Equal to`, `Not equal to`, `In list` or `Not in list` filter that equal no cell of the column. */
   missingValues: string[];
-  /** The earliest earlier complete `Equal to` filter on the same column whose value this one's does not equal (1-based). */
-  conflictsWith: { filter: number; value: string } | null;
   /** A `Contains` or `Does not contain` filter that keeps no row and whose value starts or ends with `%`, `*`, `_` or `?`. */
   wildcardHint: boolean;
 }
@@ -199,12 +253,11 @@ export interface FilterEffect {
 export interface FilterCheck {
   /** Rows after empty rows are skipped. */
   rows: number;
-  /** Rows that pass every complete filter together. */
+  /** Rows that the complete filters keep together (owner ruling F31c). */
   kept: number;
   filters: FilterEffect[];
 }
 
-const EQUALITY_CONDITIONS: ReadonlySet<FilterCondition> = new Set(['Equal to', 'Not equal to', 'In list', 'Not in list']);
 const WILDCARD_EDGE = /^[%*_?]|[%*_?]$/;
 
 /**
@@ -380,8 +433,8 @@ export function filterCheck(sheet: Sheet, filters: readonly RowFilter[]): Filter
   const date1904 = sheet.date1904;
   const indexOf = indexCache(rows, date1904);
 
-  const effects = filters.map((filter, index): FilterEffect => {
-    const effect: FilterEffect = { incomplete: null, kept: 0, missingValues: [], conflictsWith: null, wildcardHint: false };
+  const effects = filters.map((filter): FilterEffect => {
+    const effect: FilterEffect = { incomplete: null, kept: 0, missingValues: [], wildcardHint: false };
     const column = filterColumn(headers, filter);
     if (column === null) return { ...effect, incomplete: 'column' };
     if (!isComplete(headers, filter)) return { ...effect, incomplete: 'value' };
@@ -397,20 +450,6 @@ export function filterCheck(sheet: Sheet, filters: readonly RowFilter[]): Filter
       effect.missingValues = values.filter((_, i) => matched[i]!.length === 0);
     } else {
       for (const row of rows) if (cellPasses(row.cells[column] ?? BLANK, filter, date1904)) effect.kept += 1;
-    }
-
-    if (filter.condition === 'Equal to') {
-      const value = values[0]!;
-      for (let earlier = 0; earlier < index; earlier++) {
-        const other = filters[earlier]!;
-        if (other.condition !== 'Equal to' || other.column === null || !headersMatch(other.column, filter.column!)) continue;
-        if (!isComplete(headers, other)) continue;
-        const otherValue = filterValues(other)[0]!;
-        if (!valueEquals({ type: 'text', text: otherValue }, value, date1904)) {
-          effect.conflictsWith = { filter: earlier + 1, value: otherValue };
-          break;
-        }
-      }
     }
 
     if ((filter.condition === 'Contains' || filter.condition === 'Does not contain') && effect.kept === 0) {
