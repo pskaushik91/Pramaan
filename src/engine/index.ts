@@ -40,6 +40,7 @@ export {
   filterCheck,
   filterColumn,
   filterValues,
+  storedFilterValues,
   hasFilters,
   isComplete,
   valueEquals,

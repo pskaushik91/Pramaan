@@ -10,8 +10,8 @@
  */
 import {
   displayText,
-  filterValues,
   hasFilters,
+  storedFilterValues,
   type AggregationFunction,
   type DataIssueType,
   type GridRow,
@@ -42,9 +42,12 @@ export interface SummaryLine {
   sub?: true;
 }
 
-/** A row filter as the Run settings word it (F31, SPEC §7.4): `<column> <condition>`, then ` <value>` or ` <v1>; <v2>`. */
+/**
+ * A row filter as the Run settings word it (F31, SPEC §7.4): `<column> <condition>`, then ` <value>` or ` <v1>; <v2>`.
+ * The values are shown as stored, so `Equal to Barclays; Deutsche Bank` reads as typed (owner ruling F31d).
+ */
 export function filterText(filter: RowFilter): string {
-  const values = filterValues(filter);
+  const values = storedFilterValues(filter);
   return `${filter.column ?? ''} ${filter.condition}${values.length > 0 ? ` ${values.join('; ')}` : ''}`;
 }
 

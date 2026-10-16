@@ -27,7 +27,7 @@
       "total": "⚠ The row filters keep no rows of Comparison.xlsx.",
       "lines": [
         "✓ Keeps 2 of 4 rows.",
-        "⚠ Filter 1 also needs Desk to equal FX-LDN, so no row can pass both. Use In list to keep rows with either value. Keeps 1 of 4 rows.",
+        "✓ Keeps 1 of 4 rows.",
         "ⓘ Removes no rows.",
         "⚠ No row passes this filter. It removes all 4 rows. Contains finds the text anywhere. %, *, _ and ? are not wildcards.",
         "⚠ Swap is not in Type. No row passes this filter. It removes all 4 rows.",

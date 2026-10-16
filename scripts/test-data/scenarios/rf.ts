@@ -480,12 +480,13 @@ export const rfScenarios: Scenario[] = [
       },
     ],
     outcome:
-      'The Comparison Row filters section shows one effect line per filter: `✓ Keeps 2 of 4 rows.`; the conflict line for ' +
-      'filter 2 (`⚠ Filter 1 also needs Desk to equal FX-LDN, so no row can pass both. Use In list to keep rows with ' +
-      'either value. Keeps 1 of 4 rows.`); `ⓘ Removes no rows.`; the wildcard hint for `%LDN`; `⚠ Swap is not in Type. ' +
-      'No row passes this filter. It removes all 4 rows.`; `Choose a column.`; `Enter a value.` Its total is `⚠ The row ' +
-      'filters keep no rows of Comparison.xlsx.` The Reference side has no filters (`All 4 rows`). The live key check ' +
-      'warns that all 4 Reference keys match only filtered-out Comparison rows. Run is blocked by filters 6 and 7.',
+      'The Comparison Row filters section shows one effect line per filter: `✓ Keeps 2 of 4 rows.`; `✓ Keeps 1 of 4 ' +
+      'rows.` (filter 2 on the same column as filter 1 gets no warning: owner ruling F31c); `ⓘ Removes no rows.`; the ' +
+      'wildcard hint for `%LDN`; `⚠ Swap is not in Type. No row passes this filter. It removes all 4 rows.`; `Choose a ' +
+      'column.`; `Enter a value.` Its total is `⚠ The row filters keep no rows of Comparison.xlsx.`: on Desk, filters 1, ' +
+      '2 and 4 keep and filter 3 excludes, so T1701 to T1703 pass Desk; but Type has only filter 5 (Equal to `Swap`), which ' +
+      'keeps no row. The Reference side has no filters (`All 4 rows`). The live key check warns that all 4 Reference ' +
+      'keys match only filtered-out Comparison rows. Run is blocked by filters 6 and 7.',
     notes:
       'Run `RF-17` is marked `allowMissing` because filter 6 has no column on purpose. Filters 6 and 7 are incomplete, so ' +
       'they are left out of the total and the key check, and they block the run (`Row filters, Comparison filter 6: ' +
