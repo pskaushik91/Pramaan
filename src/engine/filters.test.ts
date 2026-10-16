@@ -90,6 +90,34 @@ describe('Equal to a placeholder', () => {
   });
 });
 
+describe('Equal to a long all-digit value (owner ruling 2026-10-16)', () => {
+  const num = (number: number, display: string, format = 'General'): Value => ({ type: 'number', number, display, format });
+
+  it('compares more than 15 digits and nothing else as text, typed or in a text cell', () => {
+    expect(valueEquals(text('123456789012345678'), '123456789012345678', false)).toBe(true);
+    expect(valueEquals(text(' 123456789012345678 '), '123456789012345678 ', false)).toBe(true);
+    expect(valueEquals(text('123456789012345679'), '123456789012345678', false)).toBe(false);
+    expect(valueEquals(text('000000000000001234'), '1234', false)).toBe(false);
+    expect(valueEquals(text('1234'), '000000000000001234', false)).toBe(false);
+    expect(valueEquals(num(123456789012345678, '1.23457E+17'), '123456789012345678', false)).toBe(false);
+    expect(valueEquals(num(123456789012345678, '123456789012345678', '0'), '123456789012345678', false)).toBe(true);
+  });
+
+  it('keeps the rules of §8 at 15 digits or fewer', () => {
+    expect(valueEquals(num(123456789012345, '123456789012345'), '123456789012345', false)).toBe(true);
+    expect(valueEquals(num(123456789012345, '1.23457E+14'), '123456789012345', false)).toBe(true);
+    expect(valueEquals(text('000000000001234'), '1234', false)).toBe(true);
+    expect(valueEquals(num(123456789012345678, '1.23457E+17'), '1.23457E+17', false)).toBe(false);
+  });
+
+  it('In list keeps only the listed IDs, not their neighbours', () => {
+    const ids = ['123456789012345677', '123456789012345678', '123456789012345679'];
+    const rows = ids.map((id) => ({ cells: [text(id)], id }));
+    const { kept } = applyFilters(rows, ['Trade ID'], [{ column: 'Trade ID', condition: 'In list', values: ['123456789012345678'] }], false);
+    expect(kept.map((r) => r.id)).toEqual(['123456789012345678']);
+  });
+});
+
 describe('Not equal to', () => {
   it('passes blank cells and everything else that is not equal', () => {
     const p = passing(filter('Not equal to', 'FX-LDN'));
@@ -247,6 +275,17 @@ describe('the indexed equality agrees with valueEquals cell by cell (SPEC §4.2a
     num(0.5208333333333334, '12:30', 'hh:mm'),
     num(0.05, '5%', '0%'),
     num(123456789012345680),
+    // Long all-digit values: more than 15 digits compare as text (owner ruling 2026-10-16).
+    num(123456789012345678, '1.23457E+17'),
+    num(123456789012345678, '123456789012345678', '0'),
+    num(1234567890123456, '1.23457E+15'),
+    num(123456789012345),
+    text('123456789012345678'),
+    text(' 123456789012345678 '),
+    text('123456789012345679'),
+    text('000000000000001234'),
+    text('123456789012345'),
+    text('000000000001234'),
     // Numeric text.
     text('1000'),
     text('$1,000'),
@@ -298,6 +337,8 @@ describe('the indexed equality agrees with valueEquals cell by cell (SPEC §4.2a
       ...['1', '1.0', '1.00000000001', '0.30000000000000004', '0.3', '0', '-0', '1e-11', '45001', '45000.99999999999'],
       ...['46461', '44999', '46461.9', '16/03/2027', '1,000', '$1,000.00', '0.05', '1234.5678', '-5', '(5)'],
       ...['true', 'TRUE', 'False', '#n/a', 'n/a', 'Nil ', 'null', 'x', '  FX-LDN ', 'line', 'a b', '123456789012345680'],
+      ...['1234', '123456789012345', '123456789012345678', '123456789012345679', '000000000000001234', '1.23457E+17'],
+      ...['1.2345678901234568E+17', '1234567890123456', '1.234567890123456E+15', '1e17'],
     ]),
   ];
   const headers = ['V'];
@@ -518,6 +559,65 @@ describe('columnSuggestions (design §8.3)', () => {
     ]);
     for (const { value, rows } of list) {
       expect(filterCheck(data, [{ column: 'Amount', condition: 'Equal to', values: [value] }]).filters[0]!.kept, value).toBe(rows);
+    }
+  });
+
+  it('lists numbers equal under the comparison rules once, under the first row, with their rows added (owner ruling 2026-10-16)', () => {
+    const num = (number: number, display: string, format = 'General'): Value => ({ type: 'number', number, display, format });
+    const data = sheet('S', [
+      ['Amount'],
+      [num(1, '1.00', '0.00')],
+      [num(1.00000000001, '1.00000000001')],
+      ['1'],
+      [num(1.00000000002, '1.0', '0.0')],
+      [num(2, '2')],
+    ]);
+    const list = columnSuggestions(data, 'Amount');
+    expect(list).toEqual([
+      { value: '1.00', rows: 4 },
+      { value: '2', rows: 1 },
+    ]);
+    for (const { value, rows } of list) {
+      expect(filterCheck(data, [{ column: 'Amount', condition: 'Equal to', values: [value] }]).filters[0]!.kept, value).toBe(rows);
+    }
+  });
+
+  it('does not merge numbers with dates', () => {
+    const data = sheet('S', [
+      ['Amount'],
+      [{ type: 'number', number: 1, display: '1.00', format: '0.00' }],
+      [{ type: 'date', date: '1900-01-01', display: '01/01/1900', serial: 1, format: 'dd/mm/yyyy' }],
+      [{ type: 'number', number: 1.00000000001, display: '1.00000000001', format: 'General' }],
+    ]);
+    expect(columnSuggestions(data, 'Amount')).toEqual([
+      { value: '1.00', rows: 2 },
+      { value: '01/01/1900', rows: 1 },
+    ]);
+  });
+
+  it('offers a long all-digit text as itself, in its own class, and a long number shown otherwise in an exact form that keeps it', () => {
+    const num = (number: number, display: string, format = 'General'): Value => ({ type: 'number', number, display, format });
+    const data = sheet('S', [
+      ['ID'],
+      ['123456789012345678'],
+      ['123456789012345679'],
+      [' 123456789012345678'],
+      ['000000000000001234'],
+      ['1234'],
+      [num(123456789012345678, '1.23457E+17')],
+      [num(1234567890123456, '1.23457E+15')],
+    ]);
+    const list = columnSuggestions(data, 'ID');
+    expect(list).toEqual([
+      { value: '123456789012345678', rows: 2 },
+      { value: '000000000000001234', rows: 1 },
+      { value: '1.2345678901234568E+17', rows: 1 },
+      { value: '1.234567890123456E+15', rows: 1 },
+      { value: '1234', rows: 1 },
+      { value: '123456789012345679', rows: 1 },
+    ]);
+    for (const { value, rows } of list) {
+      expect(filterCheck(data, [{ column: 'ID', condition: 'Equal to', values: [value] }]).filters[0]!.kept, value).toBe(rows);
     }
   });
 
