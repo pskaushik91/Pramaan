@@ -38,11 +38,12 @@ Use only these terms everywhere: in the UI, labels, column names, status values,
 | **Original value** | A cell's value as it is in the source file. This is what the app shows and exports. |
 | **Placeholder** | A text value treated as blank: `N/A`, `NULL` or `nil` (Section 8.2). |
 | **Data issue** | A problem in the source data that is recorded and reported but never stops the run (Section 8.6). |
-| **Setup** | Everything chosen on the setup screen: files, sheets, pairs, aggregation and settings. A setup can be saved and loaded (Section 4.9). |
+| **Row filter** | A condition on one column of one side's sheet (F31). A row of that side is compared only if it passes every row filter of the side (Section 4.2a). Not to be confused with rows hidden or filtered in Excel, which are always included (Section 3); text that refers to those says "in Excel". |
+| **Setup** | Everything chosen on the setup screen: files, sheets, row filters, pairs, aggregation and settings. A setup can be saved and loaded (Section 4.9). |
 | **Live folder mode** | How the app reaches the folder in browsers that support `showDirectoryPicker` (Chrome, Edge). The app reads the folder's current contents and can save files to it (Section 3). |
 | **Read-only folder mode** | How the app reaches the folder in browsers that don't (Safari). The app gets read-only copies of the folder's files and saves files as browser downloads (Section 3). |
 
-The status values are defined in Section 8.5 and must be used exactly as written: `Found`, `Only in Comparison`, `Only in Reference`, `Duplicate (excluded)` and `Duplicate (not used)`. They are stored as these literal values; `Only in Comparison` and `Only in Reference` are shown as `Only in <side label>` (Section 8.5).
+The six status values are defined in Section 8.5 and must be used exactly as written: `Found`, `Only in Comparison`, `Only in Reference`, `Duplicate (excluded)`, `Duplicate (not used)` and `Filtered out`. They are stored as these literal values; `Only in Comparison` and `Only in Reference` are shown as `Only in <side label>` (Section 8.5).
 
 **Side labels.** Role words name roles; side labels name data. The words Comparison and Reference stay on the setup screen's panel headings and field names, in the Run settings (Section 9.1) and in the export's sheet names. On the setup screen and in the Run settings, the side's label is shown next to the role word wherever a heading or field names a side: the Key Pairs and Compare Pairs column headings, Aggregation and Duplicate handling (F27); on the setup screen only once both sides have a file and a sheet. Everywhere else that the app or the export describes one side's data, it uses that side's label. Each side's label is the first of these that gives the two sides different labels, comparing names after Unicode NFC normalisation:
 
@@ -56,6 +57,7 @@ A file name with no extension is its own stem, and a leading dot is not an exten
 **Reversing the direction.** The user can compare file A against file B, or file B against file A, by choosing which is Reference and which is Comparison. A **Swap** button exchanges everything that belongs to a side:
 
 - the file and sheet selections
+- the row filters
 - the two headers in every Key Pair and Compare Pair
 - the aggregation setting
 - the duplicate handling setting
@@ -112,7 +114,7 @@ The user always picks a local folder. How the app reaches it depends on the brow
 - **CSV values are raw text.** Every CSV value is read as the text in the file. Nothing is converted to a number or a date while reading. Sections 6 and 8 decide how values are interpreted (see also Section 11).
 - **Formulas.** Use the cached (last calculated) value of each formula cell. If a formula has no cached value, treat the cell as blank and record a data issue (Section 8.6).
 - **Empty rows.** Skip rows where every cell is blank, after unmerging (Section 4.7). A cell holding only spaces counts as blank.
-- **Hidden and filtered rows.** Include them. The Summary states that all rows were included, whether hidden or filtered.
+- **Hidden and filtered rows.** Rows hidden or filtered in Excel are included. The Summary states that all rows were included, whether hidden or filtered in Excel. Row filters (Section 4.2a) are a separate feature and do not change this.
 - **1904 date system.** Detect workbooks that use the 1904 date system and convert their dates correctly.
 - **Unreadable files.** Password-protected or corrupt files appear in the folder list marked "Can't read this file" and cannot be selected.
 - **Re-read at run.** Files are read again when Run is clicked, and validation then runs again on the re-read data (Section 4.8). A missing file, a deleted sheet or a renamed header stops the run with a message.
@@ -131,7 +133,7 @@ The user always picks a local folder. How the app reaches it depends on the brow
 
 ## 4. User workflow
 
-The setup screen is a single page with the following sections, in order.
+The setup screen is a single page with the sections below, in order. Section 4.2a (Row filters, an optional section) comes after Section 4.2. It is numbered 4.2a so that the references to Sections 4.3 to 4.9 stay valid.
 
 ### 4.1 Choose folder
 
@@ -159,6 +161,115 @@ There are four dropdowns:
 - If the same file and sheet are selected on both sides, show a warning but allow the run.
 
 **Header matching rule.** Wherever headers are matched or compared (auto-fill, validation, duplicate-header checks, loading a setup, the Duplicate Review screen), trim leading and trailing spaces, treat non-breaking spaces and tabs as ordinary spaces, and ignore case. So `"Notional "` matches `notional`.
+
+### 4.2a Row filters
+
+> **Added 2026-10-16 (owner ruling F31, `docs/phase-5-report.md` §4.11).** Users often need to compare only part of a sheet, for example the rows of one desk. They used to cut the sheets down in Excel before each run. Each side now has its own row filters, set on the setup screen. Design: `docs/superpowers/specs/2026-10-16-row-filters-design.md`.
+
+This section is optional. With no row filters, everything works as it did before F31.
+
+**What a row filter is**
+
+- A **row filter** is a condition on one column of one side's sheet. It holds a **column** (a row-1 header of that sheet), a **condition**, and the **values** the condition needs (none, one, or a list).
+- Each side has its own list of row filters, set independently of the other side. A filter can use a column that only one of the two files has.
+- A row of a side is compared only if it passes **every** row filter of that side (the filters are combined with AND). Any mix of conditions is allowed, including several `Equal to` filters on different columns (for example `AC Desk` Equal to `FX-LDN` and `AC Type` Equal to `Spot`).
+- A filter can use **any** column of its sheet: a key column, a compare column or any other column. Removing rows on an unrelated column still changes the results: aggregated values, duplicate keys, and `Found` and `Only in …` statuses (Section 4.7).
+- Rows hidden or filtered in Excel are not row filters. They are still included (Section 3).
+
+**Conditions**
+
+The names on screen are worded for spreadsheet users. The owner's names are in brackets so that the two can be mapped. Each NOT condition is the exact opposite of its positive condition.
+
+| On screen | Owner's name | Values | A cell passes when … |
+|---|---|---|---|
+| `Equal to` | Equal to | one | it **equals** the value (see below) |
+| `Not equal to` | Not Equal to | one | it does not equal the value |
+| `Contains` | LIKE | one | its **displayed text contains** the value (see below) |
+| `Does not contain` | NOT LIKE | one | its displayed text does not contain the value |
+| `In list` | IN | one or more | it equals any value in the list |
+| `Not in list` | NOT IN | one or more | it equals no value in the list |
+| `Is null` | IS NULL | none | it is **empty** (see below) |
+| `Is not null` | IS NOT NULL | none | it is not empty |
+| `Is null or empty` | IS NULL OR EMPTY | none | it is **blank** (see below) |
+| `Is not null or empty` | IS NOT NULL OR EMPTY | none | it is not blank |
+
+Each condition in the dropdown carries a one-line hint, for example "Is null: the cell is empty" and "Is null or empty: the cell is empty, holds only spaces, or holds N/A, NULL or nil".
+
+**The NOT conditions keep blank cells**, as Excel's "does not equal" does. A blank cell never equals a value, so it passes `Not equal to` and `Not in list`. An empty cell contains nothing, so it passes `Does not contain`.
+
+**Equals.** A cell **equals** a typed value when the two match under the comparison rules of Section 8, in their order, with Threshold 0 and Ignore sign off. The typed value is read as if it were a text cell. This is the same idea of "equal" the app uses everywhere else:
+
+- `1,000`, `1000` and a number cell holding 1000 are equal. `5%` equals a cell showing 5% (0.05).
+- `15/03/2027`, `2027-03-15` and a date cell for that day are equal. A time part is ignored.
+- Text is compared ignoring case and leading and trailing spaces: `fx-ldn` equals `FX-LDN`.
+- `TRUE` equals a TRUE cell. `#N/A` equals an `#N/A` error cell.
+- A blank cell never equals a value, because a value can't be blank (see "A complete filter" below).
+
+**Contains.** `Contains` looks for the typed text, as is, anywhere in the cell's **displayed text**: the value as the source file shows it. For example `1,250,000.00` for a number cell with a thousands format, `15/03/2027` for a date cell, and `TRUE` for a boolean. Both texts are cleaned as in Section 8.1 (non-breaking spaces and tabs become spaces, zero-width characters are removed, the ends are trimmed), and case is ignored.
+
+- `%`, `*`, `_` and `?` are ordinary characters. `5%` finds `5%`. There is no wildcard syntax.
+- A number cell is matched on its displayed text, so `1250` does not find a cell showing `1,250,000.00`. The hint reads "Contains: the value as shown in the file contains this text".
+
+**Empty and blank**
+
+- **Empty**: the cell has no value. This includes a formula without a cached value (Section 3) and an empty CSV field.
+- **Blank**: empty, or text that is empty after cleaning (spaces and line breaks only), or a placeholder (`N/A`, `NULL` or `nil`, in any case). This is Section 8, rule 2.
+- A lone `-` is the number 0 (Section 8.2), so it is not blank. An Excel error is not blank.
+
+**Which cells a filter sees.** Filters see each row after merged cells are unmerged and filled (Section 5) and empty rows are skipped. A filter on a column with a merged range therefore applies to every row the range covers. The skipped empty rows are never counted as rows that a filter keeps or removes.
+
+**A complete filter.** A filter is complete when it has a column and, for a condition that takes values, at least one value that is not blank after cleaning. Values are stored as typed text, never as numbers or dates. A list value that is blank after cleaning is dropped when it is entered. An incomplete filter blocks the run (Section 4.8) and is ignored by the counts below.
+
+**What the user is told** (live; it never blocks the run)
+
+*Each filter's effect line.* It sits under each filter and is recalculated whenever the sheet or the filter changes, within the 300 ms the live key check allows. Counts are rows after empty rows are skipped. Each filter is counted **on its own**, ignoring the side's other filters, so that the user can see what each one does.
+
+| Situation | Line |
+|---|---|
+| Filter not complete | `Choose a column.` or `Enter a value.` (muted) |
+| Normal | `✓ Keeps 412 of 1,204 rows.` |
+| Keeps every row | `ⓘ Removes no rows.` (muted) |
+| Keeps no row | `⚠ No row passes this filter. It removes all 1,204 rows.` |
+| A value matches no cell (`Equal to`, `Not equal to`) | `⚠ FX-LDNN is not in AC Desk.` |
+| Some list values match no cell (`In list`, `Not in list`) | `⚠ 2 of 5 values are not in AC Desk: FX-NYC, EQ-TKY.` (the first 5 are named, then `…`) |
+| `Contains` value starts or ends with `%`, `*`, `_` or `?`, and keeps no row | adds `Contains finds the text anywhere. %, *, _ and ? are not wildcards.` |
+| Two complete `Equal to` filters on the same column whose values don't equal each other (the later one shows it) | `⚠ Filter 1 also needs AC Desk to equal FX-LDN, so no row can pass both. Use In list to keep rows with either value.` |
+
+A line is built as: the icon, then any warnings (the conflict, then the missing values), then the count sentence, then the wildcard hint. The count sentence is `Keeps K of N rows.`, `Removes no rows.` or `No row passes this filter. It removes all N rows.` The icon is `⚠` when there is a warning or no row passes, `ⓘ` when the filter removes no rows, and `✓` otherwise. For example: `⚠ FX-LDNN is not in AC Desk. No row passes this filter. It removes all 1,204 rows.` A list with one value uses the one-value form (`EQ-TKY is not in AC Desk.`); otherwise `1 of 2 values is not in …` or `2 of 5 values are not in …`. "Is not in" uses equality, so `fx-ldn` is found in a column holding `FX-LDN`.
+
+*Each side's total.* Next to each side's heading: `All 1,180 rows` with no complete filters, otherwise `Keeps 380 of 1,204 rows` (all the side's complete filters together). If the filters together keep no row: `⚠ The row filters keep no rows of Q3 Trades.` This warns, but it does not block the run. Every key on the other side then becomes `Only in …`.
+
+*Keys left without a match.* The live key check (Section 6.4) counts rows after row filters, and warns about keys that match only rows that the row filters removed.
+
+**Layout.** Step 3 of the setup screen, headed **Row filters**, with an `Optional` badge, between Files and sheets and Key Pairs, so that the live key check under Key Pairs already reflects the filters. The later sections move down one step (Key Pairs to Run are steps 4 to 8). The description reads: "Each side compares only the rows that pass every filter set for it. A filter can use any column of its sheet."
+
+- Two columns, as in Files and sheets and Aggregation: Comparison on the left and Reference on the right. Each is headed by the role word with the side label (Section 2, F27) and shows its total on the right. On a narrow window the two stack.
+- Before a side has a sheet whose row 1 passes the header row checks, its column shows "Choose a sheet first." and no Add filter button.
+- With no filters, the side shows "No filters. Every row of `<side label>` is compared." and an **Add filter** button.
+- Each filter is a compact block:
+  - line 1: a **Column** dropdown (every non-blank row-1 header of the side's sheet, in sheet order, searchable) and a **Condition** dropdown (with hints), then **Copy** and **Remove** icon buttons;
+  - line 2: the **Value** control, omitted for the four null conditions;
+  - line 3: the effect line.
+- **Add filter** adds an empty filter (no column, condition `Equal to`) at the end and focuses its Column.
+- **Copy to `<other role>`** adds the same filter at the end of the other side's list, with the column spelt as the other sheet spells it. It is enabled only when the other sheet has a column that matches under the header matching rule (Section 4.2); otherwise its tooltip says "`<other side label>` has no column named AC Desk."
+- Filters are numbered 1, 2, … per side, in the order they were added. Order has no effect, so filters can't be reordered.
+- Changing the condition keeps the values when both conditions take values. Moving from a list condition to a one-value condition keeps the first value.
+
+**The Value control**
+
+| Condition | Control |
+|---|---|
+| `Equal to`, `Not equal to` | Free text, with suggestions |
+| `In list`, `Not in list` | Tags, with the same suggestions. Enter adds a tag. **Commas do not split** (`1,250.00` is one value). Pasting text with line breaks, such as a column copied from Excel, adds one tag per non-blank line. |
+| `Contains`, `Does not contain` | Free text |
+
+**Suggestions** are the distinct displayed texts of the column, from the sheet as read at selection (after unmerging, empty rows skipped). They are ordered by how many rows hold them, then alphabetically, with each count shown, for example `FX-LDN · 412`. Values that are equal under "Equals" above (`FX-LDN`, `fx-ldn`) are listed once, under the text of their first row. The count is part of the option's display only: choosing a suggestion stores the value text, never the `· 412` part. Blank cells are not offered. At most 200 suggestions are listed, and typing narrows them. Values are always stored as typed text, so a setup also works on next month's file.
+
+**Changes to the setup**
+
+- **Swap** exchanges the two lists of row filters, as it exchanges everything else on a side (Section 2).
+- **Changing a side's sheet or file** keeps each filter's column wherever the new sheet has it (header matching rule, in the new sheet's spelling), and empties the column otherwise, as for pairs (Section 4.9).
+- **Load setup** restores the row filters (Section 4.9). A filter whose column the sheet no longer has is kept with its column empty, and the load message lists it: `Comparison filter 2: column AC Desk`. Run is then blocked by validation (Section 4.8) until the filter is fixed or removed.
 
 ### 4.3 Key Pairs table
 
@@ -213,13 +324,23 @@ This table has the same layout and auto-fill behaviour as Key Pairs, plus one mo
 3. **Prepare each side:**
    1. Unmerge and fill merged cells in every column, including key columns (Section 5).
    2. Skip empty rows.
-   3. Build composite keys (Section 6). Fully blank and partly blank keys are kept as keys (Section 6.8).
-   4. Detect duplicate keys on each side that is not aggregated (Section 6.3).
+   3. **Apply the row filters** (Section 4.2a). A row that fails any row filter of its side is set aside as **filtered out**.
+   4. Build composite keys (Section 6) from the rows that remain. Fully blank and partly blank keys are kept as keys (Section 6.8).
+   5. Detect duplicate keys on each side that is not aggregated (Section 6.3).
 4. **Confirm duplicates.** If any duplicate keys were found, show the confirmation pop-up (Section 6.5). Cancel returns to the setup screen without running.
 5. **Apply duplicate handling** (Section 6.6).
 6. **Aggregate** each side set to *Aggregate by key* (Section 7).
 7. **Compare** (Section 8).
 8. **Show results** in the app (Section 9). Export to Excel is available from the results screen.
+
+Filtered-out rows take no part in anything after step 3.3: key padding (Section 6.1), duplicate detection and the duplicate pop-up (Sections 6.3 to 6.5), Duplicate Review (Section 6.7), data issues (Section 8.6), aggregation (Section 7), comparison (Section 8), the results grid, Exceptions, Duplicates and the drill-down (Section 9). The consequences:
+
+- **Aggregation.** Totals cover the kept rows only, as with a pivot table's report filter.
+- **Duplicates.** A key that repeats only because of a filtered-out row is not a duplicate.
+- **Statuses.** A key that exists on the other side only in filtered-out rows becomes `Only in Comparison` or `Only in Reference`. The live key check warns about this (Section 6.4).
+- **Data issues.** Data issues are not recorded for filtered-out rows.
+- **Padding.** Key padding is computed over the kept rows. Two key values match after padding to a common length exactly when they match after padding to any greater length, so the matching itself does not depend on which rows are kept.
+- **Validation.** Validation (Section 4.8) is unchanged except for the Row filters checks. The aggregation numeric check still looks at the whole column, before filtering.
 
 ### 4.8 Validation
 
@@ -229,6 +350,18 @@ Each failure message names the table (or sheet), the row and the problem. Header
 
 - Both files can still be read, and both sheets still exist.
 - Row 1 of each sheet passes the header row checks (Section 4.2).
+
+**Row filters**
+
+Each failure names the side, the filter's number on that side and the problem:
+
+- `Row filters, Comparison filter 2: choose a column.`
+- `Row filters, Comparison filter 2: the column AC Desk is not in row 1 of <sheet>.`
+- `Row filters, Comparison filter 2: the column AC Desk appears more than once in row 1 of <sheet>.`
+- `Row filters, Reference filter 1: enter a value for Equal to.`
+- `Row filters, Reference filter 1: enter at least one value for In list.` (the same wording is used for the other list condition)
+
+A filter's column may also be used in a Key Pair or a Compare Pair. That is allowed. Only the filter's own column matters for the duplicate-header check. Filters that keep no row of a side warn (Section 4.2a) but do not block the run.
 
 **Pairing tables**
 
@@ -258,15 +391,16 @@ Each failure message names the table (or sheet), the row and the problem. Header
 > **Amended 2026-10-12 (owner ruling F22, `docs/phase-5-report.md` §4.6).** Each folder keeps one setup file. Save setup asks no name and does not ask before overwriting: it writes the setup in use, else the folder's only setup, else `Pramaan.pramaan.json`. Saved setups are found by content (any top-level `.json` file whose `format` is `pramaan-setup`), and choosing a folder that holds any opens a pop-up offering to load one. Where the points below say otherwise, F22 applies.
 
 - **Save setup** asks for a name and writes `<name>.pramaan.json` to the chosen folder. If a file with that name exists, ask before overwriting it.
-- A setup file holds names and settings only, never data from the input files:
+- A setup file holds names and settings only. The one exception is the values of row filters: the user types them or chooses them from suggestions, so they can be values from the files, as a key value can be in a user's notes (F31; the owner confirmed this on 2026-10-16). It never holds the data of the input files otherwise:
   - the file and sheet names for each side
+  - the row filters of each side (column, condition and values)
   - the Key Pairs, and the Compare Pairs with their aggregation functions
   - the aggregation and duplicate handling setting for each side
   - Threshold and Ignore sign
-  - a format version number
+  - a format version number: **2** when either side has a row filter, otherwise **1**. Versions 1 and 2 are read; a version 1 file has no row filters. A version above 2 gets the "can't read" message. Writing version 1 when there are no filters keeps a filter-free setup identical to before F31 and readable by an older Pramaan.
 - The folder scan lists setup files under **Saved setups**.
 - **Load setup** restores every part of the setup that still matches the folder. Any file, sheet or header that is missing is left empty, and a message lists what could not be restored.
-- After loading, the user can still change files or sheets. Pairs are kept wherever their headers exist in the newly selected sheets.
+- After loading, the user can still change files or sheets. Pairs and row filters are kept wherever their headers exist in the newly selected sheets.
 - In read-only folder mode, or if write access is denied, Save setup saves the file as a browser download. In both modes, Load setup lists the setup files in the chosen folder and also accepts a setup file picked from disk.
 - File and sheet names are compared after Unicode NFC normalisation, so a setup saved on Windows loads on macOS and the other way round.
 
@@ -344,8 +478,11 @@ The check appears under the Key Pairs table. It recalculates whenever the files,
 | Duplicates on a side | `⚠ 3 keys repeat in <side label> (7 rows). Handling: Exclude.` **[Review]** **[Aggregate this side]** |
 | Side set to *Aggregate by key* | `<side label>: 1,204 rows → 312 groups after aggregation` |
 | Long numeric IDs in a key column | `⚠ Trade ID holds numbers longer than 15 digits. Excel may already have changed their last digits.` |
+| Keys that match only rows removed by row filters (per direction, when greater than 0) | `⚠ 18 keys in Ledger match only rows that the row filters removed from Q3 Trades. They will show as Only in Ledger.` (one key: `⚠ 1 key in Ledger matches only rows that the row filters removed from Q3 Trades. It will show as Only in Ledger.`) |
 
-- Row counts are rows after empty rows are skipped.
+- Row counts are rows after empty rows are skipped and after row filters (Section 4.2a). The wording is unchanged: the Row filters section directly above shows the totals.
+- The stranded-keys line counts the distinct composite keys of the named side's kept rows that are among the composite keys of the other side's filtered-out rows and not among its kept rows. Keys that the named side will exclude as duplicates (they repeat there, the side is not aggregated and its handling is Exclude) are not counted, so the sentence is exact. For this count only, the check builds its own composite keys for every row of both sides, kept and filtered out, with each Key Pair's pad length taken over all of those rows, and compares those. The run's own keys (padded over the kept rows) are not affected.
+- Duplicate Review opened from the key check lists kept rows only.
 - `<side label>` is the side's label (Section 2), for example `⚠ 3 keys repeat in Q3 Trades (7 rows). Handling: Exclude.`
 - The duplicate status line names the duplicate handling currently set for that side.
 - **[Review]** opens the Duplicate Review screen (Section 6.7).
@@ -579,8 +716,9 @@ For each Comparison key, and each Compare Pair, compare the Comparison value wit
 | `Only in Reference` | Key | The key exists on the Reference side only. These keys are listed in the Exceptions section, not in the results grid. |
 | `Duplicate (excluded)` | Key, and every row of it on both sides | The key was excluded under Section 6.6. It is listed in the Duplicates section, not in the results grid. |
 | `Duplicate (not used)` | Row | The row belongs to a duplicate key, but First or Last occurrence chose a different row. |
+| `Filtered out` | Row | The row failed a row filter of its side (Section 4.2a), so it was left out before keys were built. It appears only in the Annotated Comparison sheet (Section 9.4), for Comparison rows, and never in the results grid, where every row is a key. |
 
-The statuses are stored as these literal values. On screen and in the export, `Only in Comparison` is shown as `Only in <Comparison side label>` and `Only in Reference` as `Only in <Reference side label>` (Section 2), for example `Only in Q3 Trades`. The other three are shown as written.
+The statuses are stored as these literal values. On screen and in the export, `Only in Comparison` is shown as `Only in <Comparison side label>` and `Only in Reference` as `Only in <Reference side label>` (Section 2), for example `Only in Q3 Trades`. The other four are shown as written.
 
 ### 8.6 Data issues
 
@@ -599,6 +737,8 @@ These conditions never stop the run. Data issues are recorded only for key colum
 
 ## 9. Results
 
+When a side has row filters (Section 4.2a), the results grid, Duplicates, Exceptions and Data issues sections and the drill-down contain the kept rows only. The Summary panel and the export say which filters were applied and how many rows they removed.
+
 ### 9.1 Summary panel
 
 Shown at the top of the results screen. Above it, a **legend** names the file and sheet behind each role, in full, for example `Comparison: Q3 Trades.xlsx · Main   Reference: Ledger.xlsx · Main`. It wraps rather than being shortened.
@@ -607,7 +747,8 @@ The panel contains:
 
 **Row counts, per side**, each headed by the side label:
 
-- source rows, after skipping empty rows
+- source rows, after skipping empty rows and before row filters
+- removed by row filters (only when the run had a row filter; line `Removed by row filters`)
 - rows or groups compared
 - duplicate keys and duplicate rows
 
@@ -618,12 +759,14 @@ The panel contains:
 - `Only in <Reference side label>`
 - keys `Duplicate (excluded)`, and rows `Duplicate (not used)`
 
+When the run had a row filter, under each `Only in <side label>` line that is greater than 0 there is a line `of which match rows the row filters removed from <other side label>`, with the count of Section 6.4 applied to the run.
+
 **Results**
 
 - Mismatch count (FALSE results) for each compare column.
 - Number of keys where All Match is FALSE.
 - Data issue count, by issue type.
-- A note that hidden and filtered rows were included, with each side's count by side label.
+- A note that hidden and filtered rows were included, with each side's count by side label. The count line is `Hidden or filtered in Excel` when the run had a row filter. In that case the note reads `Rows hidden or filtered in Excel were included (Q3 Trades: 2, Ledger: 0 hidden or filtered). The row filters were then applied.` or, when neither sheet has any, `Neither sheet has rows hidden or filtered in Excel. The row filters were then applied.`
 
 **Run settings**
 
@@ -632,11 +775,14 @@ So the result can be traced back, the panel also lists the following. They repea
 - files and sheets
 - Key Pairs
 - Compare Pairs with their functions
+- one line per row filter, by side, naming the side by role with its label after it (F27), for example `Row filter 1: Comparison (Q3 Trades)` = `AC Desk Equal to FX-LDN`, `Row filter 2: Comparison (Q3 Trades)` = `Status Not in list Cancelled; Void` and `Row filter 1: Reference (Ledger)` = `Counterparty Is not null or empty`
 - aggregation per side
 - duplicate handling per side
 - Threshold
 - Ignore sign
 - the date and time of the run
+
+Without row filters, the Summary is exactly as it was before F31.
 
 ### 9.2 Results grid
 
@@ -718,7 +864,7 @@ The **Export to Excel** button writes an `.xlsx` workbook to the chosen folder, 
 
 | Sheet | Contents |
 |---|---|
-| **Summary** | The legend first (Section `Files`, one row per role, with the full `<file> · <sheet>`), then the contents of the Summary panel, including the run settings. In the run settings each side is named by its role with its full side label after it, for example `Key Pair 1` = `Comparison (Q3 Trades): Trade ID; Reference (Ledger): TradeRef` and `Aggregation: Comparison (Q3 Trades)` (F27). |
+| **Summary** | The legend first (Section `Files`, one row per role, with the full `<file> · <sheet>`), then the contents of the Summary panel, including the run settings and, when the run had a row filter, the row filter lines of Section 9.1 in the same Section / Item / Value layout. In the run settings each side is named by its role with its full side label after it, for example `Key Pair 1` = `Comparison (Q3 Trades): Trade ID; Reference (Ledger): TradeRef` and `Aggregation: Comparison (Q3 Trades)` (F27). |
 | **Results** | The results grid, with the same columns and highlighting. |
 | **Annotated Comparison** | Produced only when the Comparison side is **not** aggregated. A copy of the Comparison sheet (after unmerging) with extra columns, described below. |
 | **Duplicates** | Every row of every duplicate key, from both sides. Columns: Side (the side label), Source Row, Key, Key Status, Handling Applied and Differing Columns, then the row's columns laid out as in Section 6.7. |
@@ -731,7 +877,8 @@ Sheet names do not change with the side labels. Every side label in the workbook
 
 - **Key**, **Key Status** and **Duplicate Note** are added at the front.
 - Every source row is included, in source row order. Rows skipped as empty keep blank added columns.
-- Key Status is set per row: `Found`, `Only in <Comparison side label>`, `Duplicate (excluded)` or `Duplicate (not used)`.
+- Key Status is set per row: `Found`, `Only in <Comparison side label>`, `Duplicate (excluded)`, `Duplicate (not used)` or `Filtered out`.
+- A **filtered-out row** (Section 4.2a) has its displayed key (Section 6.2) in **Key**, built from its own original values, and `Filtered out` in **Key Status**. Its Duplicate Note, `<Column>_<Reference side label>` and `<Column>_Match` cells are blank, its own cells are written as for any row (after unmerging), and it has no highlight.
 - After each compared column, `<Column>_<Reference side label>` and `<Column>_Match` are inserted. If a header with that name already exists in the sheet, add ` (2)` to the inserted header.
 - FALSE cells are highlighted light red.
 
