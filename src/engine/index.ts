@@ -29,7 +29,8 @@ export {
   listSheets,
   readSheet,
 } from './workbook';
-export { checkHeaderRow, headerTexts, rangeReference } from './sheet';
+export { checkHeaderRow, dataRows, headerTexts, rangeReference } from './sheet';
+export { applyFilters, cellPasses, conditionValues, filterColumn, filterValues, isComplete } from './filters';
 export { displayText } from './values';
 export { BLANK_DISPLAYED_KEY, compositeKey, displayedKey, escapeKeyPart, keyText, padKeyText, padLength } from './keys';
 export {

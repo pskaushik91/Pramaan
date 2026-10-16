@@ -16,8 +16,8 @@ const REFERENCE = sheet('Ledger', [
 
 function setup(overrides: Partial<Setup> = {}): Setup {
   return {
-    comparison: { file: 'Comparison.xlsx', sheet: 'Trades', aggregation: 'None', duplicateHandling: 'Exclude' },
-    reference: { file: 'Reference.xlsx', sheet: 'Ledger', aggregation: 'None', duplicateHandling: 'Exclude' },
+    comparison: { file: 'Comparison.xlsx', sheet: 'Trades', aggregation: 'None', duplicateHandling: 'Exclude', filters: [] },
+    reference: { file: 'Reference.xlsx', sheet: 'Ledger', aggregation: 'None', duplicateHandling: 'Exclude', filters: [] },
     keyPairs: [{ comparison: 'Trade ID', reference: 'Trade Ref' }],
     comparePairs: [
       { comparison: 'Notional', reference: 'Notional Amt', function: null },
@@ -248,8 +248,8 @@ describe('files and sheets (SPEC §4.8)', () => {
   };
   const csvSetup = (overrides: Partial<Setup> = {}) =>
     setup({
-      comparison: { file: 'Trades.csv', sheet: 'Trades', aggregation: 'None', duplicateHandling: 'Exclude' },
-      reference: { file: 'Ledger.csv', sheet: 'Ledger', aggregation: 'None', duplicateHandling: 'Exclude' },
+      comparison: { file: 'Trades.csv', sheet: 'Trades', aggregation: 'None', duplicateHandling: 'Exclude', filters: [] },
+      reference: { file: 'Ledger.csv', sheet: 'Ledger', aggregation: 'None', duplicateHandling: 'Exclude', filters: [] },
       ...overrides,
     });
 
@@ -271,7 +271,7 @@ describe('files and sheets (SPEC §4.8)', () => {
     ]);
     expect(result.failures[0]!.message).toContain('Comparison file Trades.csv');
 
-    const missing = startRun(csvSetup({ reference: { file: 'Ledger.csv', sheet: 'Gone', aggregation: 'None', duplicateHandling: 'Exclude' } }), files);
+    const missing = startRun(csvSetup({ reference: { file: 'Ledger.csv', sheet: 'Gone', aggregation: 'None', duplicateHandling: 'Exclude', filters: [] } }), files);
     expect(missing.ok).toBe(false);
     if (!missing.ok) {
       expect(missing.failures.map((f) => [f.problem, f.table])).toEqual([['sheet-missing', 'Reference sheet']]);
@@ -280,7 +280,7 @@ describe('files and sheets (SPEC §4.8)', () => {
   });
 
   it('sheet-missing when the setup screen has no file or sheet chosen for a side (UI-18, UI-22)', () => {
-    const result = startRun(csvSetup({ reference: { file: '', sheet: '', aggregation: 'None', duplicateHandling: 'Exclude' } }), {
+    const result = startRun(csvSetup({ reference: { file: '', sheet: '', aggregation: 'None', duplicateHandling: 'Exclude', filters: [] } }), {
       ...files,
       reference: { name: '', bytes: null },
     });
@@ -289,7 +289,7 @@ describe('files and sheets (SPEC §4.8)', () => {
       expect(result.failures.map((f) => [f.problem, f.table, f.row])).toEqual([['sheet-missing', 'Reference sheet', undefined]]);
       expect(result.failures[0]!.message).toBe('Reference sheet: choose a Reference file and sheet.');
     }
-    const noSheet = startRun(csvSetup({ comparison: { file: 'Trades.csv', sheet: '', aggregation: 'None', duplicateHandling: 'Exclude' } }), files);
+    const noSheet = startRun(csvSetup({ comparison: { file: 'Trades.csv', sheet: '', aggregation: 'None', duplicateHandling: 'Exclude', filters: [] } }), files);
     expect(noSheet.ok).toBe(false);
     if (!noSheet.ok) expect(noSheet.failures.map((f) => f.message)).toEqual(['Comparison sheet: choose a Comparison sheet.']);
   });

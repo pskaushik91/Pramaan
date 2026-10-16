@@ -7,10 +7,9 @@ import { excelErrorOf } from './errors';
 import { compositeKey, displayedKey, keyText, padKeyText, padLength } from './keys';
 import { integerDigitCount, isScientificDisplay } from './numbers';
 import { readNumber } from './numeric';
-import { checkHeaderRow, headerTexts, unmergeAndFill } from './sheet';
+import { checkHeaderRow, dataRows, headerTexts } from './sheet';
 import { findHeaderColumns } from './text';
 import { BLANK, type DataIssue, type Setup, type Side, type ValidationFailure, type Value } from './types';
-import { isEmptyCell } from './values';
 import { readSheet, type Sheet } from './workbook';
 
 export interface PreparedRow {
@@ -141,27 +140,17 @@ function draftSide(side: Side, sheet: Sheet, setup: Setup): SideDraft {
   const keyColumns = setup.keyPairs.map((pair) => resolveColumn(headers, pair[pick], side, sheet.name));
   const compareColumns = setup.comparePairs.map((pair) => resolveColumn(headers, pair[pick], side, sheet.name));
 
-  const filled = unmergeAndFill(sheet);
-  let lastDataRow = 0;
-  for (let r = 1; r < filled.length; r++) if (!filled[r]!.every(isEmptyCell)) lastDataRow = r;
-
-  const rows: SideDraft['rows'] = [];
-  const skippedEmptyRows: number[] = [];
-  for (let r = 1; r <= lastDataRow; r++) {
-    const cells = filled[r]!;
-    if (cells.every(isEmptyCell)) {
-      skippedEmptyRows.push(r + 1);
-      continue;
-    }
+  const { rows: dataRowList, skippedEmptyRows } = dataRows(sheet);
+  const rows: SideDraft['rows'] = dataRowList.map(({ row, cells }) => {
     const keyValues = keyColumns.map((c) => cells[c]!);
-    rows.push({
-      row: r + 1,
+    return {
+      row,
       cells,
       keyValues,
       keyTexts: keyValues.map(keyText),
       values: compareColumns.map((c) => cells[c]!),
-    });
-  }
+    };
+  });
   const aggregated = setup[pick].aggregation === 'Aggregate by key';
   return { side, sheet, headers, keyColumns, compareColumns, aggregated, rows, skippedEmptyRows };
 }

@@ -58,8 +58,8 @@ export function usablePairs<T extends KeyPair>(pairs: readonly T[], comparisonHe
 /** A Setup holding only what preparation needs for a check; files are not read again. */
 export function checkSetup(sides: { comparison: CheckSide; reference: CheckSide }, keyPairs: KeyPair[], comparePairs: ComparePair[]): Setup {
   return {
-    comparison: { file: '', sheet: sides.comparison.sheet.name, aggregation: sides.comparison.aggregation, duplicateHandling: sides.comparison.duplicateHandling },
-    reference: { file: '', sheet: sides.reference.sheet.name, aggregation: sides.reference.aggregation, duplicateHandling: sides.reference.duplicateHandling },
+    comparison: { file: '', sheet: sides.comparison.sheet.name, aggregation: sides.comparison.aggregation, duplicateHandling: sides.comparison.duplicateHandling, filters: [] },
+    reference: { file: '', sheet: sides.reference.sheet.name, aggregation: sides.reference.aggregation, duplicateHandling: sides.reference.duplicateHandling, filters: [] },
     keyPairs,
     comparePairs,
     threshold: 0,

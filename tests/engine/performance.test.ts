@@ -8,7 +8,7 @@
 import { performance } from 'node:perf_hooks';
 import { describe, expect, it } from 'vitest';
 import { finishRun, loadSheets, prepare, startRun, type Setup } from '../../src/engine';
-import { loadSetup, readTestFile } from './harness';
+import { engineSetup, loadSetup, readTestFile } from './harness';
 
 function files(setup: Setup) {
   return {
@@ -19,7 +19,7 @@ function files(setup: Setup) {
 
 describe('performance', () => {
   it.each(['UI-19', 'UI-19-book-key'])('reads and prepares run %s (1,000+ rows per side) in under 1 second', (run) => {
-    const setup = loadSetup(run);
+    const setup = engineSetup(loadSetup(run));
     const start = performance.now();
     const loaded = loadSheets(setup, files(setup));
     if (!loaded.ok) throw new Error('blocked');
@@ -50,7 +50,7 @@ describe('performance', () => {
     ['UI-19-book-key', 'Last occurrence on both sides', lastOccurrence],
     ['UI-19-book-key', 'both sides aggregated', aggregated],
   ] as const)('runs %s (%s, 1,000+ rows per side) in full in under 2 seconds', (run, variant, adapt) => {
-    const setup = adapt(loadSetup(run));
+    const setup = adapt(engineSetup(loadSetup(run)));
     const start = performance.now();
     const started = startRun(setup, files(setup));
     if (!started.ok) throw new Error(started.failures.map((f) => f.message).join('; '));
