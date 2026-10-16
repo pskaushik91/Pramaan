@@ -568,6 +568,23 @@ describe('RF-16 row filters in the export', () => {
     expect(rows[3 - 2]!.map(fillOf)).toEqual(headers.map(() => null));
   });
 
+  it('gives no fill to a filtered-out row, even to a cell showing FALSE (SPEC §9.4, ruling R17)', async () => {
+    // RF-16's run with the filtered-out row holding FALSE as text in Desk and as a boolean in Notional.
+    const outcome = runFull('RF-16');
+    if (outcome.kind !== 'results') throw new Error('run RF-16 is blocked');
+    const { results } = outcome;
+    const removed = results.comparison.filteredOutRows;
+    expect(removed.map((row) => row.row)).toEqual([3]);
+    const cells = [...removed[0]!.cells];
+    cells[1] = { type: 'text', text: 'FALSE' };
+    cells[2] = { type: 'boolean', boolean: false };
+    const changed = { ...results, comparison: { ...results.comparison, filteredOutRows: [{ ...removed[0]!, cells }] } };
+    const workbook = await openWorkbook(await buildExportWorkbook({ results: changed, ranAt: RAN_AT, sheets: outcome.sheets }));
+    const { headers, rows } = sheetTable(workbook.getWorksheet('Annotated Comparison')!);
+    expect(shapes(rows[3 - 2]!)).toEqual([t('T0402'), t('Filtered out'), E, t('T0402'), t('FALSE'), b(false), E, E]);
+    expect(rows[3 - 2]!.map(fillOf)).toEqual(headers.map(() => null));
+  });
+
   it('adds the row filter lines to the Summary sheet', async () => {
     const records = sheetRecords(await sheet('RF-16', 'Summary'));
     const rowOf = (section: string, item: string) => records.find((record) => record.Section === section && record.Item === item);
