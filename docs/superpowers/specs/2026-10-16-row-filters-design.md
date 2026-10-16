@@ -3,6 +3,11 @@
 Date: 2026-10-16. Status: approved by the product owner on 2026-10-16 (written spec reviewed; filter values in setup files confirmed).
 Decision number: **F31** (owner request after Phase 5), to be recorded in `docs/phase-5-report.md` §4.11.
 
+> **Amended 2026-10-16 (F31c, F31d).** After testing, the owner ruled that filters on the same column combine
+> pivot-style (F31c: §3 decision 2, §4.1, §4.2, §5, §7.1, §7.2, §8.1) and that a semicolon separates several values in
+> `Equal to`, `Not equal to`, `In list` and `Not in list` (F31d: §4.2, §4.7, §7.1, §8.3). The warning about two
+> `Equal to` filters on one column is removed.
+
 ## 1. Problem
 
 Pramaan compares every non-empty row of both sheets. Users often need to compare only part of a sheet, for example
@@ -17,7 +22,7 @@ changes the results: aggregated values, duplicate keys, and `Found` / `Only in �
 
 - Each side has its own list of **row filters**, set independently. A filter can use a column that only one of the
   two files has.
-- A row is compared only when it passes every row filter of its side.
+- A row is compared only when its side's row filters keep it (§4.2; amended by F31c).
 - The setup screen shows the effect of each filter as it is edited: how many rows it keeps, and warnings for likely
   mistakes, such as a value that is not in the column.
 - The results and the Excel export say which filters were applied and how many rows they removed. The Annotated
@@ -29,8 +34,11 @@ changes the results: aggregated values, duplicate keys, and `Found` / `Only in �
 
 1. **Per-side, independent filters**, shown side by side: Comparison on the left, Reference on the right, as in the
    other per-side sections. Not a paired table: a filter belongs to one sheet.
-2. **Several filters per side, combined with AND**, with any mix of conditions, including several `Equal to`
-   filters on different columns (for example `AC Desk` = `FX-LDN` and `AC Type` = `Spot`).
+2. **Several filters per side**, with any mix of conditions. *Amended 2026-10-16 (F31c):* they combine like the
+   fields of a pivot table. Filters on different columns combine with AND (`AC Desk` = `FX-LDN` and `AC Type` = `Spot`
+   keeps rows that are both). Filters on the same column combine like the ticked items of one field: `AC Counterparty`
+   = `Barclays` and `AC Counterparty` = `Deutsche Bank` keep the rows of either (§4.2). (Originally every filter was
+   combined with AND.)
 3. **The ten conditions** the owner listed: Equal to, Not equal to, LIKE, NOT LIKE, IS NULL, IS NOT NULL,
    IS NULL OR EMPTY, IS NOT NULL OR EMPTY, IN, NOT IN.
 4. **IS NULL** means an empty cell. **IS NULL OR EMPTY** means anything the app treats as blank (SPEC §8 rule 2):
@@ -46,8 +54,8 @@ changes the results: aggregated values, duplicate keys, and `Found` / `Only in �
 
 ### 4.1 Terms
 
-- **Row filter**: a condition on one column of one side's sheet. A row of that side is compared only if it passes
-  every row filter of the side. The term is distinct from rows "hidden or filtered" in Excel (SPEC §3), which are
+- **Row filter**: a condition on one column of one side's sheet. A row of that side is compared only if the side's
+  row filters keep it (§4.2, F31c). The term is distinct from rows "hidden or filtered" in Excel (SPEC §3), which are
   still included. Text that refers to those always says "in Excel".
 - A row filter holds a **column** (a row-1 header of its sheet), a **condition**, and the **values** the condition
   needs (none, one, or a list).
@@ -72,6 +80,22 @@ so that the two can be mapped.
 
 Each condition in the dropdown carries a one-line hint, for example "Is null: the cell is empty" and "Is null or
 empty: the cell is empty, holds only spaces, or holds N/A, NULL or nil".
+
+**How a side's filters combine** (amended 2026-10-16, owner ruling F31c). The complete filters are grouped by their
+column (the resolved row-1 column, header matching rule). Each condition either **keeps** the rows it names (Equal to,
+In list, Contains, Is null, Is null or empty) or **excludes** them (Not equal to, Not in list, Does not contain, Is not
+null, Is not null or empty). A row passes a column when it passes at least one of the column's keep filters (or the
+column has none) and every one of its exclude filters. A row is kept when it passes every filtered column. This
+applies wherever rows are filtered: the run, the live key check and its stranded keys, and each side's total (§7.2).
+`splitRows` (`src/engine/filters.ts`) does the grouping over the per-filter results of the fast column index, so its
+cost stays one pass per filter.
+
+**Several values separated by semicolons** (amended 2026-10-16, owner ruling F31d). In Equal to, Not equal to, In
+list and Not in list, a semicolon separates values; a comma never does (`1,250.00`, `Smith, John`). Equal to with
+several values keeps a cell equal to any of them; Not equal to with several values keeps a cell equal to none of them.
+Each part is cleaned (SPEC §8.1) and empty parts are dropped. `filterValues` does the split, so equality, the
+missing-value warning, completeness and validation follow from one place; the stored values stay as typed, and the
+Run settings show them so (`storedFilterValues`). Contains and Does not contain take a semicolon literally.
 
 ### 4.3 Equals
 
@@ -122,8 +146,8 @@ counted as rows a filter keeps or removes.
 ### 4.7 A complete filter
 
 A filter is complete when it has a column and, for a condition that takes values, at least one value that is not
-blank after cleaning. Values are stored as typed. A list value that is blank after cleaning is dropped when it is
-entered.
+blank after cleaning (for the four equality conditions, after splitting at semicolons, F31d). Values are stored as
+typed. A list value that is blank after cleaning is dropped when it is entered.
 
 ## 5. Where filtering happens
 
@@ -131,7 +155,7 @@ SPEC §4.7 step 3, "Prepare each side", gains a step:
 
 1. Unmerge and fill merged cells (Section 5).
 2. Skip empty rows.
-3. **Apply the row filters (new).** A row that fails any filter of its side is set aside as **filtered out**.
+3. **Apply the row filters (new).** A row that its side's filters do not keep (§4.2) is set aside as **filtered out**.
 4. Build composite keys (Section 6) from the rows that remain.
 5. Detect duplicate keys.
 
@@ -177,22 +201,22 @@ side's other filters, so that a user can see what each one does.
 | Keeps every row | `ⓘ Removes no rows.` (muted) |
 | Keeps no row | `⚠ No row passes this filter. It removes all 1,204 rows.` |
 | A value matches no cell (Equal to, Not equal to) | `⚠ FX-LDNN is not in AC Desk.` |
-| Some list values match no cell (In list, Not in list) | `⚠ 2 of 5 values are not in AC Desk: FX-NYC, EQ-TKY.` (the first 5 are named, then `…`) |
+| Some of several values match no cell (In list, Not in list, or values separated by semicolons) | `⚠ 2 of 5 values are not in AC Desk: FX-NYC, EQ-TKY.` (the first 5 are named, then `…`) |
 | Contains value starts or ends with `%`, `*`, `_` or `?`, and keeps no row | adds `Contains finds the text anywhere. %, *, _ and ? are not wildcards.` |
-| Two complete `Equal to` filters on the same column whose values don't equal each other (the later one shows it) | `⚠ Filter 1 also needs AC Desk to equal FX-LDN, so no row can pass both. Use In list to keep rows with either value.` |
 
-A line is built as: the icon, then any warnings (the conflict, then the missing values), then the count sentence,
-then the wildcard hint. The count sentence is `Keeps K of N rows.`, `Removes no rows.` or `No row passes this filter.
+A line is built as: the icon, then the warning about missing values, if any, then the count sentence, then the
+wildcard hint. (Amended 2026-10-16, F31c: the warning that two `Equal to` filters on one column could not both pass is
+removed, because such filters now keep the rows of either.) The count sentence is `Keeps K of N rows.`, `Removes no rows.` or `No row passes this filter.
 It removes all N rows.` The icon is `⚠` when there is a warning or no row passes, `ⓘ` when the filter removes no
 rows, and `✓` otherwise. For example: `⚠ FX-LDNN is not in AC Desk. No row passes this filter. It removes all 1,204
-rows.` A list with one value uses the one-value form (`EQ-TKY is not in AC Desk.`); otherwise `1 of 2 values is not
-in …` / `2 of 5 values are not in …`. "Is not in" uses equality (§4.3), so `fx-ldn` is found in a column holding
+rows.` A filter with one value (after splitting at semicolons, F31d) uses the one-value form (`EQ-TKY is not in AC
+Desk.`); otherwise `1 of 2 values is not in …` / `2 of 5 values are not in …`. "Is not in" uses equality (§4.3), so `fx-ldn` is found in a column holding
 `FX-LDN`.
 
 ### 7.2 Each side's total
 
 Next to each side's heading: `All 1,180 rows` with no complete filters, otherwise `Keeps 380 of 1,204 rows` (all the
-side's complete filters together). If the filters together keep no row:
+side's complete filters together, combined as in §4.2, F31c). If the filters together keep no row:
 `⚠ The row filters keep no rows of Q3 Trades.` This warns, but it does not block the run (minor call M4). Every key
 on the other side then becomes `Only in …`.
 
@@ -237,8 +261,8 @@ Without row filters, the Summary is exactly as today.
 A new section **3 · Row filters**, with an `Optional` badge, between **Files and sheets** and **Key Pairs**, so the
 live key check under Key Pairs already reflects the filters. Key Pairs to Run become steps 4 to 8.
 
-Description: "Each side compares only the rows that pass every filter set for it. A filter can use any column of its
-sheet."
+Description: "Each side compares only the rows its filters keep. A filter can use any column of its sheet." (Amended
+2026-10-16 for F31c; it read "… the rows that pass every filter set for it. …")
 
 ### 8.2 Layout
 
@@ -266,9 +290,12 @@ sheet."
 
 | Condition | Control |
 |---|---|
-| Equal to, Not equal to | Mantine `Autocomplete`: free text, with suggestions |
-| In list, Not in list | Mantine `TagsInput` with the same suggestions. Enter adds a tag. **Commas do not split** (`1,250.00` is one value). Pasting text with line breaks, such as a column copied from Excel, adds one tag per line. |
+| Equal to, Not equal to | Mantine `Autocomplete`: free text, with suggestions. Several values are separated by semicolons (F31d); the suggestions narrow on the text after the last `;`, and choosing one replaces only that part, keeping the earlier parts. |
+| In list, Not in list | Mantine `TagsInput` with the same suggestions. Enter or a typed `;` adds a tag (F31d). **Commas do not split** (`1,250.00` is one value). Pasting text with line breaks or semicolons, such as a column copied from Excel, adds one tag per line or part (`parseListPaste`). |
 | Contains, Does not contain | `TextInput` |
+
+Under the value box of these four conditions, a small dimmed note: `Separate several values with a semicolon (;).`
+(F31d), above the effect line.
 
 **Suggestions** are the distinct displayed texts of the column, from the sheet as read at selection (after
 unmerging, empty rows skipped). They are ordered by how many rows hold them, then alphabetically, with each count shown,
@@ -417,7 +444,8 @@ Format version **2** adds `filters` to each side's object:
 - **`src/engine/filters.test.ts`**: every condition on every value type (blank, spaces only, placeholder, text,
   number, numeric text, percentage, date cell, text date, boolean, error, uncached formula, lone `-`); NOT conditions
   keeping blank cells; Contains with `%` and `*` literal, case, displayed number text; AND of several filters; the
-  effect counts and missing values; the contradiction check; suggestions (order, counts, de-duplication, limit).
+  effect counts and missing values; suggestions (order, counts, de-duplication, limit). After F31c and F31d: the
+  keep/exclude grouping per column, and the semicolon split per condition (the contradiction check is removed).
 - **`src/ui/state/setup.test.ts`**: add, remove, copy (enabled or not), condition changes keeping values, Swap,
   sheet change, load with a missing column, save writing v1 without filters and v2 with them.
 - **`src/ui/state/messages.test.ts`** and **`results.test.ts`**: the wording of §7.
@@ -449,6 +477,8 @@ spec, never by running app code).
 | RF-15 | Data issues are not recorded for filtered-out rows (an `#N/A` in a compare column of a removed row) |
 | RF-16 | Export: Annotated Comparison `Filtered out` rows (Key, blank added columns); Summary lines and run settings |
 | RF-17 | Setup screen: effect lines and warnings of §7.1 and §7.2, the stranded-keys line, Copy enabled and disabled, suggestions |
+| RF-18 | Several filters on one column (pivot-style): keep filters combine with OR, exclude filters and other columns with AND (added for F31c) |
+| RF-19 | Several values separated by semicolons in `Equal to`, `Not equal to` and `Not in list`; commas do not split (added for F31d) |
 
 ### 13.3 End to end
 
