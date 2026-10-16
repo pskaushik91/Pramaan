@@ -272,7 +272,7 @@ unmerging, empty rows skipped). They are ordered by how many rows hold them, the
 for example `FX-LDN · 412`. Values that are equal under §4.3 (`FX-LDN`, `fx-ldn`) are listed once, under the text
 of their first row: they are grouped by their `interpret()` form (`src/engine/compare.ts`) in one pass, never by
 comparing values in pairs. The count is shown through the option's rendering only: choosing a suggestion stores the
-value text, never the `· 412` part. Blank cells are not offered. At most 200 suggestions are listed, and typing narrows them. Values
+value text, never the `· 412` part. Empty cells and cells holding only spaces are not offered; `N/A`, `NULL` and `nil` are offered as written. At most 200 suggestions are listed, and typing narrows them. Values
 are always stored as typed text, so a setup also works on next month's file.
 
 ### 8.4 State transitions (pure functions, `src/ui/state/setup.ts`)

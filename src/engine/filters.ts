@@ -3,8 +3,8 @@ import { interpret, valuesMatch } from './compare';
 import { isBlankValue, isPlaceholder } from './numeric';
 import { dataRows, headerTexts } from './sheet';
 import { cleanText, findHeaderColumns, headersMatch, isBlankText } from './text';
-import type { FilterCondition, RowFilter, Setup, Value } from './types';
-import { displayText } from './values';
+import { BLANK, type FilterCondition, type RowFilter, type Setup, type Value } from './types';
+import { displayText, isEmptyCell } from './values';
 import type { Sheet } from './workbook';
 
 /** How many values a condition takes: none, exactly one, or a list of one or more. */
@@ -245,26 +245,22 @@ const MAX_SUGGESTIONS = 200;
 /**
  * The values a filter on this column can suggest (design §8.3): the distinct displayed texts of the column as read
  * (unmerged, empty rows skipped), with how many rows hold each. Values equal under the comparison rules are listed
- * once, under the text of their first row, grouped by their `interpret()` form. Blank cells (SPEC §8 rule 2) are left
- * out. Ordered by count, then by text ignoring case; at most 200.
+ * once, under the text of their first row, grouped like `filterCheck`'s equality classes (their `interpret()` form,
+ * with a placeholder kept apart by its text, ruling R3). Empty cells and cells holding only spaces are left out;
+ * `N/A`, `NULL` and `nil` are offered as written (ruling R4). Ordered by count, then by text ignoring case; at most 200.
  */
 export function columnSuggestions(sheet: Sheet, header: string): { value: string; rows: number }[] {
   const columns = findHeaderColumns(headerTexts(sheet), header);
   if (columns.length !== 1) return [];
   const column = columns[0]!;
-  const groups = new Map<string, { value: string; rows: number }>();
-  for (const row of dataRows(sheet).rows) {
-    const cell = row.cells[column] ?? { type: 'blank' };
-    if (isBlankValue(cell)) continue;
-    const key = equalityKey(cell);
-    const found = groups.get(key);
-    if (found) found.rows += 1;
-    else groups.set(key, { value: cleanText(displayText(cell)), rows: 1 });
-  }
+  const cells = dataRows(sheet)
+    .rows.map((row) => row.cells[column] ?? BLANK)
+    .filter((cell) => !isEmptyCell(cell));
+  const groups = equalityClasses(cells).map(({ cell, rows }) => ({ value: cleanText(displayText(cell)), rows }));
   const byText = (a: string, b: string) => {
     const x = a.toLowerCase();
     const y = b.toLowerCase();
     return x < y ? -1 : x > y ? 1 : 0;
   };
-  return [...groups.values()].sort((a, b) => b.rows - a.rows || byText(a.value, b.value)).slice(0, MAX_SUGGESTIONS);
+  return groups.sort((a, b) => b.rows - a.rows || byText(a.value, b.value)).slice(0, MAX_SUGGESTIONS);
 }
