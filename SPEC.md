@@ -167,16 +167,18 @@ There are four dropdowns:
 > **Added 2026-10-16 (owner ruling F31, `docs/phase-5-report.md` §4.11).** Users often need to compare only part of a sheet, for example the rows of one desk. They used to cut the sheets down in Excel before each run. Each side now has its own row filters, set on the setup screen. Design: `docs/superpowers/specs/2026-10-16-row-filters-design.md`.
 >
 > **Amended 2026-10-16 (owner rulings F31c and F31d).** Filters on the same column combine pivot-style instead of all having to pass (F31c), and a semicolon separates several values in `Equal to`, `Not equal to`, `In list` and `Not in list` (F31d).
+>
+> **Amended 2026-10-17 (owner ruling F31e).** `In list` and `Not in list` are removed: with several values separated by semicolons, `Equal to` and `Not equal to` do the same. Pasting lines into an `Equal to` or `Not equal to` box gives values separated by semicolons, and a setup file that still holds the removed conditions loads them as `Equal to` and `Not equal to` (Section 4.9).
 
 This section is optional. With no row filters, everything works as it did before F31.
 
 **What a row filter is**
 
-- A **row filter** is a condition on one column of one side's sheet. It holds a **column** (a row-1 header of that sheet), a **condition**, and the **values** the condition needs (none, one, or a list).
+- A **row filter** is a condition on one column of one side's sheet. It holds a **column** (a row-1 header of that sheet), a **condition**, and the **value** the condition needs, if any. In `Equal to` and `Not equal to` that one value box can hold several values separated by semicolons.
 - Each side has its own list of row filters, set independently of the other side. A filter can use a column that only one of the two files has.
 - A row of a side is compared only if the side's row filters **keep** it. They combine like the fields of an Excel pivot table (owner ruling F31c):
   - The complete filters are grouped by their column (the row-1 header they resolve to, under the header matching rule).
-  - Each condition either **keeps** the rows it names (`Equal to`, `In list`, `Contains`, `Is null`, `Is null or empty`) or **excludes** them (`Not equal to`, `Not in list`, `Does not contain`, `Is not null`, `Is not null or empty`).
+  - Each condition either **keeps** the rows it names (`Equal to`, `Contains`, `Is null`, `Is null or empty`) or **excludes** them (`Not equal to`, `Does not contain`, `Is not null`, `Is not null or empty`).
   - A row passes a column when it passes **at least one** of that column's keep filters (or the column has none) **and every** one of its exclude filters.
   - A row is kept when it passes **every** filtered column (columns combine with AND).
 - So `AC Counterparty` Equal to `Barclays` and `AC Counterparty` Equal to `Deutsche Bank` keep the rows of either, as ticking two items of a pivot field does; adding `AC Counterparty` Not equal to `HSBC` still removes the `HSBC` rows; and `AC Desk` Equal to `FX-LDN` with `AC Type` Equal to `Spot` keeps only the rows that are both. Any mix of conditions is allowed.
@@ -189,22 +191,22 @@ The names on screen are worded for spreadsheet users. The owner's names are in b
 
 | On screen | Owner's name | Values | A cell passes when … |
 |---|---|---|---|
-| `Equal to` | Equal to | one | it **equals** the value (see below) |
-| `Not equal to` | Not Equal to | one | it does not equal the value |
+| `Equal to` | Equal to, IN | one, or several separated by semicolons | it **equals** the value, or any of the values (see below) |
+| `Not equal to` | Not Equal to, NOT IN | one, or several separated by semicolons | it equals none of the values |
 | `Contains` | LIKE | one | its **displayed text contains** the value (see below) |
 | `Does not contain` | NOT LIKE | one | its displayed text does not contain the value |
-| `In list` | IN | one or more | it equals any value in the list |
-| `Not in list` | NOT IN | one or more | it equals no value in the list |
 | `Is null` | IS NULL | none | it is **empty** (see below) |
 | `Is not null` | IS NOT NULL | none | it is not empty |
 | `Is null or empty` | IS NULL OR EMPTY | none | it is **blank** (see below) |
 | `Is not null or empty` | IS NOT NULL OR EMPTY | none | it is not blank |
 
+The owner's IN and NOT IN are `Equal to` and `Not equal to` with several values: the separate `In list` and `Not in list` conditions were removed because they did the same (owner ruling F31e).
+
 Each condition in the dropdown carries a one-line hint, for example "Is null: the cell is empty" and "Is null or empty: the cell is empty, holds only spaces, or holds N/A, NULL or nil".
 
-**Several values separated by semicolons** (owner ruling F31d). In `Equal to`, `Not equal to`, `In list` and `Not in list`, a semicolon (`;`) separates values. A comma never does, so `1,250.00` and `Smith, John` stay one value each. `Equal to` with several values keeps a cell that equals any of them (like `In list`); `Not equal to` with several values keeps a cell that equals none of them (like `Not in list`). Each part is cleaned as in Section 8.1, empty parts are dropped, and a part equal to an earlier one ignoring case counts once (ruling M11), so `Lloyds; Lloyds` is one value. Values are stored as typed: an `Equal to` box holding `Barclays; Deutsche Bank` is saved as that one value, and the Run settings show it as typed. In `Contains` and `Does not contain` a semicolon is an ordinary character.
+**Several values separated by semicolons** (owner ruling F31d). In `Equal to` and `Not equal to`, a semicolon (`;`) separates values. A comma never does, so `1,250.00` and `Smith, John` stay one value each. `Equal to` with several values keeps a cell that equals any of them (SQL's IN); `Not equal to` with several values keeps a cell that equals none of them (SQL's NOT IN). Each part is cleaned as in Section 8.1, empty parts are dropped, and a part equal to an earlier one ignoring case counts once (ruling M11), so `Lloyds; Lloyds` is one value. Values are stored as typed: an `Equal to` box holding `Barclays; Deutsche Bank` is saved as that one value, and the Run settings show it as typed. In `Contains` and `Does not contain` a semicolon is an ordinary character.
 
-**The NOT conditions keep blank cells**, as Excel's "does not equal" does. A blank cell never equals a value, so it passes `Not equal to` and `Not in list`. An empty cell contains nothing, so it passes `Does not contain`.
+**The NOT conditions keep blank cells**, as Excel's "does not equal" does. A blank cell never equals a value, so it passes `Not equal to`, with one value or several. An empty cell contains nothing, so it passes `Does not contain`.
 
 **Equals.** A cell **equals** a typed value when the two match under the comparison rules of Section 8, in their order, with Threshold 0 and Ignore sign off. The typed value is read as if it were a text cell. This is the same idea of "equal" the app uses everywhere else:
 
@@ -229,7 +231,7 @@ Each condition in the dropdown carries a one-line hint, for example "Is null: th
 
 **Which cells a filter sees.** Filters see each row after merged cells are unmerged and filled (Section 5) and empty rows are skipped. A filter on a column with a merged range therefore applies to every row the range covers. The skipped empty rows are never counted as rows that a filter keeps or removes.
 
-**A complete filter.** A filter is complete when it has a column and, for a condition that takes values, at least one value that is not blank after cleaning (in the four conditions above, after splitting at semicolons). Values are stored as typed text, never as numbers or dates. A list value that is blank after cleaning is dropped when it is entered. An incomplete filter blocks the run (Section 4.8) and is ignored by the counts below.
+**A complete filter.** A filter is complete when it has a column and, for a condition that takes values, a value that is not blank after cleaning (in `Equal to` and `Not equal to`, at least one part after splitting at semicolons, so `; ;` is no value). Values are stored as typed text, never as numbers or dates. A value box that is blank after cleaning is stored as no value. An incomplete filter blocks the run (Section 4.8) and is ignored by the counts below.
 
 **What the user is told** (live; it never blocks the run)
 
@@ -242,7 +244,7 @@ Each condition in the dropdown carries a one-line hint, for example "Is null: th
 | Keeps every row | `ⓘ Removes no rows.` (muted) |
 | Keeps no row | `⚠ No row passes this filter. It removes all 1,204 rows.` |
 | A value matches no cell (`Equal to`, `Not equal to`) | `⚠ FX-LDNN is not in AC Desk.` |
-| Some of several values match no cell (`In list`, `Not in list`, or values separated by semicolons) | `⚠ 2 of 5 values are not in AC Desk: FX-NYC, EQ-TKY.` (the first 5 are named, then `…`) |
+| Some of several values (separated by semicolons) match no cell | `⚠ 2 of 5 values are not in AC Desk: FX-NYC, EQ-TKY.` (the first 5 are named, then `…`) |
 | `Contains` value starts or ends with `%`, `*`, `_` or `?`, and keeps no row | adds `Contains finds the text anywhere. %, *, _ and ? are not wildcards.` |
 
 A line is built as: the icon, then the warning about missing values, if any, then the count sentence, then the wildcard hint. Two filters on the same column get no warning: they combine as described under "What a row filter is" (owner ruling F31c; the earlier warning that two `Equal to` filters on one column could not both pass is removed). The count sentence is `Keeps K of N rows.`, `Removes no rows.` or `No row passes this filter. It removes all N rows.` The icon is `⚠` when there is a warning or no row passes, `ⓘ` when the filter removes no rows, and `✓` otherwise. For example: `⚠ FX-LDNN is not in AC Desk. No row passes this filter. It removes all 1,204 rows.` A filter with one value (after splitting at semicolons) uses the one-value form (`EQ-TKY is not in AC Desk.`); otherwise `1 of 2 values is not in …` or `2 of 5 values are not in …`. "Is not in" uses equality, so `fx-ldn` is found in a column holding `FX-LDN`.
@@ -263,17 +265,16 @@ A line is built as: the icon, then the warning about missing values, if any, the
 - **Add filter** adds an empty filter (no column, condition `Equal to`) at the end and focuses its Column.
 - **Copy to `<other role>`** adds the same filter at the end of the other side's list, with the column spelt as the other sheet spells it. It is enabled only when the other sheet has a column that matches under the header matching rule (Section 4.2); otherwise its tooltip says "`<other side label>` has no column named AC Desk."
 - Filters are numbered 1, 2, … per side, in the order they were added. Order has no effect, so filters can't be reordered.
-- Changing the condition keeps the values when both conditions take values. Moving to `In list` or `Not in list` gives one tag per value, splitting any value that holds semicolons. Moving from `In list` or `Not in list` to `Equal to` or `Not equal to` joins the values with `; `, so none is lost (ruling M10, F31d). Moving from a list condition to `Contains` or `Does not contain` keeps the first value.
+- Changing the condition keeps the value, as typed, when both conditions take one, and drops it when the new condition takes none.
 
 **The Value control**
 
 | Condition | Control |
 |---|---|
-| `Equal to`, `Not equal to` | Free text, with suggestions. Several values are separated by semicolons. The suggestions narrow on the value after the last semicolon, and choosing one replaces only that value, keeping the ones before it. |
-| `In list`, `Not in list` | Tags, with the same suggestions, one tag per value (a stored value holding semicolons shows as one tag per part). Enter or a typed semicolon adds a tag. **Commas do not split** (`1,250.00` is one value). Pasting text with line breaks or semicolons, such as a column copied from Excel, adds one tag per non-blank line or part. |
+| `Equal to`, `Not equal to` | Free text, with suggestions. Several values are separated by semicolons; **commas do not split** (`1,250.00` is one value). The suggestions narrow on the value after the last semicolon, and choosing one replaces only that value, keeping the ones before it. Pasting text with line breaks, such as a column copied from Excel, puts its non-blank lines in the box separated by `; `, in place of the selection and with `; ` between them and any value around it (owner ruling F31e). Other pasted text is pasted as it is. |
 | `Contains`, `Does not contain` | Free text |
 
-Under the value box of these four conditions a small dimmed note reads: `Separate several values with a semicolon (;).`
+Under the value box of `Equal to` and `Not equal to` a small dimmed note reads: `Separate several values with a semicolon (;).`
 
 **Suggestions** are the distinct displayed texts of the column, from the sheet as read at selection (after unmerging, empty rows skipped). They are ordered by how many rows hold them, then alphabetically, with each count shown, for example `FX-LDN · 412`. Values that are equal under "Equals" above (`FX-LDN`, `fx-ldn`) are listed once, under the text of their first row. A number whose displayed text would not equal it (for example a rounded display) is offered as its exact value. Numbers equal under these rules (`1.00` and `1.00000000001`) are listed once, whatever their display, under the first row's text (or, when a display of more than 15 digits does not equal all of them, under a text they all equal), with their rows added together; they are never merged with dates (owner ruling 2026-10-16). The count is part of the option's display only: choosing a suggestion stores the value text, never the `· 412` part. Empty cells and cells holding only spaces are not offered; `N/A`, `NULL` and `nil` are offered as written. At most 200 suggestions are listed, and typing narrows them. Values are always stored as typed text, so a setup also works on next month's file.
 
@@ -371,7 +372,7 @@ Each failure names the side, the filter's number on that side and the problem:
 - `Row filters, Comparison filter 2: the column AC Desk is not in row 1 of <sheet>.`
 - `Row filters, Comparison filter 2: the column AC Desk appears more than once in row 1 of <sheet>.`
 - `Row filters, Reference filter 1: enter a value for Equal to.`
-- `Row filters, Reference filter 1: enter at least one value for In list.` (the same wording is used for the other list condition)
+- `Row filters, Reference filter 2: enter a value for Not equal to.` (also when the box holds only semicolons and spaces)
 
 A filter's column may also be used in a Key Pair or a Compare Pair. That is allowed. Only the filter's own column matters for the duplicate-header check. Filters that keep no row of a side warn (Section 4.2a) but do not block the run.
 
@@ -409,7 +410,7 @@ A filter's column may also be used in a Key Pair or a Compare Pair. That is allo
   - the Key Pairs, and the Compare Pairs with their aggregation functions
   - the aggregation and duplicate handling setting for each side
   - Threshold and Ignore sign
-  - a format version number: **2** when either side has a row filter, otherwise **1**. Versions 1 and 2 are read; a version 1 file has no row filters. A version above 2 gets the "can't read" message. Writing version 1 when there are no filters keeps a filter-free setup identical to before F31 and readable by an older Pramaan.
+  - a format version number: **2** when either side has a row filter, otherwise **1**. Versions 1 and 2 are read; a version 1 file has no row filters. A version 2 file holding the removed conditions `In list` or `Not in list` (saved before owner ruling F31e) loads them as `Equal to` or `Not equal to`, with the stored values joined by `; ` into one value, so none is lost. A version above 2 gets the "can't read" message. Writing version 1 when there are no filters keeps a filter-free setup identical to before F31 and readable by an older Pramaan.
 - The folder scan lists setup files under **Saved setups**.
 - **Load setup** restores every part of the setup that still matches the folder. Any file, sheet or header that is missing is left empty, and a message lists what could not be restored.
 - After loading, the user can still change files or sheets. Pairs and row filters are kept wherever their headers exist in the newly selected sheets.
@@ -787,7 +788,7 @@ So the result can be traced back, the panel also lists the following. They repea
 - files and sheets
 - Key Pairs
 - Compare Pairs with their functions
-- one line per row filter, by side, naming the side by role with its label after it (F27), for example `Row filter 1: Comparison (Q3 Trades)` = `AC Desk Equal to FX-LDN`, `Row filter 2: Comparison (Q3 Trades)` = `Status Not in list Cancelled; Void` and `Row filter 1: Reference (Ledger)` = `Counterparty Is not null or empty`. Values are shown as stored, so values separated by semicolons read as typed (`Counterparty Equal to Barclays; Deutsche Bank`, F31d)
+- one line per row filter, by side, naming the side by role with its label after it (F27), for example `Row filter 1: Comparison (Q3 Trades)` = `AC Desk Equal to FX-LDN`, `Row filter 2: Comparison (Q3 Trades)` = `Status Not equal to Cancelled; Void` and `Row filter 1: Reference (Ledger)` = `Counterparty Is not null or empty`. Values are shown as stored, so values separated by semicolons read as typed (`Counterparty Equal to Barclays; Deutsche Bank`, F31d)
 - aggregation per side
 - duplicate handling per side
 - Threshold
@@ -1336,17 +1337,17 @@ Each scenario has an ID that the acceptance criteria in Section 12 refer to. Pha
 | RF-03 | Two filters on one side (`AC Desk` Equal to, `AC Type` Equal to): AND | Only rows passing both filters are kept: 2 keys `Found`, TRUE; rows 3 and 4 filtered out. |
 | RF-04 | Filter on one side only: keys whose other-side rows are filtered out become `Only in Reference`; stranded count | `T0401`, `T0403` `Found`; `T0402`, `T0404` exceptions; 1 Reference key stranded; the key check counts 2 and 4 rows and shows the stranded-keys line. |
 | RF-05 | A key that repeats only because of a filtered-out row is not a duplicate; no pop-up | Status Not equal to `Cancelled`: no duplicate keys, no pop-up; 2 keys `Found`, TRUE. |
-| RF-06 | Equality under §8: `1,000` vs a number cell, text date vs date cell, case, `5%` | In list `1,000`, `15/03/2027`, `fx-ldn`, `5%` keeps `T0601` to `T0604`; 4 keys `Found`, TRUE; no exceptions. |
-| RF-07 | `Not equal to` and `Not in list` keep blank cells | Empty, spaces-only and `N/A` cells are kept: `T0701`, `T0703` `Found`; `T0704`, `T0705` `Only in Comparison`; no stranded keys. |
+| RF-06 | Equality under §8: `1,000` vs a number cell, text date vs date cell, case, `5%` | Equal to `1,000; 15/03/2027; fx-ldn; 5%` keeps `T0601` to `T0604`; 4 keys `Found`, TRUE; no exceptions. |
+| RF-07 | `Not equal to`, with one value or several, keeps blank cells | Empty, spaces-only and `N/A` cells are kept: `T0701`, `T0703` `Found`; `T0704`, `T0705` `Only in Comparison`; no stranded keys. |
 | RF-08 | `Contains` / `Does not contain`: case-insensitive; literal `%`; a number cell matched on its displayed text | Contains `ldn` keeps `FX-LDN` and `fx-ldn-2`; Contains `1,250,000` keeps cells shown `1,250,000.00`; Does not contain `LDN` keeps the other rows, the empty cell included; Contains `5%` keeps `5% Desk`. |
-| RF-09 | `In list` and `Not in list` with one value that is in no row | `T0901`, `T0904` `Found`; `T0902` an exception (stranded); each side's effect line names the value in no row (`EQ-TKY`, `CR-HKG`). |
+| RF-09 | `Equal to` and `Not equal to` with several values, one of them in no row | `T0901`, `T0904` `Found`; `T0902` an exception (stranded); each side's effect line names the value in no row (`EQ-TKY`, `CR-HKG`). |
 | RF-10 | `Is null` vs `Is null or empty`, and their NOT forms: empty, spaces only, `N/A`, `nil`, lone `-`, `#N/A` | Kept: `T1001` / `T1002`–`T1007` / `T1001`–`T1004` / `T1005`–`T1007`; the other keys are stranded exceptions; no data issue for the `#N/A`. |
 | RF-11 | Merged cell in a filter column: every covered row is filtered as the filled value | Rows 2 to 4 (merged `FX-LDN`) kept, row 5 filtered out; 3 keys `Found`, TRUE; no data issue. |
 | RF-12 | Filters keep no row of one side: run goes ahead; every other-side key is `Only in …` | Grid empty; both Reference keys are exceptions, both stranded; Comparison compares 0 rows. |
-| RF-13 | Validation: no column, column not in row 1, column twice in row 1, value missing, empty list (blocked) | Blocked with the five Row filters messages of Section 4.8, each naming the side and the filter number. |
+| RF-13 | Validation: no column, column not in row 1, column twice in row 1, value missing, only semicolons (blocked) | Blocked with the five Row filters messages of Section 4.8, each naming the side and the filter number. |
 | RF-14 | Setup file: v1 loads with no filters; v2 save and load round-trip; Swap exchanges the lists; a missing column on load | Saving a loaded v2 Setup gives the same file; Swap moves each side's filters with its file; Swap twice gives the Setup back. |
 | RF-15 | Data issues are not recorded for filtered-out rows (an `#N/A` in a compare column of a removed row) | `T1501` `Found`, TRUE; no data issues. |
 | RF-16 | Export: Annotated Comparison `Filtered out` rows (Key, blank added columns); Summary lines and run settings | Annotated Comparison row for `T0402`: Key Status `Filtered out`, blank Duplicate Note and added columns, no fill; the Summary sheet has the row filter lines. |
 | RF-17 | Setup screen: effect lines and warnings of Section 4.2a, the stranded-keys line, Copy enabled and disabled, suggestions | Every effect line of Section 4.2a, the side total `⚠ The row filters keep no rows of Comparison.xlsx.` and the stranded-keys line for 4 keys. |
 | RF-18 | Several filters on one column (pivot-style): keep filters combine with OR, exclude filters and other columns with AND | Counterparty Equal to `Barclays`, Equal to `Deutsche Bank` and Not equal to `HSBC`, with Desk Equal to `FX-LDN`: `T1801` and `T1802` kept and `Found`, TRUE; no warning on any filter; total `Keeps 2 of 6 rows`; `T1803` and `T1806` exceptions, both stranded. |
-| RF-19 | Several values separated by semicolons in `Equal to`, `Not equal to` and `Not in list`; commas do not split | Equal to `Barclays; Deutsche Bank; Lloyds` keeps 3 rows and warns `1 of 3 values is not in Counterparty: Lloyds.`; Equal to `Smith, John` is one value; Not in list `HSBC; Citi` and Not equal to `1,250.00; 500` remove their rows; `T1901`, `T1902` `Found`; `T1903` an exception (stranded). |
+| RF-19 | Several values separated by semicolons in `Equal to` and `Not equal to`; commas do not split | Equal to `Barclays; Deutsche Bank; Lloyds` keeps 3 rows and warns `1 of 3 values is not in Counterparty: Lloyds.`; Equal to `Smith, John` is one value; Not equal to `HSBC; Citi` and Not equal to `1,250.00; 500` remove their rows; `T1901`, `T1902` `Found`; `T1903` an exception (stranded). |
