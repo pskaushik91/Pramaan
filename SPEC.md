@@ -202,7 +202,7 @@ The names on screen are worded for spreadsheet users. The owner's names are in b
 
 Each condition in the dropdown carries a one-line hint, for example "Is null: the cell is empty" and "Is null or empty: the cell is empty, holds only spaces, or holds N/A, NULL or nil".
 
-**Several values separated by semicolons** (owner ruling F31d). In `Equal to`, `Not equal to`, `In list` and `Not in list`, a semicolon (`;`) separates values. A comma never does, so `1,250.00` and `Smith, John` stay one value each. `Equal to` with several values keeps a cell that equals any of them (like `In list`); `Not equal to` with several values keeps a cell that equals none of them (like `Not in list`). Each part is cleaned as in Section 8.1, and empty parts are dropped. Values are stored as typed: an `Equal to` box holding `Barclays; Deutsche Bank` is saved as that one value, and the Run settings show it as typed. In `Contains` and `Does not contain` a semicolon is an ordinary character.
+**Several values separated by semicolons** (owner ruling F31d). In `Equal to`, `Not equal to`, `In list` and `Not in list`, a semicolon (`;`) separates values. A comma never does, so `1,250.00` and `Smith, John` stay one value each. `Equal to` with several values keeps a cell that equals any of them (like `In list`); `Not equal to` with several values keeps a cell that equals none of them (like `Not in list`). Each part is cleaned as in Section 8.1, empty parts are dropped, and a part equal to an earlier one ignoring case counts once (ruling M11), so `Lloyds; Lloyds` is one value. Values are stored as typed: an `Equal to` box holding `Barclays; Deutsche Bank` is saved as that one value, and the Run settings show it as typed. In `Contains` and `Does not contain` a semicolon is an ordinary character.
 
 **The NOT conditions keep blank cells**, as Excel's "does not equal" does. A blank cell never equals a value, so it passes `Not equal to` and `Not in list`. An empty cell contains nothing, so it passes `Does not contain`.
 
@@ -263,14 +263,14 @@ A line is built as: the icon, then the warning about missing values, if any, the
 - **Add filter** adds an empty filter (no column, condition `Equal to`) at the end and focuses its Column.
 - **Copy to `<other role>`** adds the same filter at the end of the other side's list, with the column spelt as the other sheet spells it. It is enabled only when the other sheet has a column that matches under the header matching rule (Section 4.2); otherwise its tooltip says "`<other side label>` has no column named AC Desk."
 - Filters are numbered 1, 2, … per side, in the order they were added. Order has no effect, so filters can't be reordered.
-- Changing the condition keeps the values when both conditions take values. Moving from a list condition to a one-value condition keeps the first value.
+- Changing the condition keeps the values when both conditions take values. Moving to `In list` or `Not in list` gives one tag per value, splitting any value that holds semicolons. Moving from `In list` or `Not in list` to `Equal to` or `Not equal to` joins the values with `; `, so none is lost (ruling M10, F31d). Moving from a list condition to `Contains` or `Does not contain` keeps the first value.
 
 **The Value control**
 
 | Condition | Control |
 |---|---|
 | `Equal to`, `Not equal to` | Free text, with suggestions. Several values are separated by semicolons. The suggestions narrow on the value after the last semicolon, and choosing one replaces only that value, keeping the ones before it. |
-| `In list`, `Not in list` | Tags, with the same suggestions. Enter or a typed semicolon adds a tag. **Commas do not split** (`1,250.00` is one value). Pasting text with line breaks or semicolons, such as a column copied from Excel, adds one tag per non-blank line or part. |
+| `In list`, `Not in list` | Tags, with the same suggestions, one tag per value (a stored value holding semicolons shows as one tag per part). Enter or a typed semicolon adds a tag. **Commas do not split** (`1,250.00` is one value). Pasting text with line breaks or semicolons, such as a column copied from Excel, adds one tag per non-blank line or part. |
 | `Contains`, `Does not contain` | Free text |
 
 Under the value box of these four conditions a small dimmed note reads: `Separate several values with a semicolon (;).`

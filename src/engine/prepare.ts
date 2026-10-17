@@ -46,9 +46,9 @@ export interface PreparedSide {
   skippedEmptyRows: number[];
   /** Hidden and filtered rows. They are included like any other row. */
   hiddenRows: number[];
-  /** The rows that pass every row filter of the side (all rows when it has none). */
+  /** The rows the side's row filters keep (all rows when it has none; SPEC §4.2a, F31c). */
   rows: PreparedRow[];
-  /** Rows that failed a row filter of the side (F31), in source order, with their cells and displayed key. */
+  /** The rows the side's row filters remove (F31, F31c), in source order, with their cells and displayed key. */
   filteredOutRows: FilteredOutRow[];
   /**
    * The composite keys (run form, unique, in source order) of this side's kept rows that match only filtered-out rows
@@ -59,7 +59,7 @@ export interface PreparedSide {
   longNumericIdColumns: string[];
 }
 
-/** A row that failed a row filter of its side (F31). */
+/** A row its side's row filters removed (F31). */
 export interface FilteredOutRow {
   row: number;
   cells: Value[];
@@ -147,9 +147,9 @@ interface SideDraft {
   keyColumns: number[];
   compareColumns: number[];
   aggregated: boolean;
-  /** Rows that pass the side's row filters. */
+  /** The rows the side's row filters keep. */
   rows: DraftRow[];
-  /** Rows that fail a row filter. */
+  /** The rows the side's row filters remove. */
   removed: DraftRow[];
   skippedEmptyRows: number[];
 }

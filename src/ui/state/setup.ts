@@ -312,9 +312,26 @@ export function setFilterColumn(state: SetupState, side: SideKey, index: number,
 export function setFilterCondition(state: SetupState, side: SideKey, index: number, condition: FilterCondition): SetupState {
   return mapFilter(state, side, index, (filter) => {
     const kind = conditionValues(condition);
-    const values = kind === 'none' ? [] : kind === 'one' ? filter.values.slice(0, 1) : filter.values;
+    const from = conditionValues(filter.condition);
+    let values: string[];
+    if (kind === 'none') values = [];
+    // A list condition holds one tag per value, so values holding `;` are split (F31d).
+    else if (kind === 'list') values = listTags(filter.values);
+    // From a list to Equal to or Not equal to, the tags are joined with `; ` (ruling M10), so none is lost.
+    else if (from === 'list' && (condition === 'Equal to' || condition === 'Not equal to')) {
+      const tags = listTags(filter.values);
+      values = tags.length > 0 ? [tags.join('; ')] : [];
+    } else values = filter.values.slice(0, 1);
     return { ...filter, condition, values };
   });
+}
+
+/**
+ * The tags a list condition shows for its stored values (F31d): each value split at semicolons and line breaks, each
+ * part cleaned (SPEC §8.1), and empty parts dropped. A stored `HSBC; Citi` is two tags, as the engine counts it.
+ */
+export function listTags(values: readonly string[]): string[] {
+  return values.flatMap((value) => value.split(/\r\n|\n|\r|;/)).map(cleanText).filter((part) => part !== '');
 }
 
 /** Sets a filter's values as typed, leaving out the entries that are blank after text cleaning. */
