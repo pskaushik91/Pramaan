@@ -206,6 +206,13 @@ describe('filterValues, filterColumn and isComplete', () => {
     expect(filterValues(filter('Does not contain', ';'))).toEqual([';']);
   });
 
+  it('counts a value once, ignoring case after cleaning (ruling M11)', () => {
+    expect(filterValues(filter('Equal to', 'Lloyds; Lloyds'))).toEqual(['Lloyds']);
+    expect(filterValues(filter('In list', 'FX-LDN', ' fx-ldn ', 'IR-LDN; FX-LDN'))).toEqual(['FX-LDN', 'IR-LDN']);
+    expect(filterValues(filter('Not in list', 'N/A', 'n/a', 'nil'))).toEqual(['N/A', 'nil']);
+    expect(filterValues(filter('Contains', 'a; a'))).toEqual(['a; a']);
+  });
+
   it('finds a single matching column only', () => {
     expect(filterColumn(headers, { column: 'Notional', condition: 'Is null', values: [] })).toBe(1);
     expect(filterColumn(headers, { column: 'Desk', condition: 'Is null', values: [] })).toBeNull();

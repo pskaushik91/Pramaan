@@ -227,8 +227,8 @@ test('F31d RF-19 several values separated by semicolons: typed, chosen from sugg
   await expect(filterTotal(page, 'comparison')).toHaveText(comparison.total);
   await expect(filterTotal(page, 'reference')).toHaveText(reference.total);
   await expect(keyCheck(page)).toHaveText(liveKeyCheckLines('RF-19'));
-  // The stored list value `HSBC; Citi` is one tag.
-  await expect(filterPills(page, 'reference', 1)).toHaveText(['HSBC; Citi']);
+  // The stored list value `HSBC; Citi` shows as the two values it holds.
+  await expect(filterPills(page, 'reference', 1)).toHaveText(['HSBC', 'Citi']);
 
   // Typing two values into an Equal to box keeps rows with either.
   const value = filterValue(page, 'comparison', 1);
@@ -245,6 +245,14 @@ test('F31d RF-19 several values separated by semicolons: typed, chosen from sugg
   await expect(filterEffect(page, 'comparison', 1)).toHaveText('✓ Keeps 3 of 5 rows.');
   await value.fill('Barclays;');
   await expect(page.getByRole('option')).toHaveCount(4);
+
+  // Switching Equal to with several values to In list gives one tag per value, and back joins them (ruling M10).
+  await value.fill('Barclays; Deutsche Bank');
+  await pick(page, 'Comparison filter 1 condition', 'In list');
+  await expect(filterPills(page, 'comparison', 1)).toHaveText(['Barclays', 'Deutsche Bank']);
+  await expect(filterEffect(page, 'comparison', 1)).toHaveText('✓ Keeps 3 of 5 rows.');
+  await pick(page, 'Comparison filter 1 condition', 'Equal to');
+  await expect(filterValue(page, 'comparison', 1)).toHaveValue('Barclays; Deutsche Bank');
 
   // In an In list box, a semicolon makes a tag as it is typed; a comma does not.
   await pick(page, 'Comparison filter 2 condition', 'In list');

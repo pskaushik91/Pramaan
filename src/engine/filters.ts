@@ -45,13 +45,22 @@ export function storedFilterValues(filter: RowFilter): string[] {
 /**
  * The values a filter uses (SPEC §4.2a): the stored values that count; in `Equal to`, `Not equal to`, `In list` and
  * `Not in list`, each split at every semicolon, each part cleaned (SPEC §8.1) and empty parts dropped (owner ruling
- * F31d). A comma never splits, so `1,250.00` and `Smith, John` stay one value. `Contains` and `Does not contain` take a
- * semicolon as it is.
+ * F31d). A comma never splits, so `1,250.00` and `Smith, John` stay one value. A part equal to an earlier one, ignoring
+ * case, is left out (ruling M11), so `Lloyds; Lloyds` is one value. `Contains` and `Does not contain` take a semicolon
+ * as it is.
  */
 export function filterValues(filter: RowFilter): string[] {
   const stored = storedFilterValues(filter);
   if (!EQUALITY_CONDITIONS.has(filter.condition)) return stored;
-  return stored.flatMap((value) => value.split(';').map(cleanText)).filter((part) => part !== '');
+  const seen = new Set<string>();
+  return stored
+    .flatMap((value) => value.split(';').map(cleanText))
+    .filter((part) => {
+      const folded = part.toLowerCase();
+      if (part === '' || seen.has(folded)) return false;
+      seen.add(folded);
+      return true;
+    });
 }
 
 /**

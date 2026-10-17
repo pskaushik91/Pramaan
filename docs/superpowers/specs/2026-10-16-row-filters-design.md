@@ -93,7 +93,8 @@ cost stays one pass per filter.
 **Several values separated by semicolons** (amended 2026-10-16, owner ruling F31d). In Equal to, Not equal to, In
 list and Not in list, a semicolon separates values; a comma never does (`1,250.00`, `Smith, John`). Equal to with
 several values keeps a cell equal to any of them; Not equal to with several values keeps a cell equal to none of them.
-Each part is cleaned (SPEC §8.1) and empty parts are dropped. `filterValues` does the split, so equality, the
+Each part is cleaned (SPEC §8.1), empty parts are dropped, and a part equal to an earlier one ignoring case counts once
+(ruling M11). `filterValues` does the split, so equality, the
 missing-value warning, completeness and validation follow from one place; the stored values stay as typed, and the
 Run settings show them so (`storedFilterValues`). Contains and Does not contain take a semicolon literally.
 
@@ -283,8 +284,10 @@ Description: "Each side compares only the rows its filters keep. A filter can us
   matching rule; otherwise its tooltip says "<other label> has no column named AC Desk."
 - Filters are numbered 1, 2, … per side, in the order they were added. Order has no effect, so there is no
   reordering (minor call M3).
-- Changing the condition keeps the values when both conditions take values. Moving from a list condition to a
-  one-value condition keeps the first value.
+- Changing the condition keeps the values when both conditions take values. *Amended (ruling M10, F31d):* moving to
+  In list or Not in list gives one tag per value (`listTags`, splitting at semicolons); moving from a list condition
+  to Equal to or Not equal to joins the tags with `; `; moving from a list condition to Contains or Does not contain
+  keeps the first value.
 
 ### 8.3 The Value control
 

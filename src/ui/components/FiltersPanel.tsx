@@ -6,7 +6,7 @@ import { FILTER_CONDITIONS, conditionValues, type FilterCondition } from '../../
 import { useColumnSuggestions, useFilterCheck, useHeaderOptions, useSideLabels } from '../hooks';
 import { useLabelTitle } from '../labelTitle';
 import { filterEffectLines, filterTotalLine, formatCount } from '../state/messages';
-import { SIDE_KEYS, SIDE_LABEL, copyTarget, parseListPaste, type FilterRow, type SideKey } from '../state/setup';
+import { SIDE_KEYS, SIDE_LABEL, copyTarget, listTags, parseListPaste, type FilterRow, type SideKey } from '../state/setup';
 import { selectedSheet, useAppStore } from '../store';
 import { Section } from './Section';
 import { RoleWithTag } from './SideTag';
@@ -307,6 +307,7 @@ function ValueControl({ side, index, filter, label }: { side: SideKey; index: nu
   }, [suggestions]);
 
   const kind = conditionValues(filter.condition);
+  const tags = useMemo(() => listTags(filter.values), [filter.values]);
   if (kind === 'none') return null;
   const note = {
     description: SEMICOLON_NOTE,
@@ -318,13 +319,14 @@ function ValueControl({ side, index, filter, label }: { side: SideKey; index: nu
       <TagsInput
         aria-label={label}
         data={data}
-        value={filter.values}
+        // One tag per value: a stored value holding `;` (from a setup file) shows as the values the engine counts.
+        value={tags}
         // A semicolon splits values as they are typed; commas never do (`1,250.00` is one value). Pasted text is split
         // by Mantine at semicolons, then here at line breaks too, so a pasted column gives one tag per line.
         splitChars={[';']}
         onChange={(values) => setFilterValues(side, index, values.flatMap(parseListPaste))}
         renderOption={renderOption}
-        placeholder={filter.values.length === 0 ? 'Type a value and press Enter, or paste a column' : undefined}
+        placeholder={tags.length === 0 ? 'Type a value and press Enter, or paste a column' : undefined}
         maxDropdownHeight={280}
         {...note}
       />

@@ -12,6 +12,7 @@ import {
   initialSetup,
   keepPairsWhereHeadersExist,
   movePair,
+  listTags,
   parseListPaste,
   parseThreshold,
   reconcileWithFolder,
@@ -477,15 +478,34 @@ describe('row filters (F31, design §8.4)', () => {
     expect(plainFilters(removeFilter(state, 'comparison', 0).comparison).map((filter) => filter.column)).toEqual(['Desk']);
   });
 
-  it('keeps the values when both conditions take values, and keeps only the first going from a list to one value', () => {
+  it('keeps the values when both conditions take values; going from a list to one value, joins them for Equal to and keeps the first for Contains', () => {
     expect(withFilter('In list', ['A', 'B']).comparison.filters[0]).toMatchObject({ condition: 'In list', values: ['A', 'B'] });
     const list = withFilter('In list', ['A', 'B']);
     expect(setFilterCondition(list, 'comparison', 0, 'Not in list').comparison.filters[0]!.values).toEqual(['A', 'B']);
-    expect(setFilterCondition(list, 'comparison', 0, 'Equal to').comparison.filters[0]!.values).toEqual(['A']);
+    expect(setFilterCondition(list, 'comparison', 0, 'Equal to').comparison.filters[0]!.values).toEqual(['A; B']);
     expect(setFilterCondition(list, 'comparison', 0, 'Contains').comparison.filters[0]!.values).toEqual(['A']);
     const one = withFilter('Equal to', ['A']);
     expect(setFilterCondition(one, 'comparison', 0, 'In list').comparison.filters[0]!.values).toEqual(['A']);
     expect(setFilterCondition(one, 'comparison', 0, 'Does not contain').comparison.filters[0]!.values).toEqual(['A']);
+  });
+
+  it('joins list values with `; ` and splits values at `;` when moving between the equality conditions (ruling M10, F31d)', () => {
+    const values = (state: SetupState) => state.comparison.filters[0]!.values;
+    const list = withFilter('In list', ['Barclays', 'Smith, John', 'Citi']);
+    expect(values(setFilterCondition(list, 'comparison', 0, 'Equal to'))).toEqual(['Barclays; Smith, John; Citi']);
+    expect(values(setFilterCondition(withFilter('Not in list', ['HSBC', 'Citi']), 'comparison', 0, 'Not equal to'))).toEqual(['HSBC; Citi']);
+    // A list value holding `;` (from a setup file) is split into separate tags on the way to a list condition.
+    expect(values(setFilterCondition(withFilter('In list', ['HSBC; Citi', 'x']), 'comparison', 0, 'Not in list'))).toEqual(['HSBC', 'Citi', 'x']);
+    const one = withFilter('Equal to', ['Barclays; Deutsche Bank ;; Smith, John']);
+    expect(values(setFilterCondition(one, 'comparison', 0, 'In list'))).toEqual(['Barclays', 'Deutsche Bank', 'Smith, John']);
+    expect(values(setFilterCondition(one, 'comparison', 0, 'Not equal to'))).toEqual(['Barclays; Deutsche Bank ;; Smith, John']);
+    // Round trip: Equal to -> In list -> Equal to.
+    expect(values(setFilterCondition(setFilterCondition(one, 'comparison', 0, 'In list'), 'comparison', 0, 'Equal to'))).toEqual([
+      'Barclays; Deutsche Bank; Smith, John',
+    ]);
+    // Contains and Does not contain keep only the first value, as typed.
+    expect(values(setFilterCondition(list, 'comparison', 0, 'Contains'))).toEqual(['Barclays']);
+    expect(values(setFilterCondition(one, 'comparison', 0, 'Does not contain'))).toEqual(['Barclays; Deutsche Bank ;; Smith, John']);
   });
 
   it('keeps no value when the condition takes none, and none comes back when it takes values again', () => {
@@ -512,6 +532,11 @@ describe('row filters (F31, design §8.4)', () => {
     expect(parseListPaste('HSBC; Citi')).toEqual(['HSBC', ' Citi']);
     expect(parseListPaste('HSBC;Citi;\nSmith, John ;; \n;')).toEqual(['HSBC', 'Citi', 'Smith, John ']);
     expect(parseListPaste(';')).toEqual([]);
+  });
+
+  it('shows list values as separate, cleaned tags (listTags, F31d)', () => {
+    expect(listTags(['HSBC; Citi', ' x ', 'Smith, John'])).toEqual(['HSBC', 'Citi', 'x', 'Smith, John']);
+    expect(listTags(['a;;', ' ; '])).toEqual(['a']);
     expect(parseListPaste('one\u2028two')).toEqual(['one\u2028two']);
     expect(parseListPaste('')).toEqual([]);
     expect(parseListPaste('\n\n')).toEqual([]);
