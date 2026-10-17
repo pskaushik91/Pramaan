@@ -164,9 +164,9 @@ describe('row filter lines and totals (F31, design §7.1, §7.2)', () => {
     expect(filterTotalLine(check, 'Comparison.xlsx')).toBe('⚠ The row filters keep no rows of Comparison.xlsx.');
   });
 
-  it('words a list with some missing values, in the one-value form for a one-value list', () => {
+  it('words several values with some missing, in the one-value form for a single value', () => {
     const lines = (values: string[], missing: string[], kept = 2, rows = 4) =>
-      filterEffectLines(checkOf(rows, kept, [effect({ kept, missingValues: missing })]), [filter('Desk', 'In list', values)]);
+      filterEffectLines(checkOf(rows, kept, [effect({ kept, missingValues: missing })]), [filter('Desk', 'Equal to', [values.join('; ')])]);
     expect(lines(['FX-LDN', 'EQ-TKY'], ['EQ-TKY'])).toEqual(['⚠ 1 of 2 values is not in Desk: EQ-TKY. Keeps 2 of 4 rows.']);
     expect(lines(['A', 'B', 'C', 'D', 'E'], ['A', 'B'])).toEqual(['⚠ 2 of 5 values are not in Desk: A, B. Keeps 2 of 4 rows.']);
     expect(lines(['A', 'B'], ['A', 'B'], 0)).toEqual(['⚠ 2 of 2 values are not in Desk: A, B. No row passes this filter. It removes all 4 rows.']);
@@ -176,7 +176,7 @@ describe('row filter lines and totals (F31, design §7.1, §7.2)', () => {
 
   it('names the first five missing values, then an ellipsis', () => {
     const values = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
-    const line = filterEffectLines(checkOf(10, 3, [effect({ kept: 3, missingValues: values })]), [filter('AC Desk', 'Not in list', values)])[0];
+    const line = filterEffectLines(checkOf(10, 3, [effect({ kept: 3, missingValues: values })]), [filter('AC Desk', 'Not equal to', [values.join('; ')])])[0];
     expect(line).toBe('⚠ 7 of 7 values are not in AC Desk: a, b, c, d, e, … Keeps 3 of 10 rows.');
   });
 
@@ -201,7 +201,6 @@ describe('row filter lines and totals (F31, design §7.1, §7.2)', () => {
       filterEffectLines(checkOf(5, 3, [effect({ kept: 3, missingValues: missing })]), [filter('Counterparty', condition, values)])[0];
     expect(line('Equal to', ['Barclays; Deutsche Bank; Lloyds'], ['Lloyds'])).toBe('⚠ 1 of 3 values is not in Counterparty: Lloyds. Keeps 3 of 5 rows.');
     expect(line('Not equal to', ['Lloyds; HSBC'], ['Lloyds', 'HSBC'])).toBe('⚠ 2 of 2 values are not in Counterparty: Lloyds, HSBC. Keeps 3 of 5 rows.');
-    expect(line('Not in list', ['HSBC; Citi', 'Lloyds'], ['Lloyds'])).toBe('⚠ 1 of 3 values is not in Counterparty: Lloyds. Keeps 3 of 5 rows.');
     // One part left after splitting: the one-value form.
     expect(line('Equal to', ['Lloyds; '], ['Lloyds'])).toBe('⚠ Lloyds is not in Counterparty. Keeps 3 of 5 rows.');
     // A comma does not split.

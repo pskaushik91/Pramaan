@@ -2,11 +2,13 @@
  * The setup file format (SPEC §4.9), format versions 1 and 2. It holds names and settings only, never data from the
  * input files. Phase 0 defined version 1 for the test data. Version 2 (F31) adds the row filters of each side. A
  * Setup with no row filters is written as version 1, exactly as before, so older copies of the app can still read it.
+ * A version 2 file with the removed conditions `In list` or `Not in list` loads with `Equal to` or `Not equal to`
+ * (owner ruling F31e).
  * Save setup writes `Pramaan.pramaan.json`; a folder's saved setups are found by content, whatever their names
  * (decision F22).
  */
 import { z } from 'zod';
-import { FILTER_CONDITIONS, hasFilters, type Setup } from '../engine';
+import { FILTER_CONDITIONS, cleanText, hasFilters, type FilterCondition, type RowFilter, type Setup } from '../engine';
 
 export const SETUP_FORMAT = 'pramaan-setup';
 export const SETUP_FORMAT_VERSIONS = [1, 2] as const;
@@ -24,11 +26,28 @@ const sideSetup = {
   duplicateHandling: z.enum(['Exclude', 'First occurrence', 'Last occurrence']),
 };
 
-const rowFilter = z.strictObject({
-  column: z.string().nullable(),
-  condition: z.enum(FILTER_CONDITIONS),
-  values: z.array(z.string()),
-});
+/**
+ * The two list conditions that were removed (owner ruling F31e), and the conditions that now do the same: a setup
+ * file saved with one of them still loads.
+ */
+const REMOVED_CONDITIONS = { 'In list': 'Equal to', 'Not in list': 'Not equal to' } as const satisfies Record<string, FilterCondition>;
+type RemovedCondition = keyof typeof REMOVED_CONDITIONS;
+
+/**
+ * A row filter as stored. One with a removed list condition is read as `Equal to` or `Not equal to`, with its values
+ * joined by `; ` into the one value those take (F31d), so none is lost.
+ */
+const rowFilter = z
+  .strictObject({
+    column: z.string().nullable(),
+    condition: z.enum([...FILTER_CONDITIONS, ...(Object.keys(REMOVED_CONDITIONS) as RemovedCondition[])]),
+    values: z.array(z.string()),
+  })
+  .transform(({ column, condition, values }): RowFilter => {
+    if (!(condition in REMOVED_CONDITIONS)) return { column, condition: condition as FilterCondition, values };
+    const joined = values.map(cleanText).filter((value) => value !== '').join('; ');
+    return { column, condition: REMOVED_CONDITIONS[condition as RemovedCondition], values: joined === '' ? [] : [joined] };
+  });
 
 const headerOrNull = z.string().nullable();
 

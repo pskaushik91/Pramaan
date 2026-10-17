@@ -9,10 +9,9 @@
     "filters": [
       {
         "column": "Desk",
-        "condition": "In list",
+        "condition": "Equal to",
         "values": [
-          "FX-LDN",
-          "EQ-TKY"
+          "FX-LDN; EQ-TKY"
         ]
       },
       {
@@ -30,7 +29,7 @@
     "filters": [
       {
         "column": "Desk",
-        "condition": "Not in list",
+        "condition": "Not equal to",
         "values": [
           "IR-NYC"
         ]

@@ -19,7 +19,7 @@ const v2: SetupFile = {
   comparison: {
     ...v1.comparison,
     filters: [
-      { column: 'Desk', condition: 'In list', values: ['FX', 'Rates'] },
+      { column: 'Desk', condition: 'Equal to', values: ['FX; Rates'] },
       { column: null, condition: 'Is null', values: [] },
     ],
   },
@@ -48,6 +48,37 @@ describe('setup file format versions', () => {
     const setup = setupOfFile(parsed.setup);
     expect(setup.comparison.filters).toEqual(v2.formatVersion === 2 ? v2.comparison.filters : []);
     expect(setupFileOf(setup)).toEqual(v2);
+  });
+
+  it('reads the removed In list and Not in list as Equal to and Not equal to, values joined by semicolons (F31e)', () => {
+    const old = {
+      ...v2,
+      comparison: {
+        ...v1.comparison,
+        filters: [
+          { column: 'Desk', condition: 'In list', values: ['FX', ' Rates ', '  ', 'EQ; CR'] },
+          { column: 'Desk', condition: 'Not in list', values: [] },
+        ],
+      },
+      reference: { ...v1.reference, filters: [{ column: 'Status', condition: 'Not in list', values: ['Cancelled'] }] },
+    };
+    const parsed = parseSetupFile(text(old));
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    const setup = setupOfFile(parsed.setup);
+    expect(setup.comparison.filters).toEqual([
+      { column: 'Desk', condition: 'Equal to', values: ['FX; Rates; EQ; CR'] },
+      { column: 'Desk', condition: 'Not equal to', values: [] },
+    ]);
+    expect(setup.reference.filters).toEqual([{ column: 'Status', condition: 'Not equal to', values: ['Cancelled'] }]);
+    // Saved again, the file holds the conditions that replaced them.
+    expect(setupFileOf(setup).formatVersion).toBe(2);
+    expect(serialiseSetupFile(setupFileOf(setup))).not.toContain('in list');
+  });
+
+  it('rejects an unknown condition', () => {
+    const bad = { ...v2, comparison: { ...v1.comparison, filters: [{ column: 'Desk', condition: 'Starts with', values: [] }] } };
+    expect(parseSetupFile(text(bad))).toEqual({ ok: false, message: "This setup file is damaged and can't be loaded." });
   });
 
   it('writes version 1, without a filters key, for a Setup with no filters', () => {

@@ -306,32 +306,15 @@ export function setFilterColumn(state: SetupState, side: SideKey, index: number,
 }
 
 /**
- * Sets a filter's condition. The values stay when both conditions take values; going from a list to a one-value
- * condition keeps the first value; a condition that takes none keeps none.
+ * Sets a filter's condition. The value stays when both conditions take a value; a condition that takes none keeps
+ * none.
  */
 export function setFilterCondition(state: SetupState, side: SideKey, index: number, condition: FilterCondition): SetupState {
-  return mapFilter(state, side, index, (filter) => {
-    const kind = conditionValues(condition);
-    const from = conditionValues(filter.condition);
-    let values: string[];
-    if (kind === 'none') values = [];
-    // A list condition holds one tag per value, so values holding `;` are split (F31d).
-    else if (kind === 'list') values = listTags(filter.values);
-    // From a list to Equal to or Not equal to, the tags are joined with `; ` (ruling M10), so none is lost.
-    else if (from === 'list' && (condition === 'Equal to' || condition === 'Not equal to')) {
-      const tags = listTags(filter.values);
-      values = tags.length > 0 ? [tags.join('; ')] : [];
-    } else values = filter.values.slice(0, 1);
-    return { ...filter, condition, values };
-  });
-}
-
-/**
- * The tags a list condition shows for its stored values (F31d): each value split at semicolons and line breaks, each
- * part cleaned (SPEC §8.1), and empty parts dropped. A stored `HSBC; Citi` is two tags, as the engine counts it.
- */
-export function listTags(values: readonly string[]): string[] {
-  return values.flatMap((value) => value.split(/\r\n|\n|\r|;/)).map(cleanText).filter((part) => part !== '');
+  return mapFilter(state, side, index, (filter) => ({
+    ...filter,
+    condition,
+    values: conditionValues(condition) === 'none' ? [] : filter.values.slice(0, 1),
+  }));
 }
 
 /** Sets a filter's values as typed, leaving out the entries that are blank after text cleaning. */
@@ -340,12 +323,20 @@ export function setFilterValues(state: SetupState, side: SideKey, index: number,
 }
 
 /**
- * The values of a pasted list (design §8.3): split on CR, LF or CRLF and on semicolons (owner ruling F31d). Nothing
- * else splits (a comma does not, so `1,250.00` and `Smith, John` are one value each) and nothing is trimmed; parts
- * that are blank after text cleaning are dropped.
+ * The text a paste puts into an `Equal to` or `Not equal to` box (owner ruling F31e): pasted text with line breaks,
+ * such as a column copied from Excel, becomes its non-blank lines, cleaned (SPEC §8.1) and joined with `; `, inserted in place of the selection
+ * (`start` to `end`) with `; ` between it and any value around it. Null when the pasted text has no line break, so
+ * the box pastes it as usual. Nothing else splits: a comma does not, so `1,250.00` stays one value.
  */
-export function parseListPaste(text: string): string[] {
-  return text.split(/\r\n|\n|\r|;/).filter((part) => cleanText(part) !== '');
+export function pasteValues(current: string, start: number, end: number, pasted: string): string | null {
+  if (!/[\r\n]/.test(pasted)) return null;
+  const lines = pasted
+    .split(/\r\n|\n|\r/)
+    .map(cleanText)
+    .filter((line) => line !== '');
+  const before = current.slice(0, start).replace(/[\s;]+$/, '');
+  const after = current.slice(end).replace(/^[\s;]+/, '');
+  return [before, lines.join('; '), after].filter((part) => part !== '').join('; ');
 }
 
 /**

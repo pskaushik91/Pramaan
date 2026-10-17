@@ -1,4 +1,4 @@
-import { ActionIcon, Autocomplete, Badge, Box, Button, Group, Paper, Select, SimpleGrid, Stack, TagsInput, Text, TextInput, Tooltip } from '@mantine/core';
+import { ActionIcon, Autocomplete, Badge, Box, Button, Group, Paper, Select, SimpleGrid, Stack, Text, TextInput, Tooltip } from '@mantine/core';
 import type { ComboboxGenericItem, ComboboxItem, ComboboxLikeRenderOptionInput, OptionsFilter } from '@mantine/core';
 import { IconCopy, IconPlus, IconTrash } from '@tabler/icons-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -6,7 +6,7 @@ import { FILTER_CONDITIONS, conditionValues, type FilterCondition } from '../../
 import { useColumnSuggestions, useFilterCheck, useHeaderOptions, useSideLabels } from '../hooks';
 import { useLabelTitle } from '../labelTitle';
 import { filterEffectLines, filterTotalLine, formatCount } from '../state/messages';
-import { SIDE_KEYS, SIDE_LABEL, copyTarget, listTags, parseListPaste, type FilterRow, type SideKey } from '../state/setup';
+import { SIDE_KEYS, SIDE_LABEL, copyTarget, pasteValues, type FilterRow, type SideKey } from '../state/setup';
 import { selectedSheet, useAppStore } from '../store';
 import { Section } from './Section';
 import { RoleWithTag } from './SideTag';
@@ -18,12 +18,10 @@ const OTHER_SIDE: Record<SideKey, SideKey> = { comparison: 'reference', referenc
  * empty (§4.2) and Contains (§4.4) are the spec's words; the others follow the "A cell passes when …" column of §4.2.
  */
 const CONDITION_HINT: Record<FilterCondition, string> = {
-  'Equal to': 'the cell equals this value',
-  'Not equal to': 'the cell does not equal this value',
+  'Equal to': 'the cell equals the value, or any of the values',
+  'Not equal to': 'the cell equals none of the values',
   Contains: 'the value as shown in the file contains this text',
   'Does not contain': 'the value as shown in the file does not contain this text',
-  'In list': 'the cell equals any value in the list',
-  'Not in list': 'the cell equals no value in the list',
   'Is null': 'the cell is empty',
   'Is not null': 'the cell is not empty',
   'Is null or empty': 'the cell is empty, holds only spaces, or holds N/A, NULL or nil',
@@ -263,7 +261,7 @@ function CopyButton({ side, index, column }: { side: SideKey; index: number; col
   );
 }
 
-/** The note under the value box of the four conditions that take several values separated by `;` (owner ruling F31d). */
+/** The note under the value box of Equal to and Not equal to, which take several values separated by `;` (owner ruling F31d). */
 export const SEMICOLON_NOTE = 'Separate several values with a semicolon (;).';
 
 /** The text after the last semicolon: the value being typed in a box that holds several (owner ruling F31d). */
@@ -283,9 +281,9 @@ const lastPartFilter: OptionsFilter = ({ options, search, limit }) => {
 };
 
 /**
- * The Value control (design §8.3): free text with suggestions for Equal to and Not equal to, tags with suggestions for
- * the list conditions, plain text for Contains and Does not contain, and none for the null conditions. In the first
- * four a semicolon separates values (owner ruling F31d), and a note under the box says so.
+ * The Value control (design §8.3): free text with suggestions for Equal to and Not equal to, plain text for Contains and
+ * Does not contain, and none for the null conditions. In the first two a semicolon separates values (owner ruling
+ * F31d), and a note under the box says so.
  */
 function ValueControl({ side, index, filter, label }: { side: SideKey; index: number; filter: FilterRow; label: string }) {
   const setFilterValues = useAppStore((state) => state.setFilterValues);
@@ -306,32 +304,12 @@ function ValueControl({ side, index, filter, label }: { side: SideKey; index: nu
     return { data: [...rows.keys()], renderOption: render };
   }, [suggestions]);
 
-  const kind = conditionValues(filter.condition);
-  const tags = useMemo(() => listTags(filter.values), [filter.values]);
-  if (kind === 'none') return null;
+  if (conditionValues(filter.condition) === 'none') return null;
   const note = {
     description: SEMICOLON_NOTE,
     inputWrapperOrder: ['label', 'input', 'description', 'error'] as ('label' | 'input' | 'description' | 'error')[],
     descriptionProps: { 'data-testid': 'filter-semicolon-note', mt: 4 },
   };
-  if (kind === 'list') {
-    return (
-      <TagsInput
-        aria-label={label}
-        data={data}
-        // One tag per value: a stored value holding `;` (from a setup file) shows as the values the engine counts.
-        value={tags}
-        // A semicolon splits values as they are typed; commas never do (`1,250.00` is one value). Pasted text is split
-        // by Mantine at semicolons, then here at line breaks too, so a pasted column gives one tag per line.
-        splitChars={[';']}
-        onChange={(values) => setFilterValues(side, index, values.flatMap(parseListPaste))}
-        renderOption={renderOption}
-        placeholder={tags.length === 0 ? 'Type a value and press Enter, or paste a column' : undefined}
-        maxDropdownHeight={280}
-        {...note}
-      />
-    );
-  }
   const value = filter.values[0] ?? '';
   if (filter.condition === 'Contains' || filter.condition === 'Does not contain') {
     return <TextInput aria-label={label} value={value} onChange={(event) => setFilterValues(side, index, [event.currentTarget.value])} placeholder="Text" />;
@@ -350,6 +328,15 @@ function ValueControl({ side, index, filter, label }: { side: SideKey; index: nu
       onChange={(text) => {
         const next = chosen.current ?? text;
         chosen.current = null;
+        setFilterValues(side, index, [next]);
+      }}
+      // Pasted lines, such as a column copied from Excel, become values separated by semicolons (F31e): an input
+      // would otherwise drop the line breaks and run the values together.
+      onPaste={(event) => {
+        const input = event.currentTarget;
+        const next = pasteValues(value, input.selectionStart ?? value.length, input.selectionEnd ?? value.length, event.clipboardData.getData('text/plain'));
+        if (next === null) return;
+        event.preventDefault();
         setFilterValues(side, index, [next]);
       }}
       renderOption={renderOption}

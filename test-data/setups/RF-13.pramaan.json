@@ -43,8 +43,10 @@
       },
       {
         "column": "Desk",
-        "condition": "In list",
-        "values": []
+        "condition": "Not equal to",
+        "values": [
+          " ; ;"
+        ]
       }
     ]
   },

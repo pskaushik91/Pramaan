@@ -141,11 +141,11 @@ describe('Summary panel (SPEC §9.1)', () => {
     expect(model.settings.filters).toEqual([{ side: 'Comparison', number: 1, text: 'Desk Equal to FX-LDN' }]);
   });
 
-  it('RF-09 words list filters with their values joined by semicolons, numbered per side (F31)', () => {
+  it('RF-09 words filters with several values as stored, numbered per side (F31)', () => {
     const model = summaryModel({ results: results('RF-09'), ranAt: 0 }, labelsOf('RF-09'));
     expect(model.settings.filters).toEqual([
-      { side: 'Comparison', number: 1, text: 'Desk In list FX-LDN; EQ-TKY' },
-      { side: 'Reference', number: 1, text: 'Desk Not in list IR-NYC; CR-HKG' },
+      { side: 'Comparison', number: 1, text: 'Desk Equal to FX-LDN; EQ-TKY' },
+      { side: 'Reference', number: 1, text: 'Desk Not equal to IR-NYC; CR-HKG' },
     ]);
   });
 

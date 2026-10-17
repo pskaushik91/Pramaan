@@ -74,20 +74,20 @@ describe('results view helpers', () => {
 describe('row filter text (F31, SPEC §7.4)', () => {
   it('words a filter as column, condition and value', () => {
     expect(filterText({ column: 'Desk', condition: 'Equal to', values: ['FX-LDN'] })).toBe('Desk Equal to FX-LDN');
-    expect(filterText({ column: 'Status', condition: 'Not in list', values: ['Cancelled', 'Void'] })).toBe('Status Not in list Cancelled; Void');
+    expect(filterText({ column: 'Status', condition: 'Not equal to', values: ['Cancelled; Void'] })).toBe('Status Not equal to Cancelled; Void');
     expect(filterText({ column: 'Counterparty', condition: 'Is not null or empty', values: [] })).toBe('Counterparty Is not null or empty');
   });
 
   it('uses only the first value of a one-value condition and drops blank values, as the engine does', () => {
     expect(filterText({ column: 'Desk', condition: 'Contains', values: ['LDN', 'NYC'] })).toBe('Desk Contains LDN');
-    expect(filterText({ column: 'Desk', condition: 'In list', values: ['A', ' ', 'B'] })).toBe('Desk In list A; B');
+    expect(filterText({ column: 'Desk', condition: 'Equal to', values: [' ', 'B'] })).toBe('Desk Equal to');
   });
 
   it('shows values separated by semicolons as stored (owner ruling F31d)', () => {
     expect(filterText({ column: 'Counterparty', condition: 'Equal to', values: ['Barclays; Deutsche Bank; Lloyds'] })).toBe(
       'Counterparty Equal to Barclays; Deutsche Bank; Lloyds',
     );
-    expect(filterText({ column: 'Counterparty', condition: 'Not in list', values: ['HSBC;Citi', 'Lloyds'] })).toBe('Counterparty Not in list HSBC;Citi; Lloyds');
+    expect(filterText({ column: 'Counterparty', condition: 'Not equal to', values: ['HSBC;Citi; Lloyds'] })).toBe('Counterparty Not equal to HSBC;Citi; Lloyds');
     expect(filterText({ column: 'Trader', condition: 'Equal to', values: ['Smith, John'] })).toBe('Trader Equal to Smith, John');
   });
 });

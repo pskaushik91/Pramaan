@@ -28,8 +28,8 @@
         },
         {
           "problem": "filter-missing-value", "table": "Row filters", "row": 2, "side": "Reference",
-          "message": "Row filters, Reference filter 2: enter at least one value for In list.",
-          "mustMention": ["Row filters", "Reference filter 2", "In list"]
+          "message": "Row filters, Reference filter 2: enter a value for Not equal to.",
+          "mustMention": ["Row filters", "Reference filter 2", "Not equal to"]
         }
       ]
     }

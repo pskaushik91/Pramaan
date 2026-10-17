@@ -46,8 +46,6 @@ export const FILTER_CONDITIONS = [
   'Not equal to',
   'Contains',
   'Does not contain',
-  'In list',
-  'Not in list',
   'Is null',
   'Is not null',
   'Is null or empty',

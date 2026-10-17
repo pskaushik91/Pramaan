@@ -274,11 +274,6 @@ export function filterValue(page: Page, side: 'comparison' | 'reference', n: num
   return filterBlock(page, side, n).locator(`input[aria-label="${role} filter ${n} value"]`);
 }
 
-/** The tags of a list filter's value box (In list, Not in list). */
-export function filterPills(page: Page, side: 'comparison' | 'reference', n: number): Locator {
-  return filterBlock(page, side, n).locator('.mantine-TagsInput-pill');
-}
-
 /** Pastes text into an input as the clipboard would, for example a column copied from Excel. */
 export async function pasteInto(input: Locator, text: string): Promise<void> {
   await input.focus();

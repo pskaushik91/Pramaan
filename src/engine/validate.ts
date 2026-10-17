@@ -175,10 +175,8 @@ function filterFailure(filter: RowFilter, row: number, side: Side, sheetName: st
       message: `${prefix} the column ${header} appears more than once in row 1 of ${sheetName}.`,
     };
   }
-  const kind = conditionValues(filter.condition);
-  if (kind !== 'none' && filterValues(filter).length === 0) {
-    const what = kind === 'list' ? 'at least one value' : 'a value';
-    return { problem: 'filter-missing-value', ...base, message: `${prefix} enter ${what} for ${filter.condition}.` };
+  if (conditionValues(filter.condition) !== 'none' && filterValues(filter).length === 0) {
+    return { problem: 'filter-missing-value', ...base, message: `${prefix} enter a value for ${filter.condition}.` };
   }
   return null;
 }

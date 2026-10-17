@@ -12,8 +12,7 @@ import {
   initialSetup,
   keepPairsWhereHeadersExist,
   movePair,
-  listTags,
-  parseListPaste,
+  pasteValues,
   parseThreshold,
   reconcileWithFolder,
   removeFilter,
@@ -342,15 +341,15 @@ describe('loading a setup (SPEC §4.9)', () => {
     const file: SetupFile = {
       ...MAIN,
       formatVersion: 2,
-      comparison: { ...MAIN.comparison, filters: [{ column: 'book', condition: 'In list', values: ['A', 'B'] }] },
+      comparison: { ...MAIN.comparison, filters: [{ column: 'book', condition: 'Equal to', values: ['A; B'] }] },
       reference: { ...MAIN.reference, filters: [] },
     };
     const restored = restoreSetup(file, FOLDER, headersOf);
     expect(restored.notRestored).toEqual([]);
-    expect(plainFilters(restored.state.comparison)).toEqual([{ column: 'Book', condition: 'In list', values: ['A', 'B'] }]);
+    expect(plainFilters(restored.state.comparison)).toEqual([{ column: 'Book', condition: 'Equal to', values: ['A; B'] }]);
     expect(toSetupFile(restored.state)).toEqual({
       ok: true,
-      file: { ...file, comparison: { ...file.comparison, filters: [{ column: 'Book', condition: 'In list', values: ['A', 'B'] }] } },
+      file: { ...file, comparison: { ...file.comparison, filters: [{ column: 'Book', condition: 'Equal to', values: ['A; B'] }] } },
     });
   });
 
@@ -478,68 +477,48 @@ describe('row filters (F31, design §8.4)', () => {
     expect(plainFilters(removeFilter(state, 'comparison', 0).comparison).map((filter) => filter.column)).toEqual(['Desk']);
   });
 
-  it('keeps the values when both conditions take values; going from a list to one value, joins them for Equal to and keeps the first for Contains', () => {
-    expect(withFilter('In list', ['A', 'B']).comparison.filters[0]).toMatchObject({ condition: 'In list', values: ['A', 'B'] });
-    const list = withFilter('In list', ['A', 'B']);
-    expect(setFilterCondition(list, 'comparison', 0, 'Not in list').comparison.filters[0]!.values).toEqual(['A', 'B']);
-    expect(setFilterCondition(list, 'comparison', 0, 'Equal to').comparison.filters[0]!.values).toEqual(['A; B']);
-    expect(setFilterCondition(list, 'comparison', 0, 'Contains').comparison.filters[0]!.values).toEqual(['A']);
-    const one = withFilter('Equal to', ['A']);
-    expect(setFilterCondition(one, 'comparison', 0, 'In list').comparison.filters[0]!.values).toEqual(['A']);
-    expect(setFilterCondition(one, 'comparison', 0, 'Does not contain').comparison.filters[0]!.values).toEqual(['A']);
-  });
-
-  it('joins list values with `; ` and splits values at `;` when moving between the equality conditions (ruling M10, F31d)', () => {
+  it('keeps the value when both conditions take one, as typed (F31e)', () => {
     const values = (state: SetupState) => state.comparison.filters[0]!.values;
-    const list = withFilter('In list', ['Barclays', 'Smith, John', 'Citi']);
-    expect(values(setFilterCondition(list, 'comparison', 0, 'Equal to'))).toEqual(['Barclays; Smith, John; Citi']);
-    expect(values(setFilterCondition(withFilter('Not in list', ['HSBC', 'Citi']), 'comparison', 0, 'Not equal to'))).toEqual(['HSBC; Citi']);
-    // A list value holding `;` (from a setup file) is split into separate tags on the way to a list condition.
-    expect(values(setFilterCondition(withFilter('In list', ['HSBC; Citi', 'x']), 'comparison', 0, 'Not in list'))).toEqual(['HSBC', 'Citi', 'x']);
     const one = withFilter('Equal to', ['Barclays; Deutsche Bank ;; Smith, John']);
-    expect(values(setFilterCondition(one, 'comparison', 0, 'In list'))).toEqual(['Barclays', 'Deutsche Bank', 'Smith, John']);
     expect(values(setFilterCondition(one, 'comparison', 0, 'Not equal to'))).toEqual(['Barclays; Deutsche Bank ;; Smith, John']);
-    // Round trip: Equal to -> In list -> Equal to.
-    expect(values(setFilterCondition(setFilterCondition(one, 'comparison', 0, 'In list'), 'comparison', 0, 'Equal to'))).toEqual([
-      'Barclays; Deutsche Bank; Smith, John',
-    ]);
-    // Contains and Does not contain keep only the first value, as typed.
-    expect(values(setFilterCondition(list, 'comparison', 0, 'Contains'))).toEqual(['Barclays']);
     expect(values(setFilterCondition(one, 'comparison', 0, 'Does not contain'))).toEqual(['Barclays; Deutsche Bank ;; Smith, John']);
+    expect(values(setFilterCondition(withFilter('Contains', ['ldn']), 'comparison', 0, 'Equal to'))).toEqual(['ldn']);
   });
 
   it('keeps no value when the condition takes none, and none comes back when it takes values again', () => {
     for (const condition of ['Is null', 'Is not null', 'Is null or empty', 'Is not null or empty'] as const) {
-      expect(setFilterCondition(withFilter('In list', ['A', 'B']), 'comparison', 0, condition).comparison.filters[0]!.values).toEqual([]);
+      expect(setFilterCondition(withFilter('Equal to', ['A; B']), 'comparison', 0, condition).comparison.filters[0]!.values).toEqual([]);
     }
     const none = setFilterCondition(withFilter('Equal to', ['A']), 'comparison', 0, 'Is null');
     expect(setFilterCondition(none, 'comparison', 0, 'Equal to').comparison.filters[0]!.values).toEqual([]);
   });
 
   it('drops values that are blank after text cleaning, and keeps the others as typed', () => {
-    const state = withFilter('In list', ['FX-LDN ', '', '   ', '\n', ' 1,250.00', 'IR-LDN']);
-    expect(state.comparison.filters[0]!.values).toEqual(['FX-LDN ', ' 1,250.00', 'IR-LDN']);
+    expect(withFilter('Equal to', ['FX-LDN; ']).comparison.filters[0]!.values).toEqual(['FX-LDN; ']);
+    expect(withFilter('Equal to', ['   ']).comparison.filters[0]!.values).toEqual([]);
+    expect(withFilter('Equal to', ['\n']).comparison.filters[0]!.values).toEqual([]);
   });
 
   it('sets the column and changes nothing else', () => {
-    const state = setFilterColumn(withFilter('In list', ['A']), 'comparison', 0, null);
-    expect(plainFilters(state.comparison)).toEqual([{ column: null, condition: 'In list', values: ['A'] }]);
+    const state = setFilterColumn(withFilter('Not equal to', ['A']), 'comparison', 0, null);
+    expect(plainFilters(state.comparison)).toEqual([{ column: null, condition: 'Not equal to', values: ['A'] }]);
   });
 
-  it('splits a pasted list on line breaks and semicolons only, keeping commas and spaces, and drops blank parts (Review Focus 4, F31d)', () => {
-    expect(parseListPaste('FX-LDN\n1,250.00\n\nIR-LDN\n')).toEqual(['FX-LDN', '1,250.00', 'IR-LDN']);
-    expect(parseListPaste('A\r\nB\rC\n  \r\n D ,E')).toEqual(['A', 'B', 'C', ' D ,E']);
-    expect(parseListPaste('HSBC; Citi')).toEqual(['HSBC', ' Citi']);
-    expect(parseListPaste('HSBC;Citi;\nSmith, John ;; \n;')).toEqual(['HSBC', 'Citi', 'Smith, John ']);
-    expect(parseListPaste(';')).toEqual([]);
-  });
-
-  it('shows list values as separate, cleaned tags (listTags, F31d)', () => {
-    expect(listTags(['HSBC; Citi', ' x ', 'Smith, John'])).toEqual(['HSBC', 'Citi', 'x', 'Smith, John']);
-    expect(listTags(['a;;', ' ; '])).toEqual(['a']);
-    expect(parseListPaste('one\u2028two')).toEqual(['one\u2028two']);
-    expect(parseListPaste('')).toEqual([]);
-    expect(parseListPaste('\n\n')).toEqual([]);
+  it('turns pasted lines into values separated by semicolons, keeping commas, and drops blank lines (F31e)', () => {
+    // A column copied from Excel: one value per line, with a line break at the end.
+    expect(pasteValues('', 0, 0, 'FX-LDN\n1,250.00\n\nIR-LDN\n')).toBe('FX-LDN; 1,250.00; IR-LDN');
+    expect(pasteValues('', 0, 0, 'A\r\nB\rC\n  \r\n D ,E')).toBe('A; B; C; D ,E');
+    // Pasted after, before or in place of what the box holds, with `; ` between.
+    expect(pasteValues('HSBC', 4, 4, 'A\nB')).toBe('HSBC; A; B');
+    expect(pasteValues('HSBC; ', 6, 6, 'A\nB')).toBe('HSBC; A; B');
+    expect(pasteValues('HSBC', 0, 0, 'A\nB')).toBe('A; B; HSBC');
+    expect(pasteValues('HSBC; Citi; Lloyds', 6, 10, 'A\nB')).toBe('HSBC; A; B; Lloyds');
+    expect(pasteValues('HSBC', 0, 4, 'A\nB\n')).toBe('A; B');
+    // Text with no line break is pasted as usual by the box.
+    expect(pasteValues('HSBC', 4, 4, '; Citi')).toBeNull();
+    expect(pasteValues('', 0, 0, 'one\u2028two')).toBeNull();
+    // Only blank lines: the box keeps what it held.
+    expect(pasteValues('HSBC', 4, 4, '\n  \n')).toBe('HSBC');
   });
 
   it('finds the other sheet\'s spelling of a filter\'s column, or null (copy to the other side)', () => {
@@ -553,14 +532,14 @@ describe('row filters (F31, design §8.4)', () => {
   });
 
   it('copies a filter to the other side, appending it with a new id and the other sheet\'s spelling', () => {
-    const state = withFilter('In list', ['A', 'B']);
+    const state = withFilter('Equal to', ['A; B']);
     const copied = copyFilter(state, 'comparison', 0, ['Trade ID', 'DESK']);
-    expect(plainFilters(copied.reference)).toEqual([{ column: 'DESK', condition: 'In list', values: ['A', 'B'] }]);
+    expect(plainFilters(copied.reference)).toEqual([{ column: 'DESK', condition: 'Equal to', values: ['A; B'] }]);
     expect(copied.comparison).toBe(state.comparison);
     expect(copied.reference.filters[0]!.id).not.toBe(state.comparison.filters[0]!.id);
     // the copy is its own: editing it leaves the original alone
     const edited = setFilterValues(copied, 'reference', 0, ['Z']);
-    expect(edited.comparison.filters[0]!.values).toEqual(['A', 'B']);
+    expect(edited.comparison.filters[0]!.values).toEqual(['A; B']);
     expect(copyFilter(copied, 'reference', 0, ['Desk', 'Notional']).comparison.filters).toHaveLength(2);
   });
 
@@ -602,8 +581,8 @@ describe('row filters (F31, design §8.4)', () => {
   });
 
   it('gives the engine the filters without their ids', () => {
-    const engine = toEngineSetup(withFilter('In list', ['A', 'B']));
-    expect(engine.comparison.filters).toEqual([{ column: 'Desk', condition: 'In list', values: ['A', 'B'] }]);
+    const engine = toEngineSetup(withFilter('Equal to', ['A; B']));
+    expect(engine.comparison.filters).toEqual([{ column: 'Desk', condition: 'Equal to', values: ['A; B'] }]);
     expect(Object.keys(engine.comparison.filters[0]!).sort()).toEqual(['column', 'condition', 'values']);
     expect(engine.reference.filters).toEqual([]);
   });
@@ -612,13 +591,13 @@ describe('row filters (F31, design §8.4)', () => {
     const file: SetupFile = {
       ...MAIN,
       formatVersion: 2,
-      comparison: { ...MAIN.comparison, filters: [{ column: 'Book', condition: 'In list', values: ['A', 'B'] }] },
+      comparison: { ...MAIN.comparison, filters: [{ column: 'Book', condition: 'Equal to', values: ['A; B'] }] },
       reference: { ...MAIN.reference, filters: [{ column: 'Book', condition: 'Not equal to', values: ['C'] }] },
     };
     const state = restoreSetup(file, FOLDER, headersOf).state;
     const swapped = swap(state);
     expect(plainFilters(swapped.comparison)).toEqual([{ column: 'Book', condition: 'Not equal to', values: ['C'] }]);
-    expect(plainFilters(swapped.reference)).toEqual([{ column: 'Book', condition: 'In list', values: ['A', 'B'] }]);
+    expect(plainFilters(swapped.reference)).toEqual([{ column: 'Book', condition: 'Equal to', values: ['A; B'] }]);
     const result = toSetupFile(swapped);
     if (!result.ok) throw new Error(result.message);
     const reloaded = restoreSetup(result.file, FOLDER, headersOf);

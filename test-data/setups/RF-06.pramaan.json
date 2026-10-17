@@ -9,12 +9,9 @@
     "filters": [
       {
         "column": "Ref",
-        "condition": "In list",
+        "condition": "Equal to",
         "values": [
-          "1,000",
-          "15/03/2027",
-          "fx-ldn",
-          "5%"
+          "1,000; 15/03/2027; fx-ldn; 5%"
         ]
       }
     ]
