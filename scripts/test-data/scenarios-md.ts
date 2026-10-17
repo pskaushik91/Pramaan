@@ -57,7 +57,7 @@ function setupBlock(name: string, location: 'setups' | 'root', setup: SetupFile)
   const lines = [`**Setup ${code(name)}** (${code(where)})`, '', side('Comparison', setup.comparison), side('Reference', setup.reference)];
   if (setup.formatVersion === 2) {
     const filter = (f: (typeof setup.comparison.filters)[number], i: number): string => {
-      const values = f.values.length === 0 ? (f.condition.startsWith('Is ') ? '' : ' (no value)') : f.values.length === 1 && !f.condition.includes('list') ? ` ${code(f.values[0]!)}` : ` [${f.values.map(code).join(', ')}]`;
+      const values = f.values.length === 0 ? (f.condition.startsWith('Is ') ? '' : ' (no value)') : f.values.length === 1 ? ` ${code(f.values[0]!)}` : ` [${f.values.map(code).join(', ')}]`;
       return `${i + 1}. ${header(f.column)} ${f.condition}${values}`;
     };
     for (const [label, s] of [['Comparison', setup.comparison], ['Reference', setup.reference]] as const) {

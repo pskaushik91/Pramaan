@@ -89,15 +89,15 @@ empty: the cell is empty, holds only spaces, or holds N/A, NULL or nil".
 
 **How a side's filters combine** (amended 2026-10-16, owner ruling F31c). The complete filters are grouped by their
 column (the resolved row-1 column, header matching rule). Each condition either **keeps** the rows it names (Equal to,
-In list, Contains, Is null, Is null or empty) or **excludes** them (Not equal to, Not in list, Does not contain, Is not
-null, Is not null or empty). A row passes a column when it passes at least one of the column's keep filters (or the
+Contains, Is null, Is null or empty) or **excludes** them (Not equal to, Does not contain, Is not null, Is not null or
+empty; In list and Not in list were keep and exclude conditions until F31e). A row passes a column when it passes at least one of the column's keep filters (or the
 column has none) and every one of its exclude filters. A row is kept when it passes every filtered column. This
 applies wherever rows are filtered: the run, the live key check and its stranded keys, and each side's total (§7.2).
 `splitRows` (`src/engine/filters.ts`) does the grouping over the per-filter results of the fast column index, so its
 cost stays one pass per filter.
 
-**Several values separated by semicolons** (amended 2026-10-16, owner ruling F31d). In Equal to, Not equal to, In
-list and Not in list, a semicolon separates values; a comma never does (`1,250.00`, `Smith, John`). Equal to with
+**Several values separated by semicolons** (amended 2026-10-16, owner ruling F31d). In Equal to and Not equal to
+(and In list and Not in list until F31e), a semicolon separates values; a comma never does (`1,250.00`, `Smith, John`). Equal to with
 several values keeps a cell equal to any of them; Not equal to with several values keeps a cell equal to none of them.
 Each part is cleaned (SPEC §8.1), empty parts are dropped, and a part equal to an earlier one ignoring case counts once
 (ruling M11). `filterValues` does the split, so equality, the
@@ -153,8 +153,8 @@ counted as rows a filter keeps or removes.
 ### 4.7 A complete filter
 
 A filter is complete when it has a column and, for a condition that takes values, at least one value that is not
-blank after cleaning (for the four equality conditions, after splitting at semicolons, F31d). Values are stored as
-typed. A list value that is blank after cleaning is dropped when it is entered.
+blank after cleaning (for Equal to and Not equal to, after splitting at semicolons, F31d). Values are stored as
+typed. A value box that is blank after cleaning is stored as no value.
 
 ## 5. Where filtering happens
 
@@ -188,7 +188,7 @@ style of the existing messages:
 - `Row filters, Comparison filter 2: choose a column.`
 - `Row filters, Comparison filter 2: the column AC Desk is not in row 1 of <sheet>.`
 - `Row filters, Comparison filter 2: the column AC Desk appears more than once in row 1 of <sheet>.`
-- `Row filters, Reference filter 1: enter a value for Equal to.` (`… at least one value for In list.`)
+- `Row filters, Reference filter 1: enter a value for Equal to.` (the `… at least one value for In list.` form went with F31e)
 
 Headers are matched with the header matching rule (SPEC §4.2). A filter's column may also be used in a Key Pair or
 a Compare Pair. That is allowed.
@@ -208,7 +208,7 @@ side's other filters, so that a user can see what each one does.
 | Keeps every row | `ⓘ Removes no rows.` (muted) |
 | Keeps no row | `⚠ No row passes this filter. It removes all 1,204 rows.` |
 | A value matches no cell (Equal to, Not equal to) | `⚠ FX-LDNN is not in AC Desk.` |
-| Some of several values match no cell (In list, Not in list, or values separated by semicolons) | `⚠ 2 of 5 values are not in AC Desk: FX-NYC, EQ-TKY.` (the first 5 are named, then `…`) |
+| Some of several values (separated by semicolons) match no cell | `⚠ 2 of 5 values are not in AC Desk: FX-NYC, EQ-TKY.` (the first 5 are named, then `…`) |
 | Contains value starts or ends with `%`, `*`, `_` or `?`, and keeps no row | adds `Contains finds the text anywhere. %, *, _ and ? are not wildcards.` |
 
 A line is built as: the icon, then the warning about missing values, if any, then the count sentence, then the
@@ -298,7 +298,7 @@ Description: "Each side compares only the rows its filters keep. A filter can us
 
 | Condition | Control |
 |---|---|
-| Equal to, Not equal to | Mantine `Autocomplete`: free text, with suggestions. Several values are separated by semicolons (F31d); the suggestions narrow on the text after the last `;`, and choosing one replaces only that part, keeping the earlier parts. Pasted text with line breaks, such as a column copied from Excel, goes in as its non-blank lines separated by `; ` (`pasteValues`, F31e). |
+| Equal to, Not equal to | Mantine `Autocomplete`: free text, with suggestions. Several values are separated by semicolons (F31d); the suggestions narrow on the text after the last `;`, and choosing one replaces only that part, keeping the earlier parts. Pasted text with line breaks, such as a column copied from Excel, goes in as its non-blank lines, the first cell of each (the text before any tab) cleaned as in SPEC §8.1, separated by `; ` (`pasteValues`, F31e). |
 | ~~In list, Not in list~~ (removed by F31e) | Mantine `TagsInput` with the same suggestions. Enter or a typed `;` adds a tag (F31d). **Commas do not split** (`1,250.00` is one value). Pasting text with line breaks or semicolons, such as a column copied from Excel, adds one tag per line or part (`parseListPaste`). |
 | Contains, Does not contain | `TextInput` |
 

@@ -271,7 +271,7 @@ A line is built as: the icon, then the warning about missing values, if any, the
 
 | Condition | Control |
 |---|---|
-| `Equal to`, `Not equal to` | Free text, with suggestions. Several values are separated by semicolons; **commas do not split** (`1,250.00` is one value). The suggestions narrow on the value after the last semicolon, and choosing one replaces only that value, keeping the ones before it. Pasting text with line breaks, such as a column copied from Excel, puts its non-blank lines in the box separated by `; `, in place of the selection and with `; ` between them and any value around it (owner ruling F31e). Other pasted text is pasted as it is. |
+| `Equal to`, `Not equal to` | Free text, with suggestions. Several values are separated by semicolons; **commas do not split** (`1,250.00` is one value). The suggestions narrow on the value after the last semicolon, and choosing one replaces only that value, keeping the ones before it. Pasting text with line breaks, such as a column copied from Excel, puts its non-blank lines in the box separated by `; `, in place of the selection and with `; ` between them and any value around it (owner ruling F31e). Each line is cleaned as in Section 8.1, and only its first cell is kept (the text before any tab), so copying several columns gives the values of the first. Other pasted text is pasted as it is. |
 | `Contains`, `Does not contain` | Free text |
 
 Under the value box of `Equal to` and `Not equal to` a small dimmed note reads: `Separate several values with a semicolon (;).`
@@ -410,7 +410,7 @@ A filter's column may also be used in a Key Pair or a Compare Pair. That is allo
   - the Key Pairs, and the Compare Pairs with their aggregation functions
   - the aggregation and duplicate handling setting for each side
   - Threshold and Ignore sign
-  - a format version number: **2** when either side has a row filter, otherwise **1**. Versions 1 and 2 are read; a version 1 file has no row filters. A version 2 file holding the removed conditions `In list` or `Not in list` (saved before owner ruling F31e) loads them as `Equal to` or `Not equal to`, with the stored values joined by `; ` into one value, so none is lost. A version above 2 gets the "can't read" message. Writing version 1 when there are no filters keeps a filter-free setup identical to before F31 and readable by an older Pramaan.
+  - a format version number: **2** when either side has a row filter, otherwise **1**. Versions 1 and 2 are read; a version 1 file has no row filters. A version 2 file holding the removed conditions `In list` or `Not in list` (saved before owner ruling F31e) loads them as `Equal to` or `Not equal to`, with the stored values cleaned as in Section 8.1 and the non-blank ones joined by `; ` into one value, so none is lost. A version above 2 gets the "can't read" message. Writing version 1 when there are no filters keeps a filter-free setup identical to before F31 and readable by an older Pramaan.
 - The folder scan lists setup files under **Saved setups**.
 - **Load setup** restores every part of the setup that still matches the folder. Any file, sheet or header that is missing is left empty, and a message lists what could not be restored.
 - After loading, the user can still change files or sheets. Pairs and row filters are kept wherever their headers exist in the newly selected sheets.
