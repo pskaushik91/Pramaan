@@ -1,0 +1,88 @@
+{
+  "id": "RF-09",
+  "kind": "engine",
+  "runs": [
+    {
+      "run": "RF-09",
+      "scope": "full",
+      "prepared": {
+        "comparison": {
+          "sourceRows": 4,
+          "skippedEmptyRows": [],
+          "rows": [
+            { "row": 2, "keyParts": ["T0901"], "displayedKey": "T0901", "status": "Found", "values": { "Notional": { "type": "number", "number": 1, "display": "1" } } },
+            { "row": 5, "keyParts": ["T0904"], "displayedKey": "T0904", "status": "Found", "values": { "Notional": { "type": "number", "number": 4, "display": "4" } } }
+          ],
+          "filteredOutRows": [3, 4]
+        },
+        "reference": {
+          "sourceRows": 4,
+          "skippedEmptyRows": [],
+          "rows": [
+            { "row": 2, "keyParts": ["T0901"], "displayedKey": "T0901", "status": "Found", "values": { "Notional": { "type": "number", "number": 1, "display": "1" } } },
+            { "row": 3, "keyParts": ["T0902"], "displayedKey": "T0902", "status": "Only in Reference", "values": { "Notional": { "type": "number", "number": 2, "display": "2" } } },
+            { "row": 5, "keyParts": ["T0904"], "displayedKey": "T0904", "status": "Found", "values": { "Notional": { "type": "number", "number": 4, "display": "4" } } }
+          ],
+          "filteredOutRows": [4]
+        }
+      },
+      "dataIssues": [],
+      "duplicates": [],
+      "grid": [
+        {
+          "key": "T0901", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 1, "display": "1" }, "comparison": { "type": "number", "number": 1, "display": "1" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [2], "reference": [2] }
+        },
+        {
+          "key": "T0904", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 4, "display": "4" }, "comparison": { "type": "number", "number": 4, "display": "4" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [5], "reference": [5] }
+        }
+      ],
+      "exceptions": [
+        { "key": "T0902", "sourceRows": [3], "values": [{ "column": "Notional", "reference": { "type": "number", "number": 2, "display": "2" } }] }
+      ],
+      "summary": {
+        "comparison": { "sourceRows": 4, "comparedRows": 2, "duplicateKeys": 0, "duplicateRows": 0, "filteredOutRows": 2, "strandedKeys": 0 },
+        "reference": { "sourceRows": 4, "comparedRows": 3, "duplicateKeys": 0, "duplicateRows": 0, "filteredOutRows": 1, "strandedKeys": 1 },
+        "found": 2,
+        "onlyInComparison": 0,
+        "onlyInReference": 1,
+        "duplicateExcludedKeys": 0,
+        "duplicateNotUsedRows": 0,
+        "mismatchesByColumn": { "Notional": 0 },
+        "allMatchFalse": 0,
+        "dataIssuesByType": {}
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "type": "filterLines",
+      "run": "RF-09",
+      "side": "Comparison",
+      "total": "Keeps 2 of 4 rows",
+      "lines": ["⚠ 1 of 2 values is not in Desk: EQ-TKY. Keeps 2 of 4 rows."]
+    },
+    {
+      "type": "filterLines",
+      "run": "RF-09",
+      "side": "Reference",
+      "total": "Keeps 3 of 4 rows",
+      "lines": ["⚠ 1 of 2 values is not in Desk: CR-HKG. Keeps 3 of 4 rows."]
+    },
+    {
+      "type": "liveKeyCheck",
+      "run": "RF-09",
+      "lines": [
+        "✓ Key is unique in both files (2 and 3 rows)",
+        "⚠ 1 key in Reference.xlsx matches only rows that the row filters removed from Comparison.xlsx. It will show as Only in Reference.xlsx."
+      ]
+    }
+  ]
+}

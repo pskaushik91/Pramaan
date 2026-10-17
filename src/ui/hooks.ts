@@ -1,6 +1,6 @@
 /** Values the setup screen derives from the store: the selected sheets, their headers and the live key check. */
 import { useMemo } from 'react';
-import { keyCheck, type CheckSide, type KeyCheck, type KeyPair } from '../engine';
+import { columnSuggestions, filterCheck, keyCheck, type CheckSide, type FilterCheck, type KeyCheck, type KeyPair, type RowFilter } from '../engine';
 import { sideLabelsOf, type SideLabels, type SideNames } from './state/labels';
 import { headerOptions, type SideKey } from './state/setup';
 import { selectedSheet, useAppStore, type SheetEntry } from './store';
@@ -46,15 +46,15 @@ export function useCheckSides(): { comparison: CheckSide; reference: CheckSide }
     if (comparison?.status !== 'ready' || reference?.status !== 'ready') return null;
     if (comparison.headerMessage !== null || reference.headerMessage !== null) return null;
     return {
-      comparison: { sheet: comparison.sheet, aggregation: c.aggregation, duplicateHandling: c.duplicateHandling },
-      reference: { sheet: reference.sheet, aggregation: r.aggregation, duplicateHandling: r.duplicateHandling },
+      comparison: { sheet: comparison.sheet, aggregation: c.aggregation, duplicateHandling: c.duplicateHandling, filters: c.filters },
+      reference: { sheet: reference.sheet, aggregation: r.aggregation, duplicateHandling: r.duplicateHandling, filters: r.filters },
     };
-  }, [comparison, reference, c.aggregation, c.duplicateHandling, r.aggregation, r.duplicateHandling]);
+  }, [comparison, reference, c.aggregation, c.duplicateHandling, c.filters, r.aggregation, r.duplicateHandling, r.filters]);
 }
 
 /**
- * The live key check (SPEC §6.4). It recalculates whenever the files, sheets, Key Pairs, aggregation settings or
- * duplicate handling change, synchronously, so the line is current on the next paint.
+ * The live key check (SPEC §6.4). It recalculates whenever the files, sheets, Key Pairs, aggregation settings,
+ * duplicate handling or row filters change, synchronously, so the line is current on the next paint.
  */
 export function useKeyCheck(): KeyCheck | null {
   const sides = useCheckSides();
@@ -70,9 +70,28 @@ let lastCheck: { inputs: unknown[]; check: KeyCheck | null } | null = null;
 
 function cachedKeyCheck(sides: { comparison: CheckSide; reference: CheckSide }, keyPairs: readonly KeyPair[]): KeyCheck | null {
   const { comparison: c, reference: r } = sides;
-  const inputs = [c.sheet, c.aggregation, c.duplicateHandling, r.sheet, r.aggregation, r.duplicateHandling, keyPairs];
+  const inputs = [c.sheet, c.aggregation, c.duplicateHandling, c.filters, r.sheet, r.aggregation, r.duplicateHandling, r.filters, keyPairs];
   if (lastCheck && lastCheck.inputs.every((input, i) => input === inputs[i])) return lastCheck.check;
   const check = keyCheck(sides, keyPairs);
   lastCheck = { inputs, check };
   return check;
+}
+
+/**
+ * What a side's row filters do to its selected sheet (F31, design §7.1, §7.2); null until the sheet is read and passes
+ * the header row checks. Recalculated when the sheet or the side's filters change.
+ */
+export function useFilterCheck(side: SideKey): FilterCheck | null {
+  const entry = useSelectedSheet(side);
+  const filters: RowFilter[] = useAppStore((state) => state.setup[side].filters);
+  return useMemo(() => (entry?.status === 'ready' && entry.headerMessage === null ? filterCheck(entry.sheet, filters) : null), [entry, filters]);
+}
+
+/** The values a filter on `column` can suggest (design §8.3): empty until the column is chosen and found once. */
+export function useColumnSuggestions(side: SideKey, column: string | null): { value: string; rows: number }[] {
+  const entry = useSelectedSheet(side);
+  return useMemo(
+    () => (column !== null && entry?.status === 'ready' && entry.headerMessage === null ? columnSuggestions(entry.sheet, column) : []),
+    [entry, column],
+  );
 }

@@ -15,12 +15,12 @@ const specText = readFileSync(join(repoRoot, 'SPEC.md'), 'utf8');
 
 describe('specScenarioIds', () => {
   const ids = specScenarioIds(specText);
-  it('returns the 155 IDs of the SPEC section 13 tables, in order', () => {
-    expect(ids).toHaveLength(155);
+  it('returns the 174 IDs of the SPEC section 13 tables, in order', () => {
+    expect(ids).toHaveLength(174);
     expect(ids[0]).toBe('IN-01');
-    expect(ids[ids.length - 1]).toBe('EX-11');
+    expect(ids[ids.length - 1]).toBe('RF-19');
     expect(ids).toContain('KY-07');
-    expect(new Set(ids).size).toBe(155);
+    expect(new Set(ids).size).toBe(174);
   });
 });
 
@@ -259,6 +259,79 @@ describe('checkTestData', () => {
     expect(p).toHaveLength(2);
     expect(p.some((x) => x.includes('Gone.xlsx'))).toBe(true);
     expect(p.some((x) => x.includes('Deleted'))).toBe(true);
+  });
+
+  describe('filter columns in a version 2 setup (F31)', () => {
+    const withFilter = (comparison: string | null, reference: string | null, allowMissing = false) => (s: Scenario) => {
+      const v1 = s.runs[0].setup;
+      if (v1.formatVersion !== 1) throw new Error('fixture is version 1');
+      s.runs[0].setup = {
+        ...v1,
+        formatVersion: 2,
+        comparison: { ...v1.comparison, filters: [{ column: comparison, condition: 'Is null', values: [] }] },
+        reference: { ...v1.reference, filters: [{ column: reference, condition: 'Equal to', values: ['100'] }] },
+      };
+      if (allowMissing) s.runs[0].allowMissing = true;
+    };
+    /** The expected results of a run with row filters that remove no row: the filter counts are given on both sides. */
+    const nothingRemoved = (e: Json) => {
+      const run = e.runs[0];
+      for (const side of ['comparison', 'reference']) {
+        run.prepared[side].filteredOutRows = [];
+        Object.assign(run.summary[side], { filteredOutRows: 0, strandedKeys: 0 });
+      }
+    };
+
+    it('accepts filter columns that are headers in their sheet, matched by the header matching rule, and empty columns', () => {
+      expect(problemsFor({ scenario: withFilter('Trade ID', 'Notional'), expected: nothingRemoved })).toEqual([]);
+      expect(problemsFor({ scenario: withFilter(null, null), expected: nothingRemoved })).toEqual([]);
+    });
+
+    it('reports a filter column that is not in row 1 of its sheet', () => {
+      const p = problemsFor({ scenario: withFilter('Desk', 'Book'), expected: nothingRemoved });
+      expect(p).toHaveLength(2);
+      expect(p.some((x) => x.includes('comparison filter column "Desk"'))).toBe(true);
+      expect(p.some((x) => x.includes('reference filter column "Book"'))).toBe(true);
+    });
+
+    it('does not check filter columns of a run marked allowMissing', () => {
+      expect(problemsFor({ scenario: withFilter('Desk', 'Book', true), expected: nothingRemoved })).toEqual([]);
+    });
+
+    it('requires the filter counts exactly when the Setup has a row filter', () => {
+      const missing = problemsFor({ scenario: withFilter('Trade ID', 'Notional') });
+      expect(missing).toHaveLength(2);
+      expect(missing.every((x) => x.includes('the Setup has row filters, but') && x.includes('has no filteredOutRows'))).toBe(true);
+      const extra = problemsFor({ expected: nothingRemoved });
+      expect(extra).toHaveLength(2);
+      expect(extra.every((x) => x.includes('the Setup has no row filters, but') && x.includes('has filteredOutRows'))).toBe(true);
+    });
+
+    it('counts filtered-out rows in sourceRows and checks them against the sheet and the summary', () => {
+      // Comparison keeps row 2 and filters out row 4: sourceRows stays 2, comparedRows 1, filteredOutRows 1.
+      const removeRow4 = (e: Json) => {
+        nothingRemoved(e);
+        const run = e.runs[0];
+        run.prepared.comparison.rows = run.prepared.comparison.rows.slice(0, 1);
+        run.prepared.comparison.filteredOutRows = [4];
+        run.grid = run.grid.slice(0, 1);
+        Object.assign(run.summary, { onlyInComparison: 0 });
+        Object.assign(run.summary.comparison, { comparedRows: 1, filteredOutRows: 1 });
+        run.dataIssues = [];
+        run.summary.dataIssuesByType = {};
+      };
+      expect(problemsFor({ scenario: withFilter('Trade ID', 'Notional'), expected: removeRow4 })).toEqual([]);
+      const p = problemsFor({
+        scenario: withFilter('Trade ID', 'Notional'),
+        expected: (e) => {
+          removeRow4(e);
+          e.runs[0].prepared.comparison.filteredOutRows = [2, 3];
+        },
+      });
+      expect(p.some((x) => x.includes('row 3 is not a non-empty row'))).toBe(true);
+      expect(p.some((x) => x.includes('row 2 is both a prepared row and a filtered-out row'))).toBe(true);
+      expect(p.some((x) => x.includes('summary.comparison.filteredOutRows is 1, but prepared.comparison.filteredOutRows gives 2'))).toBe(true);
+    });
   });
 
   it('reports an expected row number that is empty in the sheet', () => {

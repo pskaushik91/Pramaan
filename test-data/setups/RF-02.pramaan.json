@@ -1,0 +1,41 @@
+{
+  "format": "pramaan-setup",
+  "formatVersion": 2,
+  "comparison": {
+    "file": "Comparison.xlsx",
+    "sheet": "RF-02",
+    "aggregation": "Aggregate by key",
+    "duplicateHandling": "Exclude",
+    "filters": [
+      {
+        "column": "Type",
+        "condition": "Equal to",
+        "values": [
+          "Spot"
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "file": "Reference.xlsx",
+    "sheet": "RF-02",
+    "aggregation": "None",
+    "duplicateHandling": "Exclude",
+    "filters": []
+  },
+  "keyPairs": [
+    {
+      "comparison": "Trade ID",
+      "reference": "Trade ID"
+    }
+  ],
+  "comparePairs": [
+    {
+      "comparison": "Notional",
+      "reference": "Notional",
+      "function": "Sum"
+    }
+  ],
+  "threshold": 0,
+  "ignoreSign": false
+}

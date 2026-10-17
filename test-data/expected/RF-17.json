@@ -1,0 +1,53 @@
+{
+  "id": "RF-17",
+  "kind": "ui",
+  "runs": [
+    {
+      "run": "RF-17",
+      "scope": "blocked",
+      "validation": [
+        {
+          "problem": "filter-missing-column", "table": "Row filters", "row": 6, "side": "Comparison",
+          "message": "Row filters, Comparison filter 6: choose a column.",
+          "mustMention": ["Row filters", "Comparison filter 6"]
+        },
+        {
+          "problem": "filter-missing-value", "table": "Row filters", "row": 7, "side": "Comparison",
+          "message": "Row filters, Comparison filter 7: enter a value for Equal to.",
+          "mustMention": ["Row filters", "Comparison filter 7", "Equal to"]
+        }
+      ]
+    }
+  ],
+  "assertions": [
+    {
+      "type": "filterLines",
+      "run": "RF-17",
+      "side": "Comparison",
+      "total": "⚠ The row filters keep no rows of Comparison.xlsx.",
+      "lines": [
+        "✓ Keeps 2 of 4 rows.",
+        "✓ Keeps 1 of 4 rows.",
+        "ⓘ Removes no rows.",
+        "⚠ No row passes this filter. It removes all 4 rows. Contains finds the text anywhere. %, *, _ and ? are not wildcards.",
+        "⚠ Swap is not in Type. No row passes this filter. It removes all 4 rows.",
+        "Choose a column.",
+        "Enter a value."
+      ]
+    },
+    {
+      "type": "filterLines",
+      "run": "RF-17",
+      "side": "Reference",
+      "total": "All 4 rows",
+      "lines": []
+    },
+    {
+      "type": "liveKeyCheck",
+      "run": "RF-17",
+      "lines": [
+        "⚠ 4 keys in Reference.xlsx match only rows that the row filters removed from Comparison.xlsx. They will show as Only in Reference.xlsx."
+      ]
+    }
+  ]
+}

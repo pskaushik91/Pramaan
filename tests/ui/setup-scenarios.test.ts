@@ -6,8 +6,8 @@
 import { describe, expect, it } from 'vitest';
 import { duplicateReview, startRun, displayText, readSheet } from '../../src/engine';
 import { setupFileSchema, type SetupFile } from '../../src/setup/setup-file';
-import { aggregationLine, duplicatePopupText, exampleKeys, keyCheckLines, mergedCellsNote } from '../../src/ui/state/messages';
-import { keyCheck } from '../../src/engine';
+import { aggregationLine, duplicatePopupText, exampleKeys, filterEffectLines, filterTotalLine, keyCheckLines, mergedCellsNote } from '../../src/ui/state/messages';
+import { filterCheck, keyCheck } from '../../src/engine';
 import { sideLabels, sideLabelsOf, type SideLabels } from '../../src/ui/state/labels';
 import {
   movePair,
@@ -25,7 +25,7 @@ import {
 } from '../../src/ui/state/setup';
 import { expectedFiles } from '../engine/expect-run';
 import { loadSetup, readTestFile } from '../engine/harness';
-import { checkSides, testDataFolder, testHeadersOf } from './folder-model';
+import { checkSides, testDataFolder, testHeadersOf, testSheet } from './folder-model';
 
 const folder = testDataFolder();
 const load = (run: string): SetupState => {
@@ -66,6 +66,24 @@ describe('duplicate pop-up for every duplicatePopup assertion (SPEC §6.5)', () 
     expect(started.ok).toBe(true);
     if (!started.ok) return;
     expect(started.duplicateCounts.total > 0 ? duplicatePopupText(started.duplicateCounts, sideLabels(setup)) : null).toBe(text);
+  });
+});
+
+describe('filter lines for every filterLines assertion (F31)', () => {
+  const cases = assertions.flatMap(({ id, assertion }) =>
+    assertion.type === 'filterLines' ? [{ id, run: assertion.run, side: assertion.side, total: assertion.total, lines: assertion.lines }] : [],
+  );
+  it('has the assertions of RF-09, RF-17, RF-18 and RF-19', () =>
+    expect(cases.map(({ id, side }) => `${id} ${side}`)).toEqual(
+      ['RF-09', 'RF-17', 'RF-18', 'RF-19'].flatMap((id) => [`${id} Comparison`, `${id} Reference`]),
+    ));
+  it.each(cases)('$id run $run, $side side', ({ run, side, total, lines: want }) => {
+    const state = load(run);
+    const key = side === 'Comparison' ? 'comparison' : 'reference';
+    const sheet = testSheet(state[key].file!, state[key].sheet!)!;
+    const check = filterCheck(sheet, toEngineSetup(state)[key].filters);
+    expect(filterTotalLine(check, labelsOf(state)[key])).toBe(total);
+    expect(filterEffectLines(check, state[key].filters)).toEqual(want);
   });
 });
 
@@ -135,6 +153,20 @@ describe('setup transitions give the Setups the scenarios name', () => {
     expect(restored.notRestored).toEqual([]);
     expect(restored.state.comparison).toMatchObject({ file: 'Société.xlsx', sheet: 'Opérations' });
     expect(restored.state.reference).toMatchObject({ file: 'Société.xlsx', sheet: 'Référence' });
+  });
+
+  it('RF-14: a version 2 Setup saves as loaded, Swap moves the row filters with their files, and Swap twice gives it back', () => {
+    const file = loadSetup('RF-14');
+    if (file.formatVersion !== 2) throw new Error('RF-14 is a version 2 Setup');
+    const state = load('RF-14');
+    expect(saved(state)).toEqual(file);
+    const swapped = saved(swap(state));
+    if (swapped.formatVersion !== 2) throw new Error('RF-14 swapped is a version 2 Setup');
+    expect(swapped.comparison).toEqual(file.reference);
+    expect(swapped.reference).toEqual(file.comparison);
+    expect(saved(swap(swap(state)))).toEqual(file);
+    // Swap, Save setup, Load, Swap (Review Focus 3): the filters stay with their files.
+    expect(saved(swap(restoreSetup(swapped, folder, testHeadersOf).state))).toEqual(file);
   });
 
   it('UI-08: Load restores the unfilled header, the repeated header and the negative Threshold as saved', () => {

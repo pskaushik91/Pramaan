@@ -6,6 +6,8 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { Page } from '@playwright/test';
+import type { Setup } from '../../src/engine';
+import { setupFileOf } from '../../src/setup/setup-file';
 import { expect, test } from './support/fixtures';
 import {
   chooseFileAndSheet,
@@ -22,7 +24,8 @@ import {
 import { expectedSetup, expectResults, setupPath } from './support/expect-results';
 import { TEST_DATA, type TestFolder } from './support/folder';
 
-const asSetupFile = (setup: object) => ({ format: 'pramaan-setup', formatVersion: 1, ...setup });
+/** The Setup the app ran, as a setup file's contents (format version 1 without row filters, F31 M5). */
+const asSetupFile = (setup: Setup) => setupFileOf(setup);
 
 /** Builds the Setup of runs UI-14 and UI-24 on screen, from an empty setup screen. */
 async function buildUi14(page: Page) {

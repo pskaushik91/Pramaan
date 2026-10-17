@@ -10,6 +10,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import {
   finishRun,
+  hasFilters,
   loadSheets,
   prepare,
   round10,
@@ -33,6 +34,7 @@ import {
   type Value as ExpectedValue,
 } from '../../scripts/test-data/expected-schema';
 import { setupFileSchema, type SetupFile } from '../../scripts/test-data/setup-schema';
+import { setupOfFile } from '../../src/setup/setup-file';
 
 export const TEST_DATA = path.resolve(import.meta.dirname, '../../test-data');
 
@@ -73,7 +75,7 @@ function runFiles(setup: Setup) {
 
 /** Reads a run's files and prepares it (re-read, header checks, prepare), without the §4.8 pairing checks. */
 export function runSetup(run: string): RunOutcome {
-  const setup = loadSetup(run);
+  const setup = setupOfFile(loadSetup(run));
   const files = runFiles(setup);
   const loaded = loadSheets(setup, files);
   if (!loaded.ok) return { kind: 'blocked', failures: loaded.failures };
@@ -134,8 +136,16 @@ function valueIn(mode: Mode, value: ExpectedValue): unknown {
   return mode === 'typed' ? value : expectedDisplay(value);
 }
 
+/**
+ * The rows a side's row filters removed (F31), projected only when the run's Setup has a row filter (`filtered`), so
+ * that the expectations of runs without row filters keep their shape.
+ */
+function filteredOutShape(filtered: boolean, rows: readonly { row: number }[]) {
+  return filtered ? { filteredOutRows: rows.map((row) => row.row) } : {};
+}
+
 /** The comparable form of a prepared side: everything but statuses and Groups. */
-export function preparedSideShape(side: PreparedSide, headers: string[], mode: Mode) {
+export function preparedSideShape(side: PreparedSide, headers: string[], mode: Mode, filtered = false) {
   return {
     sourceRows: side.sourceRows,
     skippedEmptyRows: side.skippedEmptyRows,
@@ -145,6 +155,7 @@ export function preparedSideShape(side: PreparedSide, headers: string[], mode: M
       displayedKey: row.displayedKey,
       values: Object.fromEntries(headers.map((header, i) => [header, valueIn(mode, projectValue(row.values[i]!))])),
     })),
+    ...filteredOutShape(filtered, side.filteredOutRows),
   };
 }
 
@@ -158,6 +169,7 @@ export function expectedSideShape(side: Extract<RunExpectation, { scope: 'full' 
       displayedKey: row.displayedKey,
       values: Object.fromEntries(Object.entries(row.values).map(([header, value]) => [header, valueIn(mode, value)])),
     })),
+    ...(side.filteredOutRows ? { filteredOutRows: side.filteredOutRows } : {}),
   };
 }
 
@@ -201,7 +213,7 @@ export type FullRunOutcome =
 
 /** A whole run as the app does it: re-read, validate, prepare, then (duplicates confirmed) handle, aggregate, compare. */
 export function runFull(run: string): FullRunOutcome {
-  const setup = loadSetup(run);
+  const setup = setupOfFile(loadSetup(run));
   const started = startRun(setup, runFiles(setup));
   if (!started.ok) return { kind: 'blocked', failures: started.failures };
   return {
@@ -228,7 +240,7 @@ function valuesByHeader(headers: string[], values: Value[], mode: Mode) {
   return Object.fromEntries(headers.map((header, i) => [header, cellIn(mode, projectValue(values[i]!))]));
 }
 
-function resultsSideShape(side: ResultsSide, headers: string[], mode: Mode) {
+function resultsSideShape(side: ResultsSide, headers: string[], mode: Mode, filtered: boolean) {
   return {
     sourceRows: side.sourceRows,
     skippedEmptyRows: side.skippedEmptyRows,
@@ -248,6 +260,7 @@ function resultsSideShape(side: ResultsSide, headers: string[], mode: Mode) {
           })),
         }
       : {}),
+    ...filteredOutShape(filtered, side.filteredOutRows),
   };
 }
 
@@ -267,6 +280,7 @@ function expectedResultsSideShape(side: FullExpectation['prepared']['comparison'
     ...(side.groups
       ? { groups: side.groups.map((group) => ({ displayedKey: group.displayedKey, rows: group.rows, values: values(group.values) })) }
       : {}),
+    ...(side.filteredOutRows ? { filteredOutRows: side.filteredOutRows } : {}),
   };
 }
 
@@ -278,10 +292,11 @@ function sortDuplicates<T extends { displayedKey: string; rows: { comparison: nu
 
 /** The engine's results projected onto the `full` expected shape. Data issues and duplicates are sorted (C19). */
 export function resultsShape(setup: Setup, results: Results, mode: Mode) {
+  const filtered = hasFilters(setup);
   return {
     prepared: {
-      comparison: resultsSideShape(results.comparison, sideHeaders(setup, 'comparison'), mode),
-      reference: resultsSideShape(results.reference, sideHeaders(setup, 'reference'), mode),
+      comparison: resultsSideShape(results.comparison, sideHeaders(setup, 'comparison'), mode, filtered),
+      reference: resultsSideShape(results.reference, sideHeaders(setup, 'reference'), mode, filtered),
     },
     dataIssues: dataIssuesShape(results.dataIssues, mode),
     duplicates: sortDuplicates(
@@ -333,14 +348,19 @@ export function expectedResultsShape(expectation: FullExpectation, mode: Mode) {
   };
 }
 
-/** The summary counts in the expected shape (extra on-screen fields, such as hidden row counts, are left out). */
+/**
+ * The summary counts in the expected shape (extra on-screen fields, such as hidden row counts, are left out). The row
+ * filter counts are given only when the run's Setup has a row filter (F31).
+ */
 export function summaryShape(results: Results) {
   const { summary } = results;
-  const side = ({ sourceRows, comparedRows, duplicateKeys, duplicateRows }: Results['summary']['comparison']) => ({
+  const filtered = hasFilters(results.setup);
+  const side = ({ sourceRows, comparedRows, duplicateKeys, duplicateRows, filteredOutRows, strandedKeys }: Results['summary']['comparison']) => ({
     sourceRows,
     comparedRows,
     duplicateKeys,
     duplicateRows,
+    ...(filtered ? { filteredOutRows, strandedKeys } : {}),
   });
   return {
     comparison: side(summary.comparison),

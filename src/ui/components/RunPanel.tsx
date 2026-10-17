@@ -26,7 +26,7 @@ export function RunPanel() {
 
   return (
     <Section
-      step={7}
+      step={8}
       title="Run"
       testId="run-panel"
       description="The files are read again when you click Run, so recent edits are used. Save setup keeps this setup in the folder, replacing the folder's saved setup."

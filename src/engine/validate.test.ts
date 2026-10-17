@@ -16,8 +16,8 @@ const REFERENCE = sheet('Ledger', [
 
 function setup(overrides: Partial<Setup> = {}): Setup {
   return {
-    comparison: { file: 'Comparison.xlsx', sheet: 'Trades', aggregation: 'None', duplicateHandling: 'Exclude' },
-    reference: { file: 'Reference.xlsx', sheet: 'Ledger', aggregation: 'None', duplicateHandling: 'Exclude' },
+    comparison: { file: 'Comparison.xlsx', sheet: 'Trades', aggregation: 'None', duplicateHandling: 'Exclude', filters: [] },
+    reference: { file: 'Reference.xlsx', sheet: 'Ledger', aggregation: 'None', duplicateHandling: 'Exclude', filters: [] },
     keyPairs: [{ comparison: 'Trade ID', reference: 'Trade Ref' }],
     comparePairs: [
       { comparison: 'Notional', reference: 'Notional Amt', function: null },
@@ -248,8 +248,8 @@ describe('files and sheets (SPEC §4.8)', () => {
   };
   const csvSetup = (overrides: Partial<Setup> = {}) =>
     setup({
-      comparison: { file: 'Trades.csv', sheet: 'Trades', aggregation: 'None', duplicateHandling: 'Exclude' },
-      reference: { file: 'Ledger.csv', sheet: 'Ledger', aggregation: 'None', duplicateHandling: 'Exclude' },
+      comparison: { file: 'Trades.csv', sheet: 'Trades', aggregation: 'None', duplicateHandling: 'Exclude', filters: [] },
+      reference: { file: 'Ledger.csv', sheet: 'Ledger', aggregation: 'None', duplicateHandling: 'Exclude', filters: [] },
       ...overrides,
     });
 
@@ -271,7 +271,7 @@ describe('files and sheets (SPEC §4.8)', () => {
     ]);
     expect(result.failures[0]!.message).toContain('Comparison file Trades.csv');
 
-    const missing = startRun(csvSetup({ reference: { file: 'Ledger.csv', sheet: 'Gone', aggregation: 'None', duplicateHandling: 'Exclude' } }), files);
+    const missing = startRun(csvSetup({ reference: { file: 'Ledger.csv', sheet: 'Gone', aggregation: 'None', duplicateHandling: 'Exclude', filters: [] } }), files);
     expect(missing.ok).toBe(false);
     if (!missing.ok) {
       expect(missing.failures.map((f) => [f.problem, f.table])).toEqual([['sheet-missing', 'Reference sheet']]);
@@ -280,7 +280,7 @@ describe('files and sheets (SPEC §4.8)', () => {
   });
 
   it('sheet-missing when the setup screen has no file or sheet chosen for a side (UI-18, UI-22)', () => {
-    const result = startRun(csvSetup({ reference: { file: '', sheet: '', aggregation: 'None', duplicateHandling: 'Exclude' } }), {
+    const result = startRun(csvSetup({ reference: { file: '', sheet: '', aggregation: 'None', duplicateHandling: 'Exclude', filters: [] } }), {
       ...files,
       reference: { name: '', bytes: null },
     });
@@ -289,7 +289,7 @@ describe('files and sheets (SPEC §4.8)', () => {
       expect(result.failures.map((f) => [f.problem, f.table, f.row])).toEqual([['sheet-missing', 'Reference sheet', undefined]]);
       expect(result.failures[0]!.message).toBe('Reference sheet: choose a Reference file and sheet.');
     }
-    const noSheet = startRun(csvSetup({ comparison: { file: 'Trades.csv', sheet: '', aggregation: 'None', duplicateHandling: 'Exclude' } }), files);
+    const noSheet = startRun(csvSetup({ comparison: { file: 'Trades.csv', sheet: '', aggregation: 'None', duplicateHandling: 'Exclude', filters: [] } }), files);
     expect(noSheet.ok).toBe(false);
     if (!noSheet.ok) expect(noSheet.failures.map((f) => f.message)).toEqual(['Comparison sheet: choose a Comparison sheet.']);
   });
@@ -307,5 +307,93 @@ describe('files and sheets (SPEC §4.8)', () => {
     const result = startRun(csvSetup({ keyPairs: [], threshold: -1 }), { ...files, comparison: { name: 'Trades.csv', bytes: null } });
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.failures.map((f) => f.problem)).toEqual(['file-unreadable', 'no-key-pair', 'threshold-invalid']);
+  });
+});
+
+describe('row filters (F31, SPEC §4.8)', () => {
+  // RF-13: Comparison has Desk twice; the pairs use Trade ID and Notional.
+  const rf13Comparison = sheet('RF-13', [['Trade ID', 'Desk', 'Desk', 'Notional'], ['T1301', 'FX-LDN', 'FX-LDN', 1]]);
+  const rf13Reference = sheet('RF-13', [['Trade ID', 'Desk', 'Notional'], ['T1301', 'FX-LDN', 1]]);
+  const rf13: Setup = {
+    comparison: {
+      file: 'Comparison.xlsx',
+      sheet: 'RF-13',
+      aggregation: 'None',
+      duplicateHandling: 'Exclude',
+      filters: [
+        { column: null, condition: 'Equal to', values: ['x'] },
+        { column: 'Region', condition: 'Equal to', values: ['x'] },
+        { column: 'Desk', condition: 'Equal to', values: ['FX-LDN'] },
+      ],
+    },
+    reference: {
+      file: 'Reference.xlsx',
+      sheet: 'RF-13',
+      aggregation: 'None',
+      duplicateHandling: 'Exclude',
+      filters: [
+        { column: 'Desk', condition: 'Equal to', values: [] },
+        { column: 'Desk', condition: 'Not equal to', values: [' ; ;'] },
+      ],
+    },
+    keyPairs: [key('Trade ID', 'Trade ID')],
+    comparePairs: [compare('Notional', 'Notional')],
+    threshold: 0,
+    ignoreSign: false,
+  };
+
+  it('reports one failure per filter, naming the side, the filter and the problem (RF-13)', () => {
+    expect(validateSetup(rf13, { comparison: rf13Comparison, reference: rf13Reference })).toEqual([
+      { problem: 'filter-missing-column', table: 'Row filters', row: 1, side: 'Comparison', message: 'Row filters, Comparison filter 1: choose a column.' },
+      {
+        problem: 'header-not-found',
+        table: 'Row filters',
+        row: 2,
+        side: 'Comparison',
+        header: 'Region',
+        message: 'Row filters, Comparison filter 2: the column Region is not in row 1 of RF-13.',
+      },
+      {
+        problem: 'header-ambiguous',
+        table: 'Row filters',
+        row: 3,
+        side: 'Comparison',
+        header: 'Desk',
+        message: 'Row filters, Comparison filter 3: the column Desk appears more than once in row 1 of RF-13.',
+      },
+      { problem: 'filter-missing-value', table: 'Row filters', row: 1, side: 'Reference', message: 'Row filters, Reference filter 1: enter a value for Equal to.' },
+      { problem: 'filter-missing-value', table: 'Row filters', row: 2, side: 'Reference', message: 'Row filters, Reference filter 2: enter a value for Not equal to.' },
+    ]);
+  });
+
+  it('reports the column before the value, once per filter', () => {
+    const s = setup({
+      comparison: { ...setup().comparison, filters: [{ column: '  ', condition: 'Equal to', values: [] }, { column: 'Gone', condition: 'Not equal to', values: ['  '] }] },
+    });
+    expect(validate(s).map((f) => [f.problem, f.row])).toEqual([
+      ['filter-missing-column', 1],
+      ['header-not-found', 2],
+    ]);
+  });
+
+  it('accepts a filter on a Key Pair or Compare Pair column, and the null conditions without values', () => {
+    const s = setup({
+      comparison: {
+        ...setup().comparison,
+        filters: [
+          { column: 'trade id', condition: 'Not equal to', values: ['T0001'] },
+          { column: 'Notional', condition: 'Is not null', values: [] },
+        ],
+      },
+      reference: { ...setup().reference, filters: [{ column: 'Trade Ref', condition: 'Equal to', values: ['  ; T1'] }] },
+    });
+    expect(validate(s)).toEqual([]);
+  });
+
+  it('skips a side whose sheet could not be read', () => {
+    expect(validateSetup(rf13, { comparison: null, reference: rf13Reference }).map((f) => [f.side, f.row])).toEqual([
+      ['Reference', 1],
+      ['Reference', 2],
+    ]);
   });
 });

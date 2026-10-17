@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { loadSheets, prepare, type PreparedData } from './prepare';
 import { sheet, type CellInput } from '../../tests/engine/sheets';
-import type { DataIssue, Setup, Value } from './types';
+import type { DataIssue, RowFilter, Setup, Value } from './types';
 import { displayText } from './values';
 
 function setup(keys: string[], compares: string[], options: Partial<Pick<Setup, 'comparison' | 'reference'>> = {}): Setup {
-  const side = { file: 'F.xlsx', sheet: 'S', aggregation: 'None', duplicateHandling: 'Exclude' } as const;
+  const side = { file: 'F.xlsx', sheet: 'S', aggregation: 'None', duplicateHandling: 'Exclude', filters: [] as RowFilter[] } as const;
   return {
     comparison: { ...side, ...options.comparison },
     reference: { ...side, ...options.reference },
@@ -214,7 +214,7 @@ describe('Excel errors and formulas without a cached value (SPEC §3, §8.4)', (
 describe('possible decimal commas and non-numeric values in aggregated columns (SPEC §8.2, §4.8, convention C8)', () => {
   const aggregatedRun = (rows: CellInput[][], fn: 'Sum' | 'Count' | 'Avg') => {
     const s = setup(['Trade ID'], ['Notional', 'Notes'], {
-      comparison: { file: 'F.xlsx', sheet: 'S', aggregation: 'Aggregate by key', duplicateHandling: 'Exclude' },
+      comparison: { file: 'F.xlsx', sheet: 'S', aggregation: 'Aggregate by key', duplicateHandling: 'Exclude', filters: [] },
     });
     s.comparePairs = s.comparePairs.map((pair, i) => ({ ...pair, function: i === 0 ? fn : 'Count' }));
     return prepare(s, { comparison: sheet('S', [HEADERS, ...rows]), reference: sheet('S', [HEADERS]) });
@@ -298,7 +298,7 @@ describe('duplicate keys (SPEC §6.3)', () => {
 
   it('does not detect duplicates on an aggregated side', () => {
     const data = run([['T1', 'FX', 1, 'a'], ['T1', 'FX', 2, 'b']], [['T2', 'FX', 1, 'a'], ['T2', 'FX', 1, 'a']], {
-      setup: { comparison: { file: 'F.xlsx', sheet: 'S', aggregation: 'Aggregate by key', duplicateHandling: 'Exclude' } },
+      setup: { comparison: { file: 'F.xlsx', sheet: 'S', aggregation: 'Aggregate by key', duplicateHandling: 'Exclude', filters: [] } },
     });
     expect(data.duplicates.map((duplicate) => duplicate.displayedKey)).toEqual(['T2']);
   });
@@ -340,8 +340,8 @@ describe('loadSheets: re-read at Run (SPEC §3, §4.8)', () => {
   const csv = (text: string) => new TextEncoder().encode(text);
   const s = (comparison: string, reference: string): Setup => ({
     ...setup(['Trade ID'], ['Notional']),
-    comparison: { file: 'Comparison.csv', sheet: comparison, aggregation: 'None', duplicateHandling: 'Exclude' },
-    reference: { file: 'Reference.csv', sheet: reference, aggregation: 'None', duplicateHandling: 'Exclude' },
+    comparison: { file: 'Comparison.csv', sheet: comparison, aggregation: 'None', duplicateHandling: 'Exclude', filters: [] },
+    reference: { file: 'Reference.csv', sheet: reference, aggregation: 'None', duplicateHandling: 'Exclude', filters: [] },
   });
 
   it('loads both sheets', () => {
@@ -373,5 +373,103 @@ describe('loadSheets: re-read at Run (SPEC §3, §4.8)', () => {
     });
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.failures.map((failure) => failure.problem)).toEqual(['row1-empty']);
+  });
+});
+
+describe('row filters (F31, SPEC §4.7 step 3)', () => {
+  const sideWith = (filters: RowFilter[], extra: Partial<Setup['comparison']> = {}): Setup['comparison'] => ({
+    file: 'F.xlsx',
+    sheet: 'S',
+    aggregation: 'None',
+    duplicateHandling: 'Exclude',
+    filters,
+    ...extra,
+  });
+  const bookIs = (value: string): RowFilter => ({ column: 'Book', condition: 'Equal to', values: [value] });
+  const NA: Value = { type: 'error', error: '#N/A' };
+
+  it('keeps the rows that pass, sets the others aside with their displayed key, and records no issue for them', () => {
+    const data = run(
+      [['T1', 'FX-LDN', 1, 'a'], ['T2', 'IR-LDN', NA, 'b'], ['T3', 'fx-ldn', 3, 'c'], [null, 'IR-NYC', 4, 'd']],
+      [['T1', 'FX-LDN', 1, 'a']],
+      { setup: { comparison: sideWith([bookIs('FX-LDN')]) } },
+    );
+    expect(data.comparison.rows.map((row) => row.row)).toEqual([2, 4]);
+    expect(data.comparison.filteredOutRows.map(({ row, displayedKey, cells }) => [row, displayedKey, cells.length])).toEqual([
+      [3, 'T2', 4],
+      [5, '(blank)', 4],
+    ]);
+    expect(data.comparison.sourceRows).toBe(4);
+    expect(data.reference.filteredOutRows).toEqual([]);
+    expect(data.dataIssues).toEqual([]);
+  });
+
+  it('lets a filter use a key column', () => {
+    const data = run([['T1', 'FX', 1, 'a'], ['T2', 'FX', 2, 'b']], [], {
+      setup: { comparison: sideWith([{ column: 'Trade ID', condition: 'Not equal to', values: ['t1'] }]) },
+    });
+    expect(data.comparison.rows.map((row) => row.displayedKey)).toEqual(['T2']);
+  });
+
+  it('prepares a side whose filters keep no row', () => {
+    const data = run([['T1', 'FX', 1, 'a'], ['T1', 'FX', 2, 'b']], [['T1', 'FX', 1, 'a']], {
+      setup: { comparison: sideWith([bookIs('ZZ')]) },
+    });
+    expect(data.comparison.rows).toEqual([]);
+    expect(data.comparison.sourceRows).toBe(2);
+    expect(data.duplicates).toEqual([]);
+    expect(data.reference.strandedKeys).toEqual(['t1']);
+  });
+
+  it('finds no duplicate when a filter removes one row of a repeated key', () => {
+    const data = run([['T1', 'FX', 1, 'a'], ['T1', 'IR', 2, 'b'], ['T2', 'FX', 3, 'c']], [], {
+      setup: { comparison: sideWith([bookIs('FX')]) },
+    });
+    expect(data.duplicates).toEqual([]);
+  });
+
+  it('pads key values over kept rows only', () => {
+    const data = run([['24', 'FX', 1, 'a'], ['00024', 'IR', 2, 'b']], [['0024', 'FX', 1, 'a']], {
+      setup: { comparison: sideWith([bookIs('FX')]) },
+    });
+    expect(data.comparison.rows.map((row) => row.keyParts)).toEqual([['0024']]);
+  });
+
+  it('records a merged compare range only for its kept rows', () => {
+    const data = run([['T1', 'FX', 100, 'a'], ['T2', 'IR', null, 'b'], ['T3', 'FX', null, 'c'], ['T4', 'IR', 7, 'd'], ['T5', 'IR', null, 'e']], [], {
+      comparisonMerges: ['C2:C4', 'C5:C6'],
+      setup: { comparison: sideWith([bookIs('FX')]) },
+    });
+    expect(issues(data, 'Merged cell in compare column')).toEqual([{ side: 'Comparison', rows: [2, 4], column: 'Notional', value: '100' }]);
+  });
+
+  describe('stranded keys (design §7.3)', () => {
+    it('pads over all rows of both sides, so 24 and 0024 are the same key', () => {
+      const kept = run([['24', 'FX', 1, 'a'], ['0024', 'IR', 2, 'b']], [['0024', 'FX', 1, 'a']], {
+        setup: { comparison: sideWith([bookIs('FX')]) },
+      });
+      expect(kept.reference.strandedKeys).toEqual([]);
+      expect(kept.comparison.strandedKeys).toEqual([]);
+
+      const removed = run([['T9', 'FX', 1, 'a'], ['0024', 'IR', 2, 'b']], [['24', 'FX', 1, 'a'], ['24', 'FX', 1, 'a']], {
+        setup: { comparison: sideWith([bookIs('FX')]) },
+      });
+      expect(removed.reference.strandedKeys).toHaveLength(1);
+      expect(removed.reference.strandedKeys).toEqual([removed.reference.rows[0]!.compositeKey]);
+    });
+
+    it('counts keys of either side, against the other side\'s filtered-out rows', () => {
+      const data = run([['T1', 'FX', 1, 'a'], ['T2', 'FX', 2, 'b'], ['T3', 'IR', 3, 'c']], [['T1', 'FX', 1, 'a'], ['T2', 'IR', 2, 'b'], ['T3', 'FX', 3, 'c']], {
+        setup: { comparison: sideWith([bookIs('FX')]), reference: sideWith([bookIs('FX')]) },
+      });
+      expect(data.comparison.strandedKeys).toEqual(['t2']);
+      expect(data.reference.strandedKeys).toEqual(['t3']);
+    });
+
+    it('is empty without filters', () => {
+      const data = run([['T1', 'FX', 1, 'a']], [['T2', 'FX', 1, 'a']]);
+      expect(data.comparison.strandedKeys).toEqual([]);
+      expect(data.comparison.filteredOutRows).toEqual([]);
+    });
   });
 });

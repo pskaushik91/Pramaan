@@ -62,3 +62,26 @@ export function unmergeAndFill(sheet: Sheet): Value[][] {
   }
   return rows;
 }
+
+/**
+ * The data rows of a sheet (SPEC §3 "Empty rows", §5): merged cells unmerged and filled, then every row below the
+ * header with at least one non-empty cell, with its physical row number. Empty rows before the last data row are
+ * listed in `skippedEmptyRows`; empty rows after it are ignored.
+ */
+export function dataRows(sheet: Sheet): { rows: { row: number; cells: Value[] }[]; skippedEmptyRows: number[] } {
+  const filled = unmergeAndFill(sheet);
+  let lastDataRow = 0;
+  for (let r = 1; r < filled.length; r++) if (!filled[r]!.every(isEmptyCell)) lastDataRow = r;
+
+  const rows: { row: number; cells: Value[] }[] = [];
+  const skippedEmptyRows: number[] = [];
+  for (let r = 1; r <= lastDataRow; r++) {
+    const cells = filled[r]!;
+    if (cells.every(isEmptyCell)) {
+      skippedEmptyRows.push(r + 1);
+      continue;
+    }
+    rows.push({ row: r + 1, cells });
+  }
+  return { rows, skippedEmptyRows };
+}

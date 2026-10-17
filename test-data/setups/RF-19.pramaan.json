@@ -1,0 +1,63 @@
+{
+  "format": "pramaan-setup",
+  "formatVersion": 2,
+  "comparison": {
+    "file": "Comparison.xlsx",
+    "sheet": "RF-19",
+    "aggregation": "None",
+    "duplicateHandling": "Exclude",
+    "filters": [
+      {
+        "column": "Counterparty",
+        "condition": "Equal to",
+        "values": [
+          "Barclays; Deutsche Bank; Lloyds"
+        ]
+      },
+      {
+        "column": "Trader",
+        "condition": "Equal to",
+        "values": [
+          "Smith, John"
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "file": "Reference.xlsx",
+    "sheet": "RF-19",
+    "aggregation": "None",
+    "duplicateHandling": "Exclude",
+    "filters": [
+      {
+        "column": "Counterparty",
+        "condition": "Not equal to",
+        "values": [
+          "HSBC; Citi"
+        ]
+      },
+      {
+        "column": "Notional",
+        "condition": "Not equal to",
+        "values": [
+          "1,250.00; 500"
+        ]
+      }
+    ]
+  },
+  "keyPairs": [
+    {
+      "comparison": "Trade ID",
+      "reference": "Trade ID"
+    }
+  ],
+  "comparePairs": [
+    {
+      "comparison": "Notional",
+      "reference": "Notional",
+      "function": null
+    }
+  ],
+  "threshold": 0,
+  "ignoreSign": false
+}

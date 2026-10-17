@@ -19,7 +19,7 @@ export function AggregationPanel() {
   const labels = useSideLabels();
   return (
     <Section
-      step={4}
+      step={5}
       title="Aggregation"
       testId="aggregation-panel"
       description="Aggregate by key groups a side's rows by the composite key before comparing."
@@ -70,7 +70,7 @@ export function SettingsPanel() {
   const setDuplicateHandling = useAppStore((state) => state.setDuplicateHandling);
   const labels = useSideLabels();
   return (
-    <Section step={6} title="Settings" testId="settings-panel">
+    <Section step={7} title="Settings" testId="settings-panel">
       <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="lg" verticalSpacing="lg">
         <TextInput
           label="Threshold"

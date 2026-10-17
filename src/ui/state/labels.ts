@@ -84,8 +84,11 @@ export const labelOf = (side: Side, labels: SideLabels): string => (side === 'Co
 /** A side status as shown: `Only in <side label>` (SPEC §8.5). */
 export const onlyInText = (label: string): string => `Only in ${label}`;
 
+/** A row's status: the engine's `RowStatus` and, in the export's Annotated Comparison only, `Filtered out` (F31, SPEC §8.5). */
+export type DisplayedStatus = RowStatus | 'Filtered out';
+
 /** A stored status as shown: the two side statuses name the side's label; the others are shown as written (SPEC §8.5). */
-export function rowStatusText(status: RowStatus, labels: SideLabels): string {
+export function rowStatusText(status: DisplayedStatus, labels: SideLabels): string {
   if (status === 'Only in Comparison') return onlyInText(labels.comparison);
   if (status === 'Only in Reference') return onlyInText(labels.reference);
   return status;

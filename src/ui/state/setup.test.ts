@@ -1,16 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import type { SetupFile } from '../../setup/setup-file';
 import {
+  addFilter,
   addPair,
   clearSide,
+  copyFilter,
+  copyTarget,
   duplicateHandlingDisabled,
   functionColumnEnabled,
   headerOptions,
   initialSetup,
   keepPairsWhereHeadersExist,
   movePair,
+  pasteValues,
   parseThreshold,
   reconcileWithFolder,
+  removeFilter,
   removePair,
   restoreSetup,
   sameFileAndSheet,
@@ -18,6 +23,9 @@ import {
   selectSheet,
   setAggregation,
   setDuplicateHandling,
+  setFilterColumn,
+  setFilterCondition,
+  setFilterValues,
   setPairFunction,
   setPairHeader,
   saveTarget,
@@ -51,6 +59,9 @@ const plain = (state: SetupState) => ({
   keyPairs: state.keyPairs.map(({ comparison, reference }) => ({ comparison, reference })),
   comparePairs: state.comparePairs.map(({ comparison, reference, function: fn }) => ({ comparison, reference, function: fn })),
 });
+
+/** A side's row filters with their ids left out, for comparing. */
+const plainFilters = (side: SetupState['comparison']) => side.filters.map(({ column, condition, values }) => ({ column, condition, values }));
 
 const MAIN: SetupFile = {
   format: 'pramaan-setup',
@@ -326,6 +337,60 @@ describe('loading a setup (SPEC §4.9)', () => {
     expect(toSetupFile(restored.state)).toEqual({ ok: true, file: MAIN });
   });
 
+  it('restores the row filters of a version 2 file, in the sheet\'s spelling, and saves them back (F31)', () => {
+    const file: SetupFile = {
+      ...MAIN,
+      formatVersion: 2,
+      comparison: { ...MAIN.comparison, filters: [{ column: 'book', condition: 'Equal to', values: ['A; B'] }] },
+      reference: { ...MAIN.reference, filters: [] },
+    };
+    const restored = restoreSetup(file, FOLDER, headersOf);
+    expect(restored.notRestored).toEqual([]);
+    expect(plainFilters(restored.state.comparison)).toEqual([{ column: 'Book', condition: 'Equal to', values: ['A; B'] }]);
+    expect(toSetupFile(restored.state)).toEqual({
+      ok: true,
+      file: { ...file, comparison: { ...file.comparison, filters: [{ column: 'Book', condition: 'Equal to', values: ['A; B'] }] } },
+    });
+  });
+
+  it('keeps a filter whose column the sheet lacks, with its column empty, and lists it (RF-14, F31)', () => {
+    const file: SetupFile = {
+      ...MAIN,
+      formatVersion: 2,
+      comparison: {
+        ...MAIN.comparison,
+        filters: [
+          { column: 'Book', condition: 'Equal to', values: ['A'] },
+          { column: 'AC Desk', condition: 'Is not null', values: [] },
+        ],
+      },
+      reference: { ...MAIN.reference, filters: [{ column: null, condition: 'Equal to', values: [] }, { column: 'Region', condition: 'Contains', values: ['x'] }] },
+    };
+    const restored = restoreSetup(file, FOLDER, headersOf);
+    expect(restored.notRestored).toEqual(['Comparison filter 2: column AC Desk', 'Reference filter 2: column Region']);
+    expect(plainFilters(restored.state.comparison)).toEqual([
+      { column: 'Book', condition: 'Equal to', values: ['A'] },
+      { column: null, condition: 'Is not null', values: [] },
+    ]);
+    expect(plainFilters(restored.state.reference)).toEqual([
+      { column: null, condition: 'Equal to', values: [] },
+      { column: null, condition: 'Contains', values: ['x'] },
+    ]);
+  });
+
+  it('keeps the filter columns of a side whose headers it can\'t judge, and empties them for a missing file (F31)', () => {
+    const file: SetupFile = {
+      ...MAIN,
+      formatVersion: 2,
+      comparison: { ...MAIN.comparison, filters: [{ column: 'Desk', condition: 'Equal to', values: ['x'] }] },
+      reference: { ...MAIN.reference, file: 'Gone.xlsx', filters: [{ column: 'Desk', condition: 'Equal to', values: ['x'] }] },
+    };
+    const restored = restoreSetup(file, FOLDER, () => null);
+    expect(restored.notRestored).toEqual([expect.stringContaining('Reference file Gone.xlsx')]);
+    expect(restored.state.comparison.filters.map((filter) => filter.column)).toEqual(['Desk']);
+    expect(restored.state.reference.filters.map((filter) => filter.column)).toEqual([null]);
+  });
+
   it('leaves a missing header empty and lists only it (UI-15)', () => {
     const file = { ...MAIN, comparePairs: [{ comparison: 'Notional', reference: 'Notional Amount', function: null }, ...MAIN.comparePairs.slice(1)] };
     const restored = restoreSetup(file, FOLDER, headersOf);
@@ -383,5 +448,163 @@ describe('loading a setup (SPEC §4.9)', () => {
   it('gives the engine empty names for a side with no file or sheet', () => {
     expect(toEngineSetup(clearSide(main(), 'reference')).reference).toMatchObject({ file: '', sheet: '' });
     expect(toEngineSetup({ ...main(), threshold: '' }).threshold).toBeNaN();
+  });
+});
+
+describe('row filters (F31, design §8.4)', () => {
+  const DESK_HEADERS = ['Trade ID', 'Desk', 'Notional'];
+  const withFilter = (condition: Parameters<typeof setFilterCondition>[3], values: string[] = [], column: string | null = 'Desk') => {
+    let state = addFilter(initialSetup(), 'comparison');
+    state = setFilterColumn(state, 'comparison', 0, column);
+    state = setFilterCondition(state, 'comparison', 0, condition);
+    return setFilterValues(state, 'comparison', 0, values);
+  };
+
+  it('starts with no filters, and adds an empty Equal to filter with a new id', () => {
+    expect(initialSetup().comparison.filters).toEqual([]);
+    const state = addFilter(addFilter(initialSetup(), 'reference'), 'reference');
+    expect(plainFilters(state.reference)).toEqual([
+      { column: null, condition: 'Equal to', values: [] },
+      { column: null, condition: 'Equal to', values: [] },
+    ]);
+    expect(state.reference.filters[0]!.id).not.toBe(state.reference.filters[1]!.id);
+    expect(state.comparison.filters).toEqual([]);
+  });
+
+  it('removes a filter by index', () => {
+    let state = addFilter(addFilter(initialSetup(), 'comparison'), 'comparison');
+    state = setFilterColumn(state, 'comparison', 1, 'Desk');
+    expect(plainFilters(removeFilter(state, 'comparison', 0).comparison).map((filter) => filter.column)).toEqual(['Desk']);
+  });
+
+  it('keeps the value when both conditions take one, as typed (F31e)', () => {
+    const values = (state: SetupState) => state.comparison.filters[0]!.values;
+    const one = withFilter('Equal to', ['Barclays; Deutsche Bank ;; Smith, John']);
+    expect(values(setFilterCondition(one, 'comparison', 0, 'Not equal to'))).toEqual(['Barclays; Deutsche Bank ;; Smith, John']);
+    expect(values(setFilterCondition(one, 'comparison', 0, 'Does not contain'))).toEqual(['Barclays; Deutsche Bank ;; Smith, John']);
+    expect(values(setFilterCondition(withFilter('Contains', ['ldn']), 'comparison', 0, 'Equal to'))).toEqual(['ldn']);
+  });
+
+  it('keeps no value when the condition takes none, and none comes back when it takes values again', () => {
+    for (const condition of ['Is null', 'Is not null', 'Is null or empty', 'Is not null or empty'] as const) {
+      expect(setFilterCondition(withFilter('Equal to', ['A; B']), 'comparison', 0, condition).comparison.filters[0]!.values).toEqual([]);
+    }
+    const none = setFilterCondition(withFilter('Equal to', ['A']), 'comparison', 0, 'Is null');
+    expect(setFilterCondition(none, 'comparison', 0, 'Equal to').comparison.filters[0]!.values).toEqual([]);
+  });
+
+  it('drops values that are blank after text cleaning, and keeps the others as typed', () => {
+    expect(withFilter('Equal to', ['FX-LDN; ']).comparison.filters[0]!.values).toEqual(['FX-LDN; ']);
+    expect(withFilter('Equal to', ['   ']).comparison.filters[0]!.values).toEqual([]);
+    expect(withFilter('Equal to', ['\n']).comparison.filters[0]!.values).toEqual([]);
+  });
+
+  it('sets the column and changes nothing else', () => {
+    const state = setFilterColumn(withFilter('Not equal to', ['A']), 'comparison', 0, null);
+    expect(plainFilters(state.comparison)).toEqual([{ column: null, condition: 'Not equal to', values: ['A'] }]);
+  });
+
+  it('turns pasted lines into values separated by semicolons, keeping commas, and drops blank lines (F31e)', () => {
+    // A column copied from Excel: one value per line, with a line break at the end.
+    expect(pasteValues('', 0, 0, 'FX-LDN\n1,250.00\n\nIR-LDN\n')).toBe('FX-LDN; 1,250.00; IR-LDN');
+    expect(pasteValues('', 0, 0, 'A\r\nB\rC\n  \r\n D ,E')).toBe('A; B; C; D ,E');
+    // Pasted after, before or in place of what the box holds, with `; ` between.
+    expect(pasteValues('HSBC', 4, 4, 'A\nB')).toBe('HSBC; A; B');
+    expect(pasteValues('HSBC; ', 6, 6, 'A\nB')).toBe('HSBC; A; B');
+    expect(pasteValues('HSBC', 0, 0, 'A\nB')).toBe('A; B; HSBC');
+    expect(pasteValues('HSBC; Citi; Lloyds', 6, 10, 'A\nB')).toBe('HSBC; A; B; Lloyds');
+    expect(pasteValues('HSBC', 0, 4, 'A\nB\n')).toBe('A; B');
+    // Text with no line break is pasted as usual by the box.
+    expect(pasteValues('HSBC', 4, 4, '; Citi')).toBeNull();
+    expect(pasteValues('', 0, 0, 'one\u2028two')).toBeNull();
+    // Several columns copied from Excel: each line keeps its first cell.
+    expect(pasteValues('', 0, 0, 'T001\tFX-LDN\nT002\tIR-NYC\n')).toBe('T001; T002');
+    expect(pasteValues('', 0, 0, '\tFX-LDN\nT002\n')).toBe('T002');
+    // Only blank lines: the box keeps what it held.
+    expect(pasteValues('HSBC', 4, 4, '\n  \n')).toBe('HSBC');
+  });
+
+  it('finds the other sheet\'s spelling of a filter\'s column, or null (copy to the other side)', () => {
+    const state = withFilter('Equal to', ['FX-LDN']);
+    expect(copyTarget(state, 'comparison', 0, ['TRADE ID', 'DESK'])).toBe('DESK');
+    expect(copyTarget(state, 'comparison', 0, ['Trade ID', 'Book'])).toBeNull();
+    expect(copyTarget(state, 'comparison', 0, null)).toBeNull();
+    expect(copyTarget(state, 'comparison', 0, ['Desk', ' desk '])).toBeNull(); // ambiguous on the other sheet
+    expect(copyTarget(withFilter('Equal to', ['x'], null), 'comparison', 0, DESK_HEADERS)).toBeNull();
+    expect(copyTarget(state, 'comparison', 5, DESK_HEADERS)).toBeNull();
+  });
+
+  it('copies a filter to the other side, appending it with a new id and the other sheet\'s spelling', () => {
+    const state = withFilter('Equal to', ['A; B']);
+    const copied = copyFilter(state, 'comparison', 0, ['Trade ID', 'DESK']);
+    expect(plainFilters(copied.reference)).toEqual([{ column: 'DESK', condition: 'Equal to', values: ['A; B'] }]);
+    expect(copied.comparison).toBe(state.comparison);
+    expect(copied.reference.filters[0]!.id).not.toBe(state.comparison.filters[0]!.id);
+    // the copy is its own: editing it leaves the original alone
+    const edited = setFilterValues(copied, 'reference', 0, ['Z']);
+    expect(edited.comparison.filters[0]!.values).toEqual(['A; B']);
+    expect(copyFilter(copied, 'reference', 0, ['Desk', 'Notional']).comparison.filters).toHaveLength(2);
+  });
+
+  it('does nothing when the other sheet lacks the column', () => {
+    const state = withFilter('Equal to', ['A']);
+    expect(copyFilter(state, 'comparison', 0, ['Trade ID'])).toBe(state);
+    expect(copyFilter(state, 'comparison', 0, null)).toBe(state);
+  });
+
+  it('keeps a filter\'s column wherever the new sheet has it, in its spelling, and empties it otherwise', () => {
+    let state = withFilter('Equal to', ['A'], 'Desk');
+    state = addFilter(state, 'comparison');
+    state = setFilterColumn(state, 'comparison', 1, 'Region');
+    const kept = keepPairsWhereHeadersExist(state, 'comparison', ['Trade ID', 'desk']);
+    expect(kept.comparison.filters.map((filter) => filter.column)).toEqual(['desk', null]);
+    expect(kept.comparison.filters.map((filter) => filter.values)).toEqual([['A'], []]);
+    // the other side is left alone
+    const other = addFilter(state, 'reference');
+    expect(keepPairsWhereHeadersExist(setFilterColumn(other, 'reference', 0, 'Desk'), 'comparison', ['Trade ID']).reference.filters[0]!.column).toBe('Desk');
+  });
+
+  it('empties the filter columns when a side is cleared', () => {
+    const state = clearSide(withFilter('Equal to', ['A']), 'comparison');
+    expect(plainFilters(state.comparison)).toEqual([{ column: null, condition: 'Equal to', values: ['A'] }]);
+  });
+
+  it('reconciles filter columns with the rescanned folder like pair headers', () => {
+    const file: SetupFile = {
+      ...MAIN,
+      formatVersion: 2,
+      comparison: { ...MAIN.comparison, filters: [{ column: 'Book', condition: 'Equal to', values: ['A'] }] },
+      reference: { ...MAIN.reference, filters: [{ column: 'Book', condition: 'Equal to', values: ['A'] }] },
+    };
+    const restored = restoreSetup(file, FOLDER, headersOf).state;
+    const renamed = (name: string, sheet: string) => (name === 'Reference.xlsx' ? ['Trade ID', 'Ledger Book', 'Notional Amt'] : headersOf(name, sheet));
+    const state = reconcileWithFolder(restored, FOLDER, renamed);
+    expect(state.comparison.filters.map((filter) => filter.column)).toEqual(['Book']);
+    expect(state.reference.filters.map((filter) => filter.column)).toEqual([null]);
+  });
+
+  it('gives the engine the filters without their ids', () => {
+    const engine = toEngineSetup(withFilter('Equal to', ['A; B']));
+    expect(engine.comparison.filters).toEqual([{ column: 'Desk', condition: 'Equal to', values: ['A; B'] }]);
+    expect(Object.keys(engine.comparison.filters[0]!).sort()).toEqual(['column', 'condition', 'values']);
+    expect(engine.reference.filters).toEqual([]);
+  });
+
+  it('Swap moves the filters with their files, and Swap, Save setup, Load, Swap gives the original back (Review Focus 3)', () => {
+    const file: SetupFile = {
+      ...MAIN,
+      formatVersion: 2,
+      comparison: { ...MAIN.comparison, filters: [{ column: 'Book', condition: 'Equal to', values: ['A; B'] }] },
+      reference: { ...MAIN.reference, filters: [{ column: 'Book', condition: 'Not equal to', values: ['C'] }] },
+    };
+    const state = restoreSetup(file, FOLDER, headersOf).state;
+    const swapped = swap(state);
+    expect(plainFilters(swapped.comparison)).toEqual([{ column: 'Book', condition: 'Not equal to', values: ['C'] }]);
+    expect(plainFilters(swapped.reference)).toEqual([{ column: 'Book', condition: 'Equal to', values: ['A; B'] }]);
+    const result = toSetupFile(swapped);
+    if (!result.ok) throw new Error(result.message);
+    const reloaded = restoreSetup(result.file, FOLDER, headersOf);
+    expect(reloaded.notRestored).toEqual([]);
+    expect(toSetupFile(swap(reloaded.state))).toEqual({ ok: true, file });
   });
 });
