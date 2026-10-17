@@ -7,6 +7,12 @@ Decision number: **F31** (owner request after Phase 5), to be recorded in `docs/
 > pivot-style (F31c: §3 decision 2, §4.1, §4.2, §5, §7.1, §7.2, §8.1) and that a semicolon separates several values in
 > `Equal to`, `Not equal to`, `In list` and `Not in list` (F31d: §4.2, §4.7, §7.1, §8.3). The warning about two
 > `Equal to` filters on one column is removed.
+>
+> **Amended 2026-10-17 (F31e).** The owner removed `In list` and `Not in list`: with several values separated by
+> semicolons, `Equal to` and `Not equal to` do the same (they are the owner's IN and NOT IN). Eight conditions remain.
+> Pasting lines into an `Equal to` or `Not equal to` box puts them in separated by `; ` (`pasteValues`), and a version
+> 2 setup file holding a removed condition loads it as `Equal to` or `Not equal to`, its values joined by `; ` (§9).
+> Where this document still describes the list conditions or their tags, F31e applies.
 
 ## 1. Problem
 
@@ -71,8 +77,8 @@ so that the two can be mapped.
 | Not equal to | Not Equal to | one | it does not equal the value |
 | Contains | LIKE | one | its **displayed text contains** the value (§4.4) |
 | Does not contain | NOT LIKE | one | its displayed text does not contain the value |
-| In list | IN | one or more | it equals any value in the list |
-| Not in list | NOT IN | one or more | it equals no value in the list |
+| ~~In list~~ | IN | — | removed by F31e: `Equal to` with several values separated by semicolons |
+| ~~Not in list~~ | NOT IN | — | removed by F31e: `Not equal to` with several values separated by semicolons |
 | Is null | IS NULL | none | it is **empty** (§4.5) |
 | Is not null | IS NOT NULL | none | it is not empty |
 | Is null or empty | IS NULL OR EMPTY | none | it is **blank** (§4.5) |
@@ -250,7 +256,7 @@ When the run had any row filter:
   applied.`).
 - **Run settings**, after Compare Pairs: one line per filter, by side, naming the side by role with its label after it
   (F27), for example `Row filter 1: Comparison (Q3 Trades)` = `AC Desk Equal to FX-LDN`;
-  `Row filter 2: Comparison (Q3 Trades)` = `Status Not in list Cancelled; Void`;
+  `Row filter 2: Comparison (Q3 Trades)` = `Status Not equal to Cancelled; Void`;
   `Row filter 1: Reference (Ledger)` = `Counterparty Is not null or empty`.
 
 Without row filters, the Summary is exactly as today.
@@ -284,20 +290,19 @@ Description: "Each side compares only the rows its filters keep. A filter can us
   matching rule; otherwise its tooltip says "<other label> has no column named AC Desk."
 - Filters are numbered 1, 2, … per side, in the order they were added. Order has no effect, so there is no
   reordering (minor call M3).
-- Changing the condition keeps the values when both conditions take values. *Amended (ruling M10, F31d):* moving to
-  In list or Not in list gives one tag per value (`listTags`, splitting at semicolons); moving from a list condition
-  to Equal to or Not equal to joins the tags with `; `; moving from a list condition to Contains or Does not contain
-  keeps the first value.
+- Changing the condition keeps the value, as typed, when both conditions take one, and drops it when the new
+  condition takes none. (Ruling M10 joined list tags with `; ` on the way to Equal to; F31e removed the list
+  conditions, so it no longer applies.)
 
 ### 8.3 The Value control
 
 | Condition | Control |
 |---|---|
-| Equal to, Not equal to | Mantine `Autocomplete`: free text, with suggestions. Several values are separated by semicolons (F31d); the suggestions narrow on the text after the last `;`, and choosing one replaces only that part, keeping the earlier parts. |
-| In list, Not in list | Mantine `TagsInput` with the same suggestions. Enter or a typed `;` adds a tag (F31d). **Commas do not split** (`1,250.00` is one value). Pasting text with line breaks or semicolons, such as a column copied from Excel, adds one tag per line or part (`parseListPaste`). |
+| Equal to, Not equal to | Mantine `Autocomplete`: free text, with suggestions. Several values are separated by semicolons (F31d); the suggestions narrow on the text after the last `;`, and choosing one replaces only that part, keeping the earlier parts. Pasted text with line breaks, such as a column copied from Excel, goes in as its non-blank lines separated by `; ` (`pasteValues`, F31e). |
+| ~~In list, Not in list~~ (removed by F31e) | Mantine `TagsInput` with the same suggestions. Enter or a typed `;` adds a tag (F31d). **Commas do not split** (`1,250.00` is one value). Pasting text with line breaks or semicolons, such as a column copied from Excel, adds one tag per line or part (`parseListPaste`). |
 | Contains, Does not contain | `TextInput` |
 
-Under the value box of these four conditions, a small dimmed note: `Separate several values with a semicolon (;).`
+Under the value box of Equal to and Not equal to (four conditions before F31e), a small dimmed note: `Separate several values with a semicolon (;).`
 (F31d), above the effect line.
 
 **Suggestions** are the distinct displayed texts of the column, from the sheet as read at selection (after
@@ -340,7 +345,7 @@ Format version **2** adds `filters` to each side's object:
   "duplicateHandling": "Exclude",
   "filters": [
     { "column": "AC Desk", "condition": "Equal to", "values": ["FX-LDN"] },
-    { "column": "Status", "condition": "Not in list", "values": ["Cancelled", "Void"] },
+    { "column": "Status", "condition": "Not equal to", "values": ["Cancelled; Void"] },
     { "column": "Counterparty", "condition": "Is not null or empty", "values": [] }
   ]
 }
@@ -469,9 +474,9 @@ spec, never by running app code).
 | RF-04 | Filter on one side only: keys whose other-side rows are filtered out become `Only in Reference`; stranded count |
 | RF-05 | A key that repeats only because of a filtered-out row is not a duplicate; no pop-up |
 | RF-06 | Equality under §8: `1,000` vs a number cell, text date vs date cell, case, `5%` |
-| RF-07 | `Not equal to` and `Not in list` keep blank cells |
+| RF-07 | `Not equal to`, with one value or several, keeps blank cells (list form before F31e) |
 | RF-08 | `Contains` / `Does not contain`: case-insensitive; literal `%`; a number cell matched on its displayed text |
-| RF-09 | `In list` and `Not in list` with one value that is in no row |
+| RF-09 | `Equal to` and `Not equal to` with several values, one of them in no row (In list and Not in list before F31e) |
 | RF-10 | `Is null` vs `Is null or empty`, and their NOT forms: empty, spaces only, `N/A`, `nil`, lone `-`, `#N/A` |
 | RF-11 | Merged cell in a filter column: every covered row is filtered as the filled value |
 | RF-12 | Filters keep no row of one side: run goes ahead; every other-side key is `Only in …` |
@@ -481,7 +486,7 @@ spec, never by running app code).
 | RF-16 | Export: Annotated Comparison `Filtered out` rows (Key, blank added columns); Summary lines and run settings |
 | RF-17 | Setup screen: effect lines and warnings of §7.1 and §7.2, the stranded-keys line, Copy enabled and disabled, suggestions |
 | RF-18 | Several filters on one column (pivot-style): keep filters combine with OR, exclude filters and other columns with AND (added for F31c) |
-| RF-19 | Several values separated by semicolons in `Equal to`, `Not equal to` and `Not in list`; commas do not split (added for F31d) |
+| RF-19 | Several values separated by semicolons in `Equal to` and `Not equal to`; commas do not split (added for F31d) |
 
 ### 13.3 End to end
 
@@ -508,7 +513,7 @@ clean), `npm run check:test-data`, `npm run test:e2e`.
 
 ## 15. Out of scope
 
-- OR between filters, other than through `In list`.
+- OR between filters, other than through several values in one `Equal to` and several keep filters on one column (F31c).
 - Wildcards, regular expressions, starts with and ends with.
 - Numeric or date ranges (greater than, between).
 - Filters that apply to both sides at once. Copy covers the common case.
