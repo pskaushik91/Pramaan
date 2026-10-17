@@ -1,15 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { keyCheck, usablePairs, type CheckSide } from './keycheck';
 import { sheet, type CellInput } from '../../tests/engine/sheets';
-import type { Aggregation, DuplicateHandling } from './types';
+import type { Aggregation, DuplicateHandling, RowFilter } from './types';
 
 const HEADERS = ['Trade ID', 'Book', 'Notional'];
 
-function side(rows: CellInput[][], options: { aggregation?: Aggregation; handling?: DuplicateHandling; headers?: CellInput[] } = {}): CheckSide {
+function side(
+  rows: CellInput[][],
+  options: { aggregation?: Aggregation; handling?: DuplicateHandling; headers?: CellInput[]; filters?: RowFilter[] } = {},
+): CheckSide {
   return {
     sheet: sheet('S', [options.headers ?? HEADERS, ...rows]),
     aggregation: options.aggregation ?? 'None',
     duplicateHandling: options.handling ?? 'Exclude',
+    filters: options.filters ?? [],
   };
 }
 
@@ -67,11 +71,42 @@ describe('keyCheck (SPEC §6.4)', () => {
   });
 
   it('is null when a sheet fails the header row checks (the message shows under its dropdown instead)', () => {
-    const empty = { sheet: sheet('S', [[null, null], ['T1', 1]]), aggregation: 'None', duplicateHandling: 'Exclude' } as const;
+    const empty: CheckSide = { sheet: sheet('S', [[null, null], ['T1', 1]]), aggregation: 'None', duplicateHandling: 'Exclude', filters: [] };
     expect(keyCheck({ comparison: empty, reference: side([['T1', 'FX', 1]]) }, pairs('Trade ID'))).toBeNull();
   });
 
   it('skips a header that appears twice in row 1 (validation reports it at Run)', () => {
     expect(usablePairs(pairs('Notional'), ['Notional', 'notional '], ['Notional'])).toEqual([]);
+  });
+
+  describe('row filters (F31, design §7.3)', () => {
+    const fx: RowFilter[] = [{ column: 'Book', condition: 'Equal to', values: ['FX'] }];
+
+    it('counts the kept rows', () => {
+      const check = keyCheck(
+        { comparison: side([['T1', 'FX', 1], ['T2', 'IR', 2], ['T3', 'FX', 3]], { filters: fx }), reference: side([['T1', 'FX', 1]]) },
+        pairs('Trade ID'),
+      )!;
+      expect(check.comparison).toMatchObject({ rows: 2, strandedKeys: 0 });
+      expect(check.reference).toMatchObject({ rows: 1, strandedKeys: 0 });
+    });
+
+    it('counts keys that match only filtered-out rows, leaving out keys the side excludes as duplicates', () => {
+      const comparison = side([['T1', 'FX', 1], ['T2', 'IR', 2], ['T3', 'IR', 3]], { filters: fx });
+      const reference = (handling: DuplicateHandling, aggregation: Aggregation = 'None') =>
+        side([['T1', 'FX', 1], ['T2', 'FX', 2], ['T2', 'FX', 2], ['T3', 'FX', 3]], { handling, aggregation });
+      expect(keyCheck({ comparison, reference: reference('Exclude') }, pairs('Trade ID'))!.reference.strandedKeys).toBe(1);
+      expect(keyCheck({ comparison, reference: reference('First occurrence') }, pairs('Trade ID'))!.reference.strandedKeys).toBe(2);
+      expect(keyCheck({ comparison, reference: reference('Exclude', 'Aggregate by key') }, pairs('Trade ID'))!.reference.strandedKeys).toBe(2);
+      expect(keyCheck({ comparison, reference: reference('Exclude') }, pairs('Trade ID'))!.comparison.strandedKeys).toBe(0);
+    });
+
+    it('ignores filters that are not complete', () => {
+      const check = keyCheck(
+        { comparison: side([['T1', 'FX', 1], ['T2', 'IR', 2]], { filters: [{ column: 'Gone', condition: 'Is null', values: [] }] }), reference: side([['T1', 'FX', 1]]) },
+        pairs('Trade ID'),
+      )!;
+      expect(check.comparison.rows).toBe(2);
+    });
   });
 });

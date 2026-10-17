@@ -6,7 +6,7 @@ Each entry gives:
 
 - **Kind**: `engine` (the comparison engine's results), `ui`, `results-screen` or `export` (checked on screen or in the exported workbook; these reuse engine results and add assertions).
 - **Files and sheets**: what the scenario adds to `Comparison.xlsx` and `Reference.xlsx` (sheets), the other files it owns, and files it uses that another scenario owns.
-- **Setup** blocks: one per run, the Setup file `setups/<run>.pramaan.json` (or the top-level `<run>.pramaan.json`), listing the Comparison and Reference file and sheet, aggregation and duplicate handling per side, the Key Pairs, the Compare Pairs with their functions, the Threshold and Ignore sign. An unfilled pair header shows as `(empty)`.
+- **Setup** blocks: one per run, the Setup file `setups/<run>.pramaan.json` (or the top-level `<run>.pramaan.json`), listing the Comparison and Reference file and sheet, aggregation and duplicate handling per side, the row filters of each side (format version 2 Setups only, F31), the Key Pairs, the Compare Pairs with their functions, the Threshold and Ignore sign. An unfilled pair header shows as `(empty)`.
 - **Expected outcome**: the SPEC section 13 expectation in words with the values that show it. The machine-readable version is `expected/<ID>.json`, the source of truth.
 - **Notes**: rulings specific to the scenario.
 
@@ -3184,3 +3184,492 @@ In WebKit (read-only folder mode), **Export to Excel** after run `EX-11` (the `M
 **Notes**
 
 Run `EX-11` reuses the `Main` Setup, because every scenario needs a run. The e2e test fixes the browser clock and time zone (for example 2027-04-01 09:30 in Asia/Kolkata), so the time stamp in the file name is known. The workbooks are compared cell by cell, not byte by byte.
+
+### RF-01 — `Equal to` on a column that is neither key nor compare, both sides, neither aggregated: only kept rows compared
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `RF-01`; `Reference.xlsx` sheets `RF-01`
+
+**Setup `RF-01`** (`setups/RF-01.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `RF-01`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `RF-01`; aggregation None; duplicate handling Exclude
+- Row filters, Comparison: 1. `Desk` Equal to `FX-LDN`
+- Row filters, Reference: 1. `Desk` Equal to `FX-LDN`
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Both sides keep rows 2 and 4 (`FX-LDN`) and filter out rows 3 and 5. `T0101` (100) and `T0103` (300) are `Found`, TRUE. `T0102` (200 against 250) and `T0104` are removed on both sides, so `T0102`'s mismatch is never compared and neither key appears anywhere. No stranded keys, no data issues.
+
+**Notes**
+
+Ruling (applies to every RF scenario): `prepared.<side>.rows` lists the kept rows only and `filteredOutRows` the rows the row filters removed; `sourceRows` counts both. Both sides carry `filteredOutRows`, and the summary its `filteredOutRows` and `strandedKeys`, whenever the Setup has a row filter on either side.
+
+### RF-02 — Comparison aggregated, filter on an unrelated column changes the Sum (the pivot case)
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `RF-02`; `Reference.xlsx` sheets `RF-02`
+
+**Setup `RF-02`** (`setups/RF-02.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `RF-02`; aggregation Aggregate by key; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `RF-02`; aggregation None; duplicate handling Exclude
+- Row filters, Comparison: 1. `Type` Equal to `Spot`
+- Row filters, Reference: none
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional` (Sum)
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Comparison is aggregated with Sum and keeps rows 2 and 4 (`Spot`); rows 3 and 5 (`Fwd`) are filtered out. Group `T0201` (rows 2 and 4) sums to 100 + 25 = 125 (not 175), TRUE against the Reference 125. `T0202` has only a filtered-out Comparison row, so it is `Only in Reference` (an exception) and counts as 1 Reference stranded key.
+
+**Notes**
+
+Ruling (applies to every RF scenario): `prepared.<side>.rows` lists the kept rows only and `filteredOutRows` the rows the row filters removed; `sourceRows` counts both. Both sides carry `filteredOutRows`, and the summary its `filteredOutRows` and `strandedKeys`, whenever the Setup has a row filter on either side. On the aggregated side, `rows` lists the kept rows with their own values and `groups` the groups of kept rows (as in the AG scenarios).
+
+### RF-03 — Two filters on one side (`AC Desk` Equal to, `AC Type` Equal to): AND
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `RF-03`; `Reference.xlsx` sheets `RF-03`
+
+**Setup `RF-03`** (`setups/RF-03.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `RF-03`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `RF-03`; aggregation None; duplicate handling Exclude
+- Row filters, Comparison: 1. `Desk` Equal to `FX-LDN`; 2. `Type` Equal to `Spot`
+- Row filters, Reference: none
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Comparison keeps only the rows that pass both filters: rows 2 and 5 (`FX-LDN`, `Spot`). Row 3 fails Type and row 4 fails Desk, so both are filtered out. `T0301` and `T0304` are `Found`, TRUE. No stranded keys.
+
+**Notes**
+
+Ruling (applies to every RF scenario): `prepared.<side>.rows` lists the kept rows only and `filteredOutRows` the rows the row filters removed; `sourceRows` counts both. Both sides carry `filteredOutRows`, and the summary its `filteredOutRows` and `strandedKeys`, whenever the Setup has a row filter on either side.
+
+### RF-04 — Filter on one side only: keys whose other-side rows are filtered out become `Only in Reference`; stranded count
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `RF-04`; `Reference.xlsx` sheets `RF-04`
+
+**Setup `RF-04`** (`setups/RF-04.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `RF-04`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `RF-04`; aggregation None; duplicate handling Exclude
+- Row filters, Comparison: 1. `Desk` Equal to `FX-LDN`
+- Row filters, Reference: none
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Only the Comparison side has a filter (Desk Equal to `FX-LDN`): it keeps rows 2 and 4 and filters out row 3 (`T0402`). `T0401` and `T0403` are `Found`, TRUE. The Reference keeps all 4 rows: `T0402` and `T0404` are `Only in Reference` (exceptions). `T0402` matches only a filtered-out Comparison row, so the Reference side has 1 stranded key; `T0404` is in no Comparison row and is not stranded. The live key check reads `✓ Key is unique in both files (2 and 4 rows)` and `⚠ 1 key in Reference.xlsx matches only rows that the row filters removed from Comparison.xlsx. It will show as Only in Reference.xlsx.`
+
+**Notes**
+
+Ruling (applies to every RF scenario): `prepared.<side>.rows` lists the kept rows only and `filteredOutRows` the rows the row filters removed; `sourceRows` counts both. Both sides carry `filteredOutRows`, and the summary its `filteredOutRows` and `strandedKeys`, whenever the Setup has a row filter on either side.
+
+### RF-05 — A key that repeats only because of a filtered-out row is not a duplicate; no pop-up
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `RF-05`; `Reference.xlsx` sheets `RF-05`
+
+**Setup `RF-05`** (`setups/RF-05.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `RF-05`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `RF-05`; aggregation None; duplicate handling Exclude
+- Row filters, Comparison: 1. `Status` Not equal to `Cancelled`
+- Row filters, Reference: none
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Comparison filters out row 3 (`T0501`, `Cancelled`, 999), so `T0501` no longer repeats: no duplicate keys and no duplicate pop-up. `T0501` (100) and `T0502` (200) are `Found`, TRUE. No stranded keys (`T0501` also has a kept Comparison row).
+
+**Notes**
+
+Ruling (applies to every RF scenario): `prepared.<side>.rows` lists the kept rows only and `filteredOutRows` the rows the row filters removed; `sourceRows` counts both. Both sides carry `filteredOutRows`, and the summary its `filteredOutRows` and `strandedKeys`, whenever the Setup has a row filter on either side.
+
+### RF-06 — Equality under §8: `1,000` vs a number cell, text date vs date cell, case, `5%`
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `RF-06`; `Reference.xlsx` sheets `RF-06`
+
+**Setup `RF-06`** (`setups/RF-06.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `RF-06`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `RF-06`; aggregation None; duplicate handling Exclude
+- Row filters, Comparison: 1. `Ref` Equal to `1,000; 15/03/2027; fx-ldn; 5%`
+- Row filters, Reference: none
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Comparison filter Ref Equal to `1,000; 15/03/2027; fx-ldn; 5%`. Kept: row 2 (number 1000 equals `1,000`), row 3 (date cell 15/03/2027 equals `15/03/2027`), row 4 (`FX-LDN` equals `fx-ldn`, case ignored), row 5 (0.05 shown as `5%` equals `5%`). Filtered out: row 6 (`1000.5` is not 1000, and read as a date serial it is not 15/03/2027), row 7 (`14/03/2027`), row 8 (`FX-LDNX`), row 9 (blank, which never equals a value). `T0601` to `T0604` are `Found`, TRUE; no exceptions, no stranded keys.
+
+**Notes**
+
+Ruling (applies to every RF scenario): `prepared.<side>.rows` lists the kept rows only and `filteredOutRows` the rows the row filters removed; `sourceRows` counts both. Both sides carry `filteredOutRows`, and the summary its `filteredOutRows` and `strandedKeys`, whenever the Setup has a row filter on either side.
+
+### RF-07 — `Not equal to`, with one value or several, keeps blank cells
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `RF-07`; `Reference.xlsx` sheets `RF-07`
+
+**Setup `RF-07`** (`setups/RF-07.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `RF-07`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `RF-07`; aggregation None; duplicate handling Exclude
+- Row filters, Comparison: 1. `Status` Not equal to `Cancelled`
+- Row filters, Reference: 1. `Status` Not equal to `Cancelled; Void`
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Comparison Status Not equal to `Cancelled` filters out row 3 only: the empty cell (row 4), the spaces (row 5) and `N/A` (row 6) are blank, never equal a value, and are kept. Reference Status Not equal to `Cancelled; Void` filters out row 3 only and keeps the empty cell (row 4). `T0701` and `T0703` are `Found`, TRUE; `T0704` and `T0705` are `Only in Comparison`; `T0702` is removed on both sides and appears nowhere. No stranded keys on either side.
+
+**Notes**
+
+Ruling (applies to every RF scenario): `prepared.<side>.rows` lists the kept rows only and `filteredOutRows` the rows the row filters removed; `sourceRows` counts both. Both sides carry `filteredOutRows`, and the summary its `filteredOutRows` and `strandedKeys`, whenever the Setup has a row filter on either side.
+
+### RF-08 — `Contains` / `Does not contain`: case-insensitive; literal `%`; a number cell matched on its displayed text
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `RF-08`; `Reference.xlsx` sheets `RF-08`
+
+**Setup `RF-08`** (`setups/RF-08.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `RF-08`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `RF-08`; aggregation None; duplicate handling Exclude
+- Row filters, Comparison: 1. `Desk` Contains `ldn`
+- Row filters, Reference: 1. `Notional` Contains `1,250,000`
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Setup `RF-08-not`** (`setups/RF-08-not.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `RF-08`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `RF-08`; aggregation None; duplicate handling Exclude
+- Row filters, Comparison: 1. `Desk` Does not contain `LDN`
+- Row filters, Reference: none
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Setup `RF-08-percent`** (`setups/RF-08-percent.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `RF-08`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `RF-08`; aggregation None; duplicate handling Exclude
+- Row filters, Comparison: 1. `Desk` Contains `5%`
+- Row filters, Reference: none
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Notional is formatted `#,##0.00` on both sides. Run `RF-08`: Comparison Desk Contains `ldn` keeps rows 2 (`FX-LDN`) and 3 (`fx-ldn-2`), case ignored; the empty Desk (row 6) contains nothing. Reference Notional Contains `1,250,000` keeps rows 2 and 4 (shown `1,250,000.00`) but not row 3 (shown `1,250.00`). `T0801` is `Found`, TRUE; `T0802` is `Only in Comparison` (Comparison stranded 1); `T0803` is `Only in Reference` (Reference stranded 1). Run `RF-08-not`: Desk Does not contain `LDN` keeps rows 4 to 6 (`T0803` to `T0805`, the empty Desk included); 3 `Found`, TRUE; `T0801` and `T0802` are `Only in Reference`, both stranded. Run `RF-08-percent`: Desk Contains `5%` keeps row 5 (`T0804`) only (`%` is an ordinary character); 1 `Found`, TRUE; the other 4 keys are `Only in Reference`, all stranded.
+
+**Notes**
+
+Ruling (applies to every RF scenario): `prepared.<side>.rows` lists the kept rows only and `filteredOutRows` the rows the row filters removed; `sourceRows` counts both. Both sides carry `filteredOutRows`, and the summary its `filteredOutRows` and `strandedKeys`, whenever the Setup has a row filter on either side.
+
+### RF-09 — `Equal to` and `Not equal to` with several values, one of them in no row
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `RF-09`; `Reference.xlsx` sheets `RF-09`
+
+**Setup `RF-09`** (`setups/RF-09.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `RF-09`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `RF-09`; aggregation None; duplicate handling Exclude
+- Row filters, Comparison: 1. `Desk` Equal to `FX-LDN; EQ-TKY`
+- Row filters, Reference: 1. `Desk` Not equal to `IR-NYC; CR-HKG`
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Comparison Desk Equal to `FX-LDN; EQ-TKY` keeps rows 2 and 5; Reference Desk Not equal to `IR-NYC; CR-HKG` keeps rows 2, 3 and 5. `T0901` and `T0904` are `Found`, TRUE; `T0902` is `Only in Reference` (Reference stranded 1); `T0903` is removed on both sides. The Row filters section reads `Keeps 2 of 4 rows` and `⚠ 1 of 2 values is not in Desk: EQ-TKY. Keeps 2 of 4 rows.` for Comparison, and `Keeps 3 of 4 rows` and `⚠ 1 of 2 values is not in Desk: CR-HKG. Keeps 3 of 4 rows.` for Reference.
+
+**Notes**
+
+Ruling (applies to every RF scenario): `prepared.<side>.rows` lists the kept rows only and `filteredOutRows` the rows the row filters removed; `sourceRows` counts both. Both sides carry `filteredOutRows`, and the summary its `filteredOutRows` and `strandedKeys`, whenever the Setup has a row filter on either side.
+
+### RF-10 — `Is null` vs `Is null or empty`, and their NOT forms: empty, spaces only, `N/A`, `nil`, lone `-`, `#N/A`
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `RF-10`; `Reference.xlsx` sheets `RF-10`
+
+**Setup `RF-10-null`** (`setups/RF-10-null.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `RF-10`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `RF-10`; aggregation None; duplicate handling Exclude
+- Row filters, Comparison: 1. `Note` Is null
+- Row filters, Reference: none
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Setup `RF-10-not-null`** (`setups/RF-10-not-null.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `RF-10`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `RF-10`; aggregation None; duplicate handling Exclude
+- Row filters, Comparison: 1. `Note` Is not null
+- Row filters, Reference: none
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Setup `RF-10-null-or-empty`** (`setups/RF-10-null-or-empty.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `RF-10`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `RF-10`; aggregation None; duplicate handling Exclude
+- Row filters, Comparison: 1. `Note` Is null or empty
+- Row filters, Reference: none
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Setup `RF-10-not-null-or-empty`** (`setups/RF-10-not-null-or-empty.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `RF-10`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `RF-10`; aggregation None; duplicate handling Exclude
+- Row filters, Comparison: 1. `Note` Is not null or empty
+- Row filters, Reference: none
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+One run per null condition on the Comparison column Note. `RF-10-null` keeps `T1001` (empty) only; `RF-10-not-null` keeps `T1002` to `T1007`; `RF-10-null-or-empty` keeps `T1001` to `T1004` (empty, spaces only, `N/A`, `nil`); `RF-10-not-null-or-empty` keeps `T1005` to `T1007` (a lone `-` is 0 and `#N/A` is an error, neither is blank). The kept keys are `Found`, TRUE; every other key is `Only in Reference` and stranded. The `#N/A` in Note raises no data issue, since Note is neither a key nor a compare column.
+
+**Notes**
+
+Ruling (applies to every RF scenario): `prepared.<side>.rows` lists the kept rows only and `filteredOutRows` the rows the row filters removed; `sourceRows` counts both. Both sides carry `filteredOutRows`, and the summary its `filteredOutRows` and `strandedKeys`, whenever the Setup has a row filter on either side.
+
+### RF-11 — Merged cell in a filter column: every covered row is filtered as the filled value
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `RF-11`; `Reference.xlsx` sheets `RF-11`
+
+**Setup `RF-11`** (`setups/RF-11.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `RF-11`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `RF-11`; aggregation None; duplicate handling Exclude
+- Row filters, Comparison: 1. `Desk` Equal to `FX-LDN`
+- Row filters, Reference: none
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Comparison Desk B2:B4 is merged with `FX-LDN`. After unmerging, rows 2 to 4 hold `FX-LDN` and pass Desk Equal to `FX-LDN`; row 5 (`IR-LDN`) is filtered out. `T1101` to `T1103` are `Found`, TRUE. No data issue: the merged range is in a filter column, not a compare column.
+
+**Notes**
+
+Ruling (applies to every RF scenario): `prepared.<side>.rows` lists the kept rows only and `filteredOutRows` the rows the row filters removed; `sourceRows` counts both. Both sides carry `filteredOutRows`, and the summary its `filteredOutRows` and `strandedKeys`, whenever the Setup has a row filter on either side.
+
+### RF-12 — Filters keep no row of one side: run goes ahead; every other-side key is `Only in …`
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `RF-12`; `Reference.xlsx` sheets `RF-12`
+
+**Setup `RF-12`** (`setups/RF-12.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `RF-12`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `RF-12`; aggregation None; duplicate handling Exclude
+- Row filters, Comparison: 1. `Desk` Equal to `ZZ`
+- Row filters, Reference: none
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Comparison Desk Equal to `ZZ` keeps no row (both rows filtered out). The run is not blocked: the grid is empty, Comparison compares 0 rows, and both Reference keys `T1201` and `T1202` are `Only in Reference` (exceptions), both stranded.
+
+**Notes**
+
+Ruling (applies to every RF scenario): `prepared.<side>.rows` lists the kept rows only and `filteredOutRows` the rows the row filters removed; `sourceRows` counts both. Both sides carry `filteredOutRows`, and the summary its `filteredOutRows` and `strandedKeys`, whenever the Setup has a row filter on either side.
+
+### RF-13 — Validation: no column, column not in row 1, column twice in row 1, value missing, only semicolons (blocked)
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `RF-13`; `Reference.xlsx` sheets `RF-13`
+
+**Setup `RF-13`** (`setups/RF-13.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `RF-13`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `RF-13`; aggregation None; duplicate handling Exclude
+- Row filters, Comparison: 1. (empty) Equal to `x`; 2. `Region` Equal to `x`; 3. `Desk` Equal to `FX-LDN`
+- Row filters, Reference: 1. `Desk` Equal to (no value); 2. `Desk` Not equal to ` ; ;`
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+The run is blocked with five Row filters failures, each naming the side and the filter number: `Row filters, Comparison filter 1: choose a column.`, `Row filters, Comparison filter 2: the column Region is not in row 1 of RF-13.`, `Row filters, Comparison filter 3: the column Desk appears more than once in row 1 of RF-13.`, `Row filters, Reference filter 1: enter a value for Equal to.` and `Row filters, Reference filter 2: enter a value for Not equal to.` (its value ` ; ;` holds only semicolons and spaces, so no value is left). The Comparison sheet has `Desk` twice, but the pairs use `Trade ID` and `Notional`, so no pair failure is raised.
+
+**Notes**
+
+Run `RF-13` is marked `allowMissing` because its filters name a missing column (`null`) and a column that is not in row 1 (`Region`) on purpose; the check of filter columns is skipped for it.
+
+### RF-14 — Setup file: v1 loads with no filters; v2 save and load round-trip; Swap exchanges the lists; a missing column on load
+
+- **Kind:** ui
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Reference.xlsx`
+
+**Setup `RF-14`** (`setups/RF-14.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `RF-09`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `RF-09`; aggregation None; duplicate handling Exclude
+- Row filters, Comparison: 1. `Desk` Equal to `FX-LDN; EQ-TKY`; 2. `Desk` Is not null
+- Row filters, Reference: 1. `Desk` Not equal to `IR-NYC`
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Loading Setup `RF-14` (the RF-09 sheets) and saving it again gives the same version 2 file. Swap moves the Comparison filters to the Reference side and the Reference filter to the Comparison side; Swap twice gives the Setup back.
+
+**Notes**
+
+Run `RF-14` uses the sheets of RF-09.
+
+### RF-15 — Data issues are not recorded for filtered-out rows (an `#N/A` in a compare column of a removed row)
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `RF-15`; `Reference.xlsx` sheets `RF-15`
+
+**Setup `RF-15`** (`setups/RF-15.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `RF-15`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `RF-15`; aggregation None; duplicate handling Exclude
+- Row filters, Comparison: 1. `Desk` Equal to `FX-LDN`
+- Row filters, Reference: 1. `Desk` Equal to `FX-LDN`
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Both sides filter out row 3 (`T1502`, whose Notional is the error `#N/A`). `T1501` is `Found`, TRUE. No data issue is recorded: the `#N/A` is only in filtered-out rows.
+
+**Notes**
+
+Ruling (applies to every RF scenario): `prepared.<side>.rows` lists the kept rows only and `filteredOutRows` the rows the row filters removed; `sourceRows` counts both. Both sides carry `filteredOutRows`, and the summary its `filteredOutRows` and `strandedKeys`, whenever the Setup has a row filter on either side.
+
+### RF-16 — Export: Annotated Comparison `Filtered out` rows (Key, blank added columns); Summary lines and run settings
+
+- **Kind:** export
+- **Files and sheets:** none of its own
+- **Uses (owned by another scenario):** `Comparison.xlsx`, `Reference.xlsx`
+
+**Setup `RF-16`** (`setups/RF-16.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `RF-04`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `RF-04`; aggregation None; duplicate handling Exclude
+- Row filters, Comparison: 1. `Desk` Equal to `FX-LDN`
+- Row filters, Reference: none
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Run `RF-16` (the RF-04 Setup) gives the results of RF-04. In the export, the Annotated Comparison row for source row 3 has Key `T0402`, Key Status `Filtered out`, a blank Duplicate Note, and blank `Notional_Reference.xlsx` and `Notional_Match` cells with no fill. The Summary sheet has the row filter lines and run settings.
+
+**Notes**
+
+Run `RF-16` reuses the Setup of run `RF-04`.
+
+### RF-17 — Setup screen: effect lines and warnings of §7.1 and §7.2, the stranded-keys line, Copy enabled and disabled, suggestions
+
+- **Kind:** ui
+- **Files and sheets:** `Comparison.xlsx` sheets `RF-17`; `Reference.xlsx` sheets `RF-17`
+
+**Setup `RF-17`** (`setups/RF-17.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `RF-17`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `RF-17`; aggregation None; duplicate handling Exclude
+- Row filters, Comparison: 1. `Desk` Equal to `FX-LDN`; 2. `Desk` Equal to `IR-LDN`; 3. `Desk` Is not null; 4. `Desk` Contains `%LDN`; 5. `Type` Equal to `Swap`; 6. (empty) Equal to (no value); 7. `Type` Equal to (no value)
+- Row filters, Reference: none
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+The Comparison Row filters section shows one effect line per filter: `✓ Keeps 2 of 4 rows.`; `✓ Keeps 1 of 4 rows.` (filter 2 on the same column as filter 1 gets no warning: owner ruling F31c); `ⓘ Removes no rows.`; the wildcard hint for `%LDN`; `⚠ Swap is not in Type. No row passes this filter. It removes all 4 rows.`; `Choose a column.`; `Enter a value.` Its total is `⚠ The row filters keep no rows of Comparison.xlsx.`: on Desk, filters 1, 2 and 4 keep and filter 3 excludes, so T1701 to T1703 pass Desk; but Type has only filter 5 (Equal to `Swap`), which keeps no row. The Reference side has no filters (`All 4 rows`). The live key check warns that all 4 Reference keys match only filtered-out Comparison rows. Run is blocked by filters 6 and 7.
+
+**Notes**
+
+Run `RF-17` is marked `allowMissing` because filter 6 has no column on purpose. Filters 6 and 7 are incomplete, so they are left out of the total and the key check, and they block the run (`Row filters, Comparison filter 6: choose a column.` and `Row filters, Comparison filter 7: enter a value for Equal to.`).
+
+### RF-18 — Several filters on one column (pivot-style): keep filters combine with OR, exclude filters and other columns with AND
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `RF-18`; `Reference.xlsx` sheets `RF-18`
+
+**Setup `RF-18`** (`setups/RF-18.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `RF-18`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `RF-18`; aggregation None; duplicate handling Exclude
+- Row filters, Comparison: 1. `Counterparty` Equal to `Barclays`; 2. `Counterparty` Equal to `Deutsche Bank`; 3. `Counterparty` Not equal to `HSBC`; 4. `Desk` Equal to `FX-LDN`
+- Row filters, Reference: none
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Owner ruling F31c. The Comparison filters 1 and 2 (Equal to `Barclays`, Equal to `Deutsche Bank`) keep rows and filter 3 (Not equal to `HSBC`) excludes rows, all on Counterparty: a row passes Counterparty when it is `Barclays` or `Deutsche Bank` and not `HSBC` (rows 2, 3 and 7). Filter 4 is on Desk, so it applies as well (rows 2 to 6). Kept: rows 2 and 3 (`T1801`, `T1802`); filtered out: rows 4 to 7. Each effect line counts its filter on its own, with no warning: `✓ Keeps 2 of 6 rows.`, `✓ Keeps 1 of 6 rows.`, `✓ Keeps 5 of 6 rows.` (the empty cell is kept), `✓ Keeps 5 of 6 rows.`; the total is `Keeps 2 of 6 rows`. `T1801` and `T1802` are `Found`, TRUE; `T1803` and `T1806` are `Only in Reference`, both stranded.
+
+**Notes**
+
+Ruling (applies to every RF scenario): `prepared.<side>.rows` lists the kept rows only and `filteredOutRows` the rows the row filters removed; `sourceRows` counts both. Both sides carry `filteredOutRows`, and the summary its `filteredOutRows` and `strandedKeys`, whenever the Setup has a row filter on either side.
+
+### RF-19 — Several values separated by semicolons in `Equal to` and `Not equal to`; commas do not split
+
+- **Kind:** engine
+- **Files and sheets:** `Comparison.xlsx` sheets `RF-19`; `Reference.xlsx` sheets `RF-19`
+
+**Setup `RF-19`** (`setups/RF-19.pramaan.json`)
+
+- Comparison: file `Comparison.xlsx`, sheet `RF-19`; aggregation None; duplicate handling Exclude
+- Reference: file `Reference.xlsx`, sheet `RF-19`; aggregation None; duplicate handling Exclude
+- Row filters, Comparison: 1. `Counterparty` Equal to `Barclays; Deutsche Bank; Lloyds`; 2. `Trader` Equal to `Smith, John`
+- Row filters, Reference: 1. `Counterparty` Not equal to `HSBC; Citi`; 2. `Notional` Not equal to `1,250.00; 500`
+- Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
+- Compare Pairs: Comparison `Notional` = Reference `Notional`
+- Threshold: 0; Ignore sign: off
+
+**Expected outcome**
+
+Owner ruling F31d. Comparison filter 1, Counterparty Equal to `Barclays; Deutsche Bank; Lloyds`, keeps a row equal to any of the three: rows 2 to 4; `Lloyds` is in no row, so its line is `⚠ 1 of 3 values is not in Counterparty: Lloyds. Keeps 3 of 5 rows.` Filter 2, Trader Equal to `Smith, John`, is one value (a comma does not split): rows 2, 3, 5 and 6, `✓ Keeps 4 of 5 rows.` Comparison keeps rows 2 and 3 (`Keeps 2 of 5 rows`). Reference filter 1, Counterparty Not equal to `HSBC; Citi`, removes rows 5 and 6; filter 2, Notional Not equal to `1,250.00; 500`, removes row 6 (500) and row 7 (1250 equals `1,250.00`). Each reads `✓ Keeps 4 of 6 rows.`; Reference keeps rows 2 to 4 (`Keeps 3 of 6 rows`). `T1901` and `T1902` are `Found`, TRUE; `T1903` is `Only in Reference`, stranded (its Comparison row 4 was removed). The Run settings show the values as stored, for example `Counterparty Equal to Barclays; Deutsche Bank; Lloyds`.
+
+**Notes**
+
+Ruling (applies to every RF scenario): `prepared.<side>.rows` lists the kept rows only and `filteredOutRows` the rows the row filters removed; `sourceRows` counts both. Both sides carry `filteredOutRows`, and the summary its `filteredOutRows` and `strandedKeys`, whenever the Setup has a row filter on either side.

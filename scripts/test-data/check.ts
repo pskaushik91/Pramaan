@@ -249,7 +249,9 @@ class TestDataChecker {
     // A run marked allowMissing names a missing file or sheet on purpose (a validation scenario).
     if (allowMissing) return result.data;
     for (const side of ['comparison', 'reference'] as const) {
-      this.checkSetupSheet(scenario, runName, side, result.data[side].file, result.data[side].sheet);
+      const { file, sheet } = result.data[side];
+      this.checkSetupSheet(scenario, runName, side, file, sheet);
+      if (result.data.formatVersion === 2) this.checkFilterColumns(scenario, runName, side, file, sheet, result.data[side].filters);
     }
     return result.data;
   }
@@ -263,6 +265,19 @@ class TestDataChecker {
     for (const s of this.opts.scenarios) for (const f of s.files ?? []) add(f);
     for (const f of specialFiles()) add(f);
     return paths;
+  }
+
+  /** Each non-null filter column must be a header in row 1 of its sheet (F31). */
+  private checkFilterColumns(scenario: Scenario, runName: string, side: string, file: string, sheet: string, filters: readonly { column: string | null }[]): void {
+    const actual = this.listing.get(nfc(file));
+    if (actual === undefined || this.exempt.has(nfc(file))) return; // reported by checkSetupSheet, or unreadable by design
+    const loaded = this.loadSheet(actual, sheet);
+    if ('problem' in loaded) return; // reported by checkSetupSheet
+    for (const { column } of filters) {
+      if (column !== null && !loaded.sheet.headers.has(normaliseHeader(column))) {
+        this.problem(scenario.id, `run "${runName}": ${side} filter column "${column}" is not in row 1 of the ${side} sheet`);
+      }
+    }
   }
 
   private checkSetupSheet(scenario: Scenario, runName: string, side: string, file: string, sheet: string): void {
@@ -547,6 +562,11 @@ class TestDataChecker {
         checkRows(s.name, 'group', g.rows);
         checkHeaders(s.name, 'group values', Object.keys(g.values));
       }
+      checkRows(s.name, 'filteredOutRows', s.prepared.filteredOutRows ?? []);
+      const kept = new Set(s.prepared.rows.map((r) => r.row));
+      for (const row of s.prepared.filteredOutRows ?? []) {
+        if (kept.has(row)) this.problem(id, `${label}: ${s.name} row ${row} is both a prepared row and a filtered-out row`);
+      }
     }
     for (const issue of exp.dataIssues) {
       checkRows(issue.side, `data issue "${issue.type}"`, issue.rows);
@@ -623,9 +643,16 @@ class TestDataChecker {
     ] as const) {
       const sideName = name === 'comparison' ? 'Comparison' : 'Reference';
       want(`${name}.sourceRows`, side.sourceRows, prepared.sourceRows, `prepared.${name}.sourceRows`);
-      if (prepared.sourceRows !== prepared.rows.length) {
-        this.problem(id, `${label}: prepared.${name}.sourceRows is ${prepared.sourceRows}, but there are ${prepared.rows.length} prepared ${sideName} rows (summary.${name}.sourceRows counts them)`);
+      // With row filters (F31) the source rows are the kept (prepared) rows plus the filtered-out rows.
+      const removed = prepared.filteredOutRows?.length ?? 0;
+      if (prepared.sourceRows !== prepared.rows.length + removed) {
+        this.problem(id, `${label}: prepared.${name}.sourceRows is ${prepared.sourceRows}, but there are ${prepared.rows.length} prepared ${sideName} rows and ${removed} filtered-out rows (summary.${name}.sourceRows counts them)`);
       }
+      const filterCounts = [prepared.filteredOutRows, side.filteredOutRows, side.strandedKeys].filter((v) => v !== undefined).length;
+      if (filterCounts !== 0 && filterCounts !== 3) {
+        this.problem(id, `${label}: prepared.${name}.filteredOutRows, summary.${name}.filteredOutRows and summary.${name}.strandedKeys must be given together`);
+      }
+      if (side.filteredOutRows !== undefined) want(`${name}.filteredOutRows`, side.filteredOutRows, removed, `prepared.${name}.filteredOutRows`);
       want(`${name}.comparedRows`, side.comparedRows, compared, 'Found plus the side\'s Only in keys (C12)');
       const repeating = exp.duplicates.filter((d) => d.repeatsOn.includes(sideName));
       want(`${name}.duplicateKeys`, side.duplicateKeys, repeating.length, `the duplicates repeating on ${sideName}`);
@@ -636,6 +663,7 @@ class TestDataChecker {
   /** Cross-field structure of a `full` expectation against its Setup (no SPEC rule is applied). */
   private checkStructure(id: string, exp: Extract<RunExpectation, { scope: 'full' }>, setup: SetupFile): void {
     const label = `run "${exp.run}"`;
+    const filtered = setup.formatVersion === 2 && (setup.comparison.filters.length > 0 || setup.reference.filters.length > 0);
     for (const [name, side, prepared] of [
       ['Comparison', setup.comparison, exp.prepared.comparison],
       ['Reference', setup.reference, exp.prepared.reference],
@@ -643,6 +671,8 @@ class TestDataChecker {
       const aggregated = side.aggregation === 'Aggregate by key';
       if (aggregated && prepared.groups === undefined) this.problem(id, `${label}: ${name} is aggregated but has no groups`);
       if (!aggregated && prepared.groups !== undefined) this.problem(id, `${label}: ${name} is not aggregated but has groups`);
+      if (filtered && prepared.filteredOutRows === undefined) this.problem(id, `${label}: the Setup has row filters, but ${name} has no filteredOutRows`);
+      if (!filtered && prepared.filteredOutRows !== undefined) this.problem(id, `${label}: the Setup has no row filters, but ${name} has filteredOutRows`);
     }
 
     for (const d of exp.duplicates) {

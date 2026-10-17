@@ -16,7 +16,7 @@ export function Section({ step, title, description, actions, children, testId, d
       <Stack gap="lg">
         <Group justify="space-between" align="flex-start" wrap="nowrap">
           <Group gap="sm" align="flex-start" wrap="nowrap">
-            <Badge size="lg" circle variant="light" mt={2}>
+            <Badge size="lg" circle variant="light" mt={2} style={{ flexShrink: 0 }} data-testid="section-step">
               {step}
             </Badge>
             <div>

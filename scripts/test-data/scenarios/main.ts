@@ -12,7 +12,7 @@
  * Expected results are in `test-data/expected/IN-*.json`, worked out by hand.
  */
 import type { CellValue, FileSpec, Scenario, SheetData } from '../model';
-import type { SetupFile } from '../setup-schema';
+import type { SetupFileV1 } from '../setup-schema';
 
 /** One cell: what the workbooks store, and the text the CSV copy holds (the Excel display). */
 interface MainCell {
@@ -99,7 +99,7 @@ const mainComparison = sheet(COMPARISON_HEADERS, comparisonRows);
 const mainReference = sheet(REFERENCE_HEADERS, referenceRows);
 
 /** The Setup of run `Main` (SPEC §13 defaults: Threshold 0, Ignore sign off, no aggregation, Exclude). */
-function mainSetup(files: { comparison: string; reference: string; comparisonSheet: string; referenceSheet: string }): SetupFile {
+function mainSetup(files: { comparison: string; reference: string; comparisonSheet: string; referenceSheet: string }): SetupFileV1 {
   return {
     format: 'pramaan-setup',
     formatVersion: 1,
@@ -121,11 +121,11 @@ function mainSetup(files: { comparison: string; reference: string; comparisonShe
 }
 
 /** The Setup of run `Main` (xlsx); scenarios that only reuse `Main` give their own run this Setup. */
-export const mainXlsxSetup = (): SetupFile =>
+export const mainXlsxSetup = (): SetupFileV1 =>
   mainSetup({ comparison: 'Comparison.xlsx', reference: 'Reference.xlsx', comparisonSheet: 'Main', referenceSheet: 'Main' });
 
 /** The Setup of run `Main-csv` (IN-03); UI scenarios that only reuse the CSV copy give their own run this Setup. */
-export const mainCsvSetup = (): SetupFile =>
+export const mainCsvSetup = (): SetupFileV1 =>
   mainSetup({ comparison: 'Comparison.csv', reference: 'Reference.csv', comparisonSheet: 'Comparison', referenceSheet: 'Reference' });
 
 /** The records of `Comparison.csv` (header record first), as fresh arrays a scenario may edit (UI-17). */

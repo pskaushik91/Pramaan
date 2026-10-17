@@ -29,8 +29,18 @@ export function DuplicateReview() {
       if (!run) return null;
       const { setup: runSetup, sheets } = run;
       return duplicateReview({
-        comparison: { sheet: sheets.comparison, aggregation: runSetup.comparison.aggregation, duplicateHandling: runSetup.comparison.duplicateHandling },
-        reference: { sheet: sheets.reference, aggregation: runSetup.reference.aggregation, duplicateHandling: runSetup.reference.duplicateHandling },
+        comparison: {
+          sheet: sheets.comparison,
+          aggregation: runSetup.comparison.aggregation,
+          duplicateHandling: runSetup.comparison.duplicateHandling,
+          filters: runSetup.comparison.filters,
+        },
+        reference: {
+          sheet: sheets.reference,
+          aggregation: runSetup.reference.aggregation,
+          duplicateHandling: runSetup.reference.duplicateHandling,
+          filters: runSetup.reference.filters,
+        },
         keyPairs: runSetup.keyPairs,
         comparePairs: runSetup.comparePairs,
         settings: { threshold: runSetup.threshold, ignoreSign: runSetup.ignoreSign },

@@ -5,6 +5,7 @@ import { UNSUPPORTED_BROWSER_MESSAGE } from '../folder';
 import { DuplicatePopup } from './components/DuplicatePopup';
 import { DuplicateReview } from './components/DuplicateReview';
 import { FilesPanel } from './components/FilesPanel';
+import { FiltersPanel } from './components/FiltersPanel';
 import { FolderPanel } from './components/FolderPanel';
 import { ExampleKey } from './components/ExampleKey';
 import { KeyCheckPanel } from './components/KeyCheckPanel';
@@ -66,13 +67,14 @@ function SetupScreen() {
       <Stack gap="lg">
         <FolderPanel />
         <FilesPanel />
-        <Section step={3} title="Key Pairs" testId="key-pairs-panel" description="Pairs of headers that build the composite key, in key part order.">
+        <FiltersPanel />
+        <Section step={4} title="Key Pairs" testId="key-pairs-panel" description="Pairs of headers that build the composite key, in key part order.">
           <PairsTable table="keyPairs" />
           <ExampleKey />
           <KeyCheckPanel />
         </Section>
         <AggregationPanel />
-        <Section step={5} title="Compare Pairs" testId="compare-pairs-panel" description="Pairs of headers whose values are compared, in results column order.">
+        <Section step={6} title="Compare Pairs" testId="compare-pairs-panel" description="Pairs of headers whose values are compared, in results column order.">
           <PairsTable table="comparePairs" />
         </Section>
         <SettingsPanel />

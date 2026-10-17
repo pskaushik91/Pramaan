@@ -3,7 +3,7 @@
  * (SPEC §6.5), and the notes added at the owner's request (F19, F20, F22, F24). Pure functions. A line about one side
  * names it by its side label (decision F26); `side` on a line stays the role, for the buttons that act on it.
  */
-import { rangeReference, type DuplicateCounts, type KeyCheck, type KeyCheckSide, type Sheet, type Side } from '../../engine';
+import { cleanText, filterValues, rangeReference, type DuplicateCounts, type FilterCheck, type KeyCheck, type KeyCheckSide, type RowFilter, type Sheet, type Side } from '../../engine';
 import { labelOf, type SideLabels } from './labels';
 
 /** A count with a thousands separator, the same in every browser (`1,204`; phase 0 ruling R21). */
@@ -18,6 +18,7 @@ export type KeyCheckLine =
   | { kind: 'side-unique'; side: 'Comparison' | 'Reference'; text: string }
   | { kind: 'duplicates'; side: 'Comparison' | 'Reference'; text: string }
   | { kind: 'groups'; side: 'Comparison' | 'Reference'; text: string }
+  | { kind: 'stranded'; side: 'Comparison' | 'Reference'; text: string }
   | { kind: 'long-numeric-id'; text: string };
 
 function sideLine(side: Side, check: KeyCheckSide, labels: SideLabels): KeyCheckLine {
@@ -40,10 +41,27 @@ function sideLine(side: Side, check: KeyCheckSide, labels: SideLabels): KeyCheck
   return { kind: 'side-unique', side, text: `✓ Key is unique in ${label} (${formatCount(check.rows)} ${plural(check.rows, 'row', 'rows')})` };
 }
 
+/** The stranded keys lines (design §7.3): keys of a side that match only rows the row filters removed from the other. */
+function strandedLines(comparison: KeyCheckSide, reference: KeyCheckSide, labels: SideLabels): KeyCheckLine[] {
+  const line = (side: Side, count: number): KeyCheckLine[] => {
+    if (count === 0) return [];
+    const own = labelOf(side, labels);
+    const other = labelOf(side === 'Comparison' ? 'Reference' : 'Comparison', labels);
+    const text =
+      count === 1
+        ? `⚠ 1 key in ${own} matches only rows that the row filters removed from ${other}. It will show as Only in ${own}.`
+        : `⚠ ${formatCount(count)} keys in ${own} match only rows that the row filters removed from ${other}. They will show as Only in ${own}.`;
+    return [{ kind: 'stranded', side, text }];
+  };
+  return [...line('Comparison', comparison.strandedKeys), ...line('Reference', reference.strandedKeys)];
+}
+
 /**
  * The live key check's status lines (SPEC §6.4). When neither side is aggregated and the key is unique on both, one
  * line says so. Otherwise each side has its own line: its duplicates (with the side's handling), its groups after
- * aggregation, or that its key is unique. A warning follows for each key column holding long numeric IDs.
+ * aggregation, or that its key is unique. A warning follows for each side with keys that match only rows the row
+ * filters removed from the other side (F31, design §7.3), Comparison first, and one for each key column holding long
+ * numeric IDs.
  */
 export function keyCheckLines(check: KeyCheck, labels: SideLabels): KeyCheckLine[] {
   const { comparison, reference } = check;
@@ -54,6 +72,7 @@ export function keyCheckLines(check: KeyCheck, labels: SideLabels): KeyCheckLine
   } else {
     lines.push(sideLine('Comparison', comparison, labels), sideLine('Reference', reference, labels));
   }
+  lines.push(...strandedLines(comparison, reference, labels));
   const columns = [...new Set([...comparison.longNumericIdColumns, ...reference.longNumericIdColumns])];
   for (const column of columns) {
     lines.push({
@@ -132,4 +151,60 @@ export function mergedCellsNote(sheet: Pick<Sheet, 'merges'>): string | null {
 export function savedSetupNotice(fileName: string, where: 'folder' | 'download', folderName: string, refreshLabel: string): string {
   if (where === 'folder') return `Saved ${fileName} to the folder ${folderName}.`;
   return `Saved ${fileName} to your Downloads folder, because Pramaan can't save into the folder ${folderName} here. To have it offered next time, move it into ${folderName} (replacing any older setup file there) and click ${refreshLabel}.`;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Row filters (F31, design §7.1, §7.2)
+
+/** At most this many missing values are named in a filter's line; the rest are shown as `…`. */
+const MISSING_VALUES_NAMED = 5;
+
+/** The warning for values that equal no cell of the column: the one-value form, or `k of n values …`. `given` counts the filter's values after splitting at semicolons. */
+function missingValuesWarning(missing: readonly string[], given: number, column: string): string {
+  const named = missing.map(cleanText);
+  if (given === 1) return `${named[0]} is not in ${column}.`;
+  const shown = named.slice(0, MISSING_VALUES_NAMED).join(', ') + (named.length > MISSING_VALUES_NAMED ? ', …' : '.');
+  const count = `${formatCount(named.length)} of ${formatCount(given)} values ${named.length === 1 ? 'is' : 'are'}`;
+  return `${count} not in ${column}: ${shown}`;
+}
+
+/**
+ * The line under each filter (design §7.1), one per filter, in order. A filter that is not complete says what it
+ * needs. Otherwise the line is the icon, then the warning about missing values, then the count sentence, then the
+ * wildcard hint. `filters` are the same filters `check` was made for; each is counted on its own. The values of an
+ * equality condition are counted after splitting at semicolons (owner ruling F31d), so `Barclays; Lloyds` is a list.
+ */
+export function filterEffectLines(check: FilterCheck, filters: readonly RowFilter[]): string[] {
+  return check.filters.map((effect, index) => {
+    if (effect.incomplete === 'column') return 'Choose a column.';
+    if (effect.incomplete === 'value') return 'Enter a value.';
+    const filter = filters[index]!;
+    const column = filter.column ?? '';
+    const warnings: string[] = [];
+    if (effect.missingValues.length > 0) {
+      warnings.push(missingValuesWarning(effect.missingValues, filterValues(filter).length, column));
+    }
+    const noRowPasses = effect.kept === 0 && check.rows > 0;
+    const removesNone = effect.kept === check.rows;
+    const count = noRowPasses
+      ? `No row passes this filter. It removes all ${formatCount(check.rows)} ${plural(check.rows, 'row', 'rows')}.`
+      : removesNone
+        ? 'Removes no rows.'
+        : `Keeps ${formatCount(effect.kept)} of ${formatCount(check.rows)} ${plural(check.rows, 'row', 'rows')}.`;
+    const icon = warnings.length > 0 || noRowPasses ? '⚠' : removesNone ? 'ⓘ' : '✓';
+    const hint = effect.wildcardHint ? ['Contains finds the text anywhere. %, *, _ and ? are not wildcards.'] : [];
+    return [icon, ...warnings, count, ...hint].join(' ');
+  });
+}
+
+/**
+ * A side's total next to its heading (design §7.2): `All N rows` with no complete filter, `Keeps K of N rows` with the
+ * side's complete filters together, or a warning when they keep no row (it does not block the run). `label` is the
+ * side's label.
+ */
+export function filterTotalLine(check: FilterCheck, label: string): string {
+  const rows = `${formatCount(check.rows)} ${plural(check.rows, 'row', 'rows')}`;
+  if (!check.filters.some((effect) => effect.incomplete === null)) return `All ${rows}`;
+  if (check.kept === 0 && check.rows > 0) return `⚠ The row filters keep no rows of ${label}.`;
+  return `Keeps ${formatCount(check.kept)} of ${rows}`;
 }

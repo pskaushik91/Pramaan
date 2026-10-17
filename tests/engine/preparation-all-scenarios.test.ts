@@ -8,6 +8,7 @@ import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { ExpectedFile, RunExpectation } from '../../scripts/test-data/expected-schema';
+import { hasFilters } from '../../src/engine';
 import {
   TEST_DATA,
   dataIssuesShape,
@@ -45,10 +46,11 @@ describe.each(runs)('$id run $run.run', ({ run, expectation }) => {
     expect(outcome.kind).toBe('prepared');
     if (outcome.kind !== 'prepared') return;
     const { setup, prepared } = outcome;
-    expect(preparedSideShape(prepared.comparison, sideHeaders(setup, 'comparison'), mode)).toEqual(
+    const filtered = hasFilters(setup);
+    expect(preparedSideShape(prepared.comparison, sideHeaders(setup, 'comparison'), mode, filtered)).toEqual(
       expectedSideShape(expectation.prepared.comparison, mode),
     );
-    expect(preparedSideShape(prepared.reference, sideHeaders(setup, 'reference'), mode)).toEqual(
+    expect(preparedSideShape(prepared.reference, sideHeaders(setup, 'reference'), mode, filtered)).toEqual(
       expectedSideShape(expectation.prepared.reference, mode),
     );
     expect(dataIssuesShape(prepared.dataIssues, mode)).toEqual(

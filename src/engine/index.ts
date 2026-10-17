@@ -29,11 +29,27 @@ export {
   listSheets,
   readSheet,
 } from './workbook';
-export { checkHeaderRow, headerTexts, rangeReference } from './sheet';
+export { checkHeaderRow, dataRows, headerTexts, rangeReference } from './sheet';
+export {
+  type FilterCheck,
+  type FilterEffect,
+  applyFilters,
+  cellPasses,
+  columnSuggestions,
+  conditionValues,
+  filterCheck,
+  filterColumn,
+  filterValues,
+  storedFilterValues,
+  hasFilters,
+  isComplete,
+  valueEquals,
+} from './filters';
 export { displayText } from './values';
 export { BLANK_DISPLAYED_KEY, compositeKey, displayedKey, escapeKeyPart, keyText, padKeyText, padLength } from './keys';
 export {
   type DuplicateKey,
+  type FilteredOutRow,
   type LoadResult,
   type PreparedData,
   type PreparedRow,

@@ -1,0 +1,18 @@
+{
+  "id": "RF-16",
+  "kind": "export",
+  "runs": [
+    {
+      "run": "RF-16",
+      "scope": "sameResultsAs",
+      "sameResultsAs": "RF-04"
+    }
+  ],
+  "references": ["RF-04"],
+  "assertions": [
+    {
+      "type": "behaviour",
+      "description": "Run RF-16 (the RF-04 Setup: sheet RF-04; Key Pair Trade ID; Compare Pair Notional; Comparison row filter Desk Equal to FX-LDN; Reference no row filters), export, open the Annotated Comparison sheet with ExcelJS. Header row: Key, Key Status, Duplicate Note, Trade ID, Desk, Notional, Notional_Reference.xlsx, Notional_Match. Every Comparison source row is included in source row order (rows 2 to 4 of the sheet). Row 3 (source row 3, filtered out by the row filter) is exactly: Key T0402 (its displayed key, from its own values), Key Status Filtered out, Duplicate Note empty, Trade ID T0402, Desk IR-LDN, Notional 2 (a number), Notional_Reference.xlsx empty, Notional_Match empty, and no cell of the row has a fill. Rows 2 and 4 are Found rows: Key T0401 and T0403, Key Status Found, Duplicate Note empty, Notional 1 and 3, Notional_Reference.xlsx 1 and 3, Notional_Match TRUE. The Summary sheet (Section / Item / Value) has, beside the rows it has without row filters: Row counts / Comparison.xlsx: Removed by row filters = 1 (and Reference.xlsx: Removed by row filters = 0); Key counts / Only in Reference.xlsx, of which match rows the row filters removed from Comparison.xlsx = 1; Run settings / Row filter 1: Comparison (Comparison.xlsx) = Desk Equal to FX-LDN, after the Compare Pair rows; Note / Hidden and filtered rows = Neither sheet has rows hidden or filtered in Excel. The row filters were then applied."
+    }
+  ]
+}

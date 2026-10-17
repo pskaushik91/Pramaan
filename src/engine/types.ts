@@ -40,11 +40,32 @@ export type Aggregation = 'None' | 'Aggregate by key';
 export type DuplicateHandling = 'Exclude' | 'First occurrence' | 'Last occurrence';
 export type AggregationFunction = 'Sum' | 'Count' | 'Min' | 'Max' | 'Avg';
 
+/** The ten row filter conditions (F31), stored and shown exactly like this. */
+export const FILTER_CONDITIONS = [
+  'Equal to',
+  'Not equal to',
+  'Contains',
+  'Does not contain',
+  'Is null',
+  'Is not null',
+  'Is null or empty',
+  'Is not null or empty',
+] as const;
+export type FilterCondition = (typeof FILTER_CONDITIONS)[number];
+
+/** A row filter (F31): a condition on one column of one side's sheet. `values` are stored as typed. */
+export interface RowFilter {
+  column: string | null;
+  condition: FilterCondition;
+  values: string[];
+}
+
 export interface SideSetup {
   file: string;
   sheet: string;
   aggregation: Aggregation;
   duplicateHandling: DuplicateHandling;
+  filters: RowFilter[];
 }
 
 export interface KeyPair {
@@ -102,9 +123,17 @@ export type ValidationProblem =
   | 'header-in-both-tables'
   | 'threshold-invalid'
   | 'aggregation-function-missing'
-  | 'aggregation-needs-numbers';
+  | 'aggregation-needs-numbers'
+  | 'filter-missing-column'
+  | 'filter-missing-value';
 
-export type ValidationTable = 'Key Pairs' | 'Compare Pairs' | 'Settings' | 'Comparison sheet' | 'Reference sheet';
+export type ValidationTable =
+  | 'Key Pairs'
+  | 'Compare Pairs'
+  | 'Settings'
+  | 'Comparison sheet'
+  | 'Reference sheet'
+  | 'Row filters';
 
 /** A problem that stops the run (SPEC §4.8). */
 export interface ValidationFailure {
@@ -112,6 +141,8 @@ export interface ValidationFailure {
   table: ValidationTable;
   /** 1-based row of the pairing table, for pair-row failures. */
   row?: number;
+  /** The side, for failures of a Row filters entry. */
+  side?: Side;
   header?: string;
   message: string;
 }

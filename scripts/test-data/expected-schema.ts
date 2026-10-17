@@ -68,6 +68,9 @@ const sidePreparedSchema = z.strictObject({
   skippedEmptyRows: rowNumbers,
   rows: z.array(preparedRowSchema),
   groups: z.array(groupSchema).optional(), // required iff side aggregated
+  // Rows the side's row filters removed (F31), in source row order. Given on both sides exactly when the run's Setup
+  // has a row filter on either side; `sourceRows` then counts the kept rows plus these.
+  filteredOutRows: rowNumbers.optional(),
 });
 export type SidePrepared = z.infer<typeof sidePreparedSchema>;
 
@@ -117,6 +120,10 @@ const sideCountsSchema = z.strictObject({
   comparedRows: z.number().int().nonnegative(),
   duplicateKeys: z.number().int().nonnegative(),
   duplicateRows: z.number().int().nonnegative(),
+  // Given on both sides exactly when the run's Setup has a row filter (F31): the rows removed by the side's row
+  // filters, and the side's `Only in` keys that match only rows the other side's row filters removed (SPEC §6.4).
+  filteredOutRows: z.number().int().nonnegative().optional(),
+  strandedKeys: z.number().int().nonnegative().optional(),
 });
 
 const summarySchema = z.strictObject({
@@ -148,13 +155,16 @@ export const validationProblemSchema = z.enum([
   'threshold-invalid',
   'aggregation-function-missing',
   'aggregation-needs-numbers',
+  'filter-missing-column',
+  'filter-missing-value',
 ]);
 export type ValidationProblem = z.infer<typeof validationProblemSchema>;
 
 const validationFailureSchema = z.strictObject({
   problem: validationProblemSchema,
-  table: z.enum(['Key Pairs', 'Compare Pairs', 'Settings', 'Comparison sheet', 'Reference sheet']).optional(),
-  row: z.number().int().positive().optional(),
+  table: z.enum(['Key Pairs', 'Compare Pairs', 'Settings', 'Comparison sheet', 'Reference sheet', 'Row filters']).optional(),
+  row: z.number().int().positive().optional(), // the pair row, or the filter's number on its side
+  side: sideSchema.optional(), // the side of a Row filters failure
   header: z.string().optional(),
   message: z.string().optional(), // only where SPEC quotes it verbatim
   mustMention: z.array(z.string()),
@@ -198,6 +208,15 @@ const assertionSchema = z.discriminatedUnion('type', [
   // `lines` must appear in the live key check; they are not a complete list (other lines may also be shown).
   z.strictObject({ type: z.literal('liveKeyCheck'), run: z.string(), lines: z.array(z.string()) }),
   z.strictObject({ type: z.literal('duplicatePopup'), run: z.string(), text: z.string().nullable() }),
+  // One side's Row filters section for a run's Setup (F31, SPEC §4.2a): the total next to the side's heading and every
+  // filter's effect line, in filter order (complete list).
+  z.strictObject({
+    type: z.literal('filterLines'),
+    run: z.string(),
+    side: sideSchema,
+    total: z.string(),
+    lines: z.array(z.string()),
+  }),
   // Each side's label for a run's Setup (decision F26, SPEC §2), as the results and the export name the sides.
   z.strictObject({ type: z.literal('sideLabels'), run: z.string(), comparison: z.string(), reference: z.string() }),
   z.strictObject({ type: z.literal('exportFileName'), run: z.string(), pattern: z.string() }), // regex

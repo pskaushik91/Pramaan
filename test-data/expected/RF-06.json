@@ -1,0 +1,79 @@
+{
+  "id": "RF-06",
+  "kind": "engine",
+  "runs": [
+    {
+      "run": "RF-06",
+      "scope": "full",
+      "prepared": {
+        "comparison": {
+          "sourceRows": 8,
+          "skippedEmptyRows": [],
+          "rows": [
+            { "row": 2, "keyParts": ["T0601"], "displayedKey": "T0601", "status": "Found", "values": { "Notional": { "type": "number", "number": 1, "display": "1" } } },
+            { "row": 3, "keyParts": ["T0602"], "displayedKey": "T0602", "status": "Found", "values": { "Notional": { "type": "number", "number": 2, "display": "2" } } },
+            { "row": 4, "keyParts": ["T0603"], "displayedKey": "T0603", "status": "Found", "values": { "Notional": { "type": "number", "number": 3, "display": "3" } } },
+            { "row": 5, "keyParts": ["T0604"], "displayedKey": "T0604", "status": "Found", "values": { "Notional": { "type": "number", "number": 4, "display": "4" } } }
+          ],
+          "filteredOutRows": [6, 7, 8, 9]
+        },
+        "reference": {
+          "sourceRows": 4,
+          "skippedEmptyRows": [],
+          "rows": [
+            { "row": 2, "keyParts": ["T0601"], "displayedKey": "T0601", "status": "Found", "values": { "Notional": { "type": "number", "number": 1, "display": "1" } } },
+            { "row": 3, "keyParts": ["T0602"], "displayedKey": "T0602", "status": "Found", "values": { "Notional": { "type": "number", "number": 2, "display": "2" } } },
+            { "row": 4, "keyParts": ["T0603"], "displayedKey": "T0603", "status": "Found", "values": { "Notional": { "type": "number", "number": 3, "display": "3" } } },
+            { "row": 5, "keyParts": ["T0604"], "displayedKey": "T0604", "status": "Found", "values": { "Notional": { "type": "number", "number": 4, "display": "4" } } }
+          ],
+          "filteredOutRows": []
+        }
+      },
+      "dataIssues": [],
+      "duplicates": [],
+      "grid": [
+        {
+          "key": "T0601", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 1, "display": "1" }, "comparison": { "type": "number", "number": 1, "display": "1" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [2], "reference": [2] }
+        },
+        {
+          "key": "T0602", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 2, "display": "2" }, "comparison": { "type": "number", "number": 2, "display": "2" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [3], "reference": [3] }
+        },
+        {
+          "key": "T0603", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 3, "display": "3" }, "comparison": { "type": "number", "number": 3, "display": "3" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [4], "reference": [4] }
+        },
+        {
+          "key": "T0604", "keyStatus": "Found", "duplicateNote": "", "allMatch": true,
+          "columns": [
+            { "column": "Notional", "reference": { "type": "number", "number": 4, "display": "4" }, "comparison": { "type": "number", "number": 4, "display": "4" }, "match": true }
+          ],
+          "sourceRows": { "comparison": [5], "reference": [5] }
+        }
+      ],
+      "exceptions": [],
+      "summary": {
+        "comparison": { "sourceRows": 8, "comparedRows": 4, "duplicateKeys": 0, "duplicateRows": 0, "filteredOutRows": 4, "strandedKeys": 0 },
+        "reference": { "sourceRows": 4, "comparedRows": 4, "duplicateKeys": 0, "duplicateRows": 0, "filteredOutRows": 0, "strandedKeys": 0 },
+        "found": 4,
+        "onlyInComparison": 0,
+        "onlyInReference": 0,
+        "duplicateExcludedKeys": 0,
+        "duplicateNotUsedRows": 0,
+        "mismatchesByColumn": { "Notional": 0 },
+        "allMatchFalse": 0,
+        "dataIssuesByType": {}
+      }
+    }
+  ]
+}

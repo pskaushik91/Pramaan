@@ -107,6 +107,7 @@ describe('labelled phrases (F26)', () => {
     expect(rowStatusText('Only in Reference', labels)).toBe('Only in B');
     expect(rowStatusText('Found', labels)).toBe('Found');
     expect(rowStatusText('Duplicate (not used)', labels)).toBe('Duplicate (not used)');
+    expect(rowStatusText('Filtered out', labels)).toBe('Filtered out');
   });
 
   it('words a Duplicate Note with the labels (F26)', () => {

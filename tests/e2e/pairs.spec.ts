@@ -20,13 +20,13 @@ import {
 import { expectedSetup, expectResults } from './support/expect-results';
 import { loadExpected } from '../engine/harness';
 import type { Page } from '@playwright/test';
+import type { Setup } from '../../src/engine';
+import { setupFileOf } from '../../src/setup/setup-file';
 
 const where = (browserName: string) => (browserName === 'chromium' ? 'folder' : 'download');
 
-/** The Setup the app ran, as a setup file's contents. */
-function asSetupFile(setup: object) {
-  return { format: 'pramaan-setup', formatVersion: 1, ...setup };
-}
+/** The Setup the app ran, as a setup file's contents (format version 1 without row filters, F31 M5). */
+const asSetupFile = (setup: Setup) => setupFileOf(setup);
 
 async function rowValues(page: Page, table: 'Key Pairs' | 'Compare Pairs') {
   const count = await page.getByTestId(table === 'Key Pairs' ? 'keyPairs-row' : 'comparePairs-row').count();
