@@ -9,17 +9,14 @@ import { BLANK, type FilterCondition, type RowFilter, type Setup, type Value } f
 import { datePartText, displayText, isEmptyCell } from './values';
 import type { Sheet } from './workbook';
 
-/** How many values a condition takes: none, exactly one, or a list of one or more. */
-export function conditionValues(condition: FilterCondition): 'none' | 'one' | 'list' {
+/** How many values a condition takes: none, or one (which may hold several values separated by semicolons, F31d). */
+export function conditionValues(condition: FilterCondition): 'none' | 'one' {
   switch (condition) {
     case 'Equal to':
     case 'Not equal to':
     case 'Contains':
     case 'Does not contain':
       return 'one';
-    case 'In list':
-    case 'Not in list':
-      return 'list';
     case 'Is null':
     case 'Is not null':
     case 'Is null or empty':
@@ -28,24 +25,21 @@ export function conditionValues(condition: FilterCondition): 'none' | 'one' | 'l
   }
 }
 
-/** `Equal to`, `Not equal to`, `In list` and `Not in list`: the conditions that use equality (SPEC §4.2a). */
-const EQUALITY_CONDITIONS: ReadonlySet<FilterCondition> = new Set(['Equal to', 'Not equal to', 'In list', 'Not in list']);
+/** `Equal to` and `Not equal to`: the conditions that use equality (SPEC §4.2a). */
+const EQUALITY_CONDITIONS: ReadonlySet<FilterCondition> = new Set(['Equal to', 'Not equal to']);
 
 /**
  * The stored values that count, as typed: blank values are dropped, a one-value condition uses only the first, a
  * none-condition none. The Run settings show these (owner ruling F31d).
  */
 export function storedFilterValues(filter: RowFilter): string[] {
-  const kind = conditionValues(filter.condition);
-  if (kind === 'none') return [];
-  const given = kind === 'one' ? filter.values.slice(0, 1) : filter.values;
-  return given.filter((v) => !isBlankText(v));
+  if (conditionValues(filter.condition) === 'none') return [];
+  return filter.values.slice(0, 1).filter((v) => !isBlankText(v));
 }
 
 /**
- * The values a filter uses (SPEC §4.2a): the stored values that count; in `Equal to`, `Not equal to`, `In list` and
- * `Not in list`, each split at every semicolon, each part cleaned (SPEC §8.1) and empty parts dropped (owner ruling
- * F31d). A comma never splits, so `1,250.00` and `Smith, John` stay one value. A part equal to an earlier one, ignoring
+ * The values a filter uses (SPEC §4.2a): the stored value that counts; in `Equal to` and `Not equal to`, split at every
+ * semicolon, each part cleaned (SPEC §8.1) and empty parts dropped (owner ruling F31d). A comma never splits, so `1,250.00` and `Smith, John` stay one value. A part equal to an earlier one, ignoring
  * case, is left out (ruling M11), so `Lloyds; Lloyds` is one value. `Contains` and `Does not contain` take a semicolon
  * as it is.
  */
@@ -64,10 +58,10 @@ export function filterValues(filter: RowFilter): string[] {
 }
 
 /**
- * The conditions that keep the rows they name (owner ruling F31c). The others (`Not equal to`, `Not in list`, `Does
- * not contain`, `Is not null`, `Is not null or empty`) exclude the rows they name.
+ * The conditions that keep the rows they name (owner ruling F31c). The others (`Not equal to`, `Does not contain`,
+ * `Is not null`, `Is not null or empty`) exclude the rows they name.
  */
-const KEEP_CONDITIONS: ReadonlySet<FilterCondition> = new Set(['Equal to', 'In list', 'Contains', 'Is null', 'Is null or empty']);
+const KEEP_CONDITIONS: ReadonlySet<FilterCondition> = new Set(['Equal to', 'Contains', 'Is null', 'Is null or empty']);
 
 /** The one column the filter names, or null when it names none, none matches, or the header is ambiguous. */
 export function filterColumn(headers: readonly string[], filter: RowFilter): number | null {
@@ -129,10 +123,6 @@ export function cellPasses(cell: Value, filter: RowFilter, date1904: boolean): b
       return values.some((v) => contains(cell, v));
     case 'Does not contain':
       return !values.some((v) => contains(cell, v));
-    case 'In list':
-      return values.some((v) => valueEquals(cell, v, date1904));
-    case 'Not in list':
-      return !values.some((v) => valueEquals(cell, v, date1904));
     case 'Is null':
       return cell.type === 'blank';
     case 'Is not null':
@@ -175,7 +165,7 @@ function indexCache(rows: readonly { cells: Value[] }[], date1904: boolean): (co
 
 /**
  * Whether each row passes one filter. An equality condition is decided once per equality class of the column, through
- * the column's index, so a long `In list` costs one lookup per value rather than one comparison per row and value.
+ * the column's index, so a long list of values costs one lookup per value rather than one comparison per row and value.
  */
 function rowPasses(rows: readonly { cells: Value[] }[], { filter, column }: ActiveFilter, indexOf: (column: number) => ColumnIndex, date1904: boolean): boolean[] {
   if (EQUALITY_CONDITIONS.has(filter.condition)) {
@@ -252,7 +242,7 @@ export interface FilterEffect {
   incomplete: 'column' | 'value' | null;
   /** Rows that pass this filter alone (0 when it is not complete). */
   kept: number;
-  /** The values (after splitting at semicolons) of an `Equal to`, `Not equal to`, `In list` or `Not in list` filter that equal no cell of the column. */
+  /** The values (after splitting at semicolons) of an `Equal to` or `Not equal to` filter that equal no cell of the column. */
   missingValues: string[];
   /** A `Contains` or `Does not contain` filter that keeps no row and whose value starts or ends with `%`, `*`, `_` or `?`. */
   wildcardHint: boolean;
@@ -418,14 +408,14 @@ class ColumnIndex {
     }
   }
 
-  /** Whether each class passes an `Equal to`, `Not equal to`, `In list` or `Not in list` filter. */
+  /** Whether each class passes an `Equal to` or `Not equal to` filter. */
   classPasses(filter: RowFilter): boolean[] {
     return this.passesFor(filter, filterValues(filter).map((value) => this.matches(value)));
   }
 
   /** Whether each class passes the filter, given the classes each of its values matches. */
   passesFor(filter: RowFilter, matched: readonly (readonly number[])[]): boolean[] {
-    const negated = filter.condition === 'Not equal to' || filter.condition === 'Not in list';
+    const negated = filter.condition === 'Not equal to';
     const passes = this.classes.map(() => negated);
     for (const ids of matched) for (const id of ids) passes[id] = !negated;
     return passes;

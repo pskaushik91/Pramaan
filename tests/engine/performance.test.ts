@@ -3,8 +3,8 @@
  * - Phase 1: preparing 1,000 rows per side takes under 1 second in Node.
  * - Phase 2: a full run at 1,000 rows per side (re-read, validation, preparation, duplicate handling, aggregation
  *   and comparison) takes under 2 seconds in Node.
- * - Row filters (F31): the live checks must update within 300 ms (UI-19), also with a long `In list` pasted from a
- *   column of IDs.
+ * - Row filters (F31): the live checks must update within 300 ms (UI-19), also with a long `Equal to` list pasted
+ *   from a column of IDs (values separated by semicolons, F31d, F31e).
  * The large test workbooks hold about 1,200 rows per side (UI-19). The times include reading both files, except for
  * the live checks, which work on sheets already read.
  */
@@ -68,7 +68,7 @@ describe('performance', () => {
     expect(elapsed).toBeLessThan(2000);
   });
 
-  it('checks a 1,000-value In list on Trade ID of UI-19 (filter check and live key check) in under 300 ms', () => {
+  it('checks Equal to with 1,000 values on Trade ID of UI-19 (filter check and live key check) in under 300 ms', () => {
     const setup = setupOfFile(loadSetup('UI-19'));
     const read = (side: 'comparison' | 'reference') => {
       const bytes = readTestFile(setup[side].file);
@@ -81,7 +81,7 @@ describe('performance', () => {
     const column = headerTexts(comparison).indexOf('Trade ID');
     const ids = [...new Set(dataRows(comparison).rows.map((row) => displayText(row.cells[column]!)))].slice(0, 1000);
     expect(ids).toHaveLength(1000);
-    const filters: RowFilter[] = [{ column: 'Trade ID', condition: 'In list', values: ids }];
+    const filters: RowFilter[] = [{ column: 'Trade ID', condition: 'Equal to', values: [ids.join('; ')] }];
 
     const start = performance.now();
     const check = filterCheck(comparison, filters);
@@ -97,7 +97,7 @@ describe('performance', () => {
     expect(check.filters[0]!.missingValues).toEqual([]);
     expect(check.kept).toBeGreaterThanOrEqual(1000);
     expect(keys?.comparison.rows).toBe(check.kept);
-    console.log(`UI-19 In list of 1,000 Trade IDs: filter check and live key check in ${elapsed.toFixed(0)} ms, ${check.kept} rows kept`);
+    console.log(`UI-19 Equal to with 1,000 Trade IDs: filter check and live key check in ${elapsed.toFixed(0)} ms, ${check.kept} rows kept`);
     expect(elapsed).toBeLessThan(300);
   });
 });

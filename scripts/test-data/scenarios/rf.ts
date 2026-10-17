@@ -228,9 +228,9 @@ export const rfScenarios: Scenario[] = [
       ],
       [ID_NOTIONAL, ['T0601', n(1)], ['T0602', n(2)], ['T0603', n(3)], ['T0604', n(4)]],
     ),
-    runs: [{ name: 'RF-06', setup: setup('RF-06', { comparison: [f('Ref', 'In list', '1,000', '15/03/2027', 'fx-ldn', '5%')] }) }],
+    runs: [{ name: 'RF-06', setup: setup('RF-06', { comparison: [f('Ref', 'Equal to', '1,000; 15/03/2027; fx-ldn; 5%')] }) }],
     outcome:
-      'Comparison filter Ref In list `1,000`, `15/03/2027`, `fx-ldn`, `5%`. Kept: row 2 (number 1000 equals `1,000`), row 3 ' +
+      'Comparison filter Ref Equal to `1,000; 15/03/2027; fx-ldn; 5%`. Kept: row 2 (number 1000 equals `1,000`), row 3 ' +
       '(date cell 15/03/2027 equals `15/03/2027`), row 4 (`FX-LDN` equals `fx-ldn`, case ignored), row 5 (0.05 shown as ' +
       '`5%` equals `5%`). Filtered out: row 6 (`1000.5` is not 1000, and read as a date serial it is not 15/03/2027), row 7 ' +
       '(`14/03/2027`), row 8 (`FX-LDNX`), row 9 (blank, which never equals a value). `T0601` to `T0604` are `Found`, TRUE; ' +
@@ -239,7 +239,7 @@ export const rfScenarios: Scenario[] = [
   },
   {
     id: 'RF-07',
-    title: '`Not equal to` and `Not in list` keep blank cells',
+    title: '`Not equal to`, with one value or several, keeps blank cells',
     kind: 'engine',
     sheets: sheets(
       'RF-07',
@@ -256,12 +256,12 @@ export const rfScenarios: Scenario[] = [
     runs: [
       {
         name: 'RF-07',
-        setup: setup('RF-07', { comparison: [f('Status', 'Not equal to', 'Cancelled')], reference: [f('Status', 'Not in list', 'Cancelled', 'Void')] }),
+        setup: setup('RF-07', { comparison: [f('Status', 'Not equal to', 'Cancelled')], reference: [f('Status', 'Not equal to', 'Cancelled; Void')] }),
       },
     ],
     outcome:
       'Comparison Status Not equal to `Cancelled` filters out row 3 only: the empty cell (row 4), the spaces (row 5) and ' +
-      '`N/A` (row 6) are blank, never equal a value, and are kept. Reference Status Not in list `Cancelled`, `Void` filters ' +
+      '`N/A` (row 6) are blank, never equal a value, and are kept. Reference Status Not equal to `Cancelled; Void` filters ' +
       'out row 3 only and keeps the empty cell (row 4). `T0701` and `T0703` are `Found`, TRUE; `T0704` and `T0705` are ' +
       '`Only in Comparison`; `T0702` is removed on both sides and appears nowhere. No stranded keys on either side.',
     notes: KEPT_ROWS_RULING,
@@ -302,17 +302,17 @@ export const rfScenarios: Scenario[] = [
   },
   {
     id: 'RF-09',
-    title: '`In list` and `Not in list` with one value that is in no row',
+    title: '`Equal to` and `Not equal to` with several values, one of them in no row',
     kind: 'engine',
     sheets: sheets('RF-09', rf09Rows, rf09Rows),
     runs: [
       {
         name: 'RF-09',
-        setup: setup('RF-09', { comparison: [f('Desk', 'In list', 'FX-LDN', 'EQ-TKY')], reference: [f('Desk', 'Not in list', 'IR-NYC', 'CR-HKG')] }),
+        setup: setup('RF-09', { comparison: [f('Desk', 'Equal to', 'FX-LDN; EQ-TKY')], reference: [f('Desk', 'Not equal to', 'IR-NYC; CR-HKG')] }),
       },
     ],
     outcome:
-      'Comparison Desk In list `FX-LDN`, `EQ-TKY` keeps rows 2 and 5; Reference Desk Not in list `IR-NYC`, `CR-HKG` keeps ' +
+      'Comparison Desk Equal to `FX-LDN; EQ-TKY` keeps rows 2 and 5; Reference Desk Not equal to `IR-NYC; CR-HKG` keeps ' +
       'rows 2, 3 and 5. `T0901` and `T0904` are `Found`, TRUE; `T0902` is `Only in Reference` (Reference stranded 1); ' +
       '`T0903` is removed on both sides. The Row filters section reads `Keeps 2 of 4 rows` and `⚠ 1 of 2 values is not in ' +
       'Desk: EQ-TKY. Keeps 2 of 4 rows.` for Comparison, and `Keeps 3 of 4 rows` and `⚠ 1 of 2 values is not in Desk: ' +
@@ -377,7 +377,7 @@ export const rfScenarios: Scenario[] = [
   },
   {
     id: 'RF-13',
-    title: 'Validation: no column, column not in row 1, column twice in row 1, value missing, empty list (blocked)',
+    title: 'Validation: no column, column not in row 1, column twice in row 1, value missing, only semicolons (blocked)',
     kind: 'engine',
     sheets: sheets('RF-13', [['Trade ID', 'Desk', 'Desk', 'Notional'], ['T1301', 'FX-LDN', 'FX-LDN', n(1)]], [ID_DESK_NOTIONAL, ['T1301', 'FX-LDN', n(1)]]),
     runs: [
@@ -385,7 +385,7 @@ export const rfScenarios: Scenario[] = [
         name: 'RF-13',
         setup: setup('RF-13', {
           comparison: [f(null, 'Equal to', 'x'), f('Region', 'Equal to', 'x'), f('Desk', 'Equal to', 'FX-LDN')],
-          reference: [f('Desk', 'Equal to'), f('Desk', 'In list')],
+          reference: [f('Desk', 'Equal to'), f('Desk', 'Not equal to', ' ; ;')],
         }),
         allowMissing: true,
       },
@@ -394,8 +394,8 @@ export const rfScenarios: Scenario[] = [
       'The run is blocked with five Row filters failures, each naming the side and the filter number: ' +
       '`Row filters, Comparison filter 1: choose a column.`, `Row filters, Comparison filter 2: the column Region is not in ' +
       'row 1 of RF-13.`, `Row filters, Comparison filter 3: the column Desk appears more than once in row 1 of RF-13.`, ' +
-      '`Row filters, Reference filter 1: enter a value for Equal to.` and `Row filters, Reference filter 2: enter at least ' +
-      'one value for In list.` The Comparison sheet has `Desk` twice, but the pairs use `Trade ID` and `Notional`, so no ' +
+      '`Row filters, Reference filter 1: enter a value for Equal to.` and `Row filters, Reference filter 2: enter a value ' +
+      'for Not equal to.` (its value ` ; ;` holds only semicolons and spaces, so no value is left). The Comparison sheet has `Desk` twice, but the pairs use `Trade ID` and `Notional`, so no ' +
       'pair failure is raised.',
     notes:
       'Run `RF-13` is marked `allowMissing` because its filters name a missing column (`null`) and a column that is not ' +
@@ -409,8 +409,8 @@ export const rfScenarios: Scenario[] = [
       {
         name: 'RF-14',
         setup: setup('RF-09', {
-          comparison: [f('Desk', 'In list', 'FX-LDN', 'EQ-TKY'), f('Desk', 'Is not null')],
-          reference: [f('Desk', 'Not in list', 'IR-NYC')],
+          comparison: [f('Desk', 'Equal to', 'FX-LDN; EQ-TKY'), f('Desk', 'Is not null')],
+          reference: [f('Desk', 'Not equal to', 'IR-NYC')],
         }),
       },
     ],
@@ -535,7 +535,7 @@ export const rfScenarios: Scenario[] = [
   },
   {
     id: 'RF-19',
-    title: 'Several values separated by semicolons in `Equal to`, `Not equal to` and `Not in list`; commas do not split',
+    title: 'Several values separated by semicolons in `Equal to` and `Not equal to`; commas do not split',
     kind: 'engine',
     sheets: sheets(
       'RF-19',
@@ -562,7 +562,7 @@ export const rfScenarios: Scenario[] = [
         name: 'RF-19',
         setup: setup('RF-19', {
           comparison: [f('Counterparty', 'Equal to', 'Barclays; Deutsche Bank; Lloyds'), f('Trader', 'Equal to', 'Smith, John')],
-          reference: [f('Counterparty', 'Not in list', 'HSBC; Citi'), f('Notional', 'Not equal to', '1,250.00; 500')],
+          reference: [f('Counterparty', 'Not equal to', 'HSBC; Citi'), f('Notional', 'Not equal to', '1,250.00; 500')],
         }),
       },
     ],
@@ -571,7 +571,7 @@ export const rfScenarios: Scenario[] = [
       'to any of the three: rows 2 to 4; `Lloyds` is in no row, so its line is `⚠ 1 of 3 values is not in Counterparty: ' +
       'Lloyds. Keeps 3 of 5 rows.` Filter 2, Trader Equal to `Smith, John`, is one value (a comma does not split): rows 2, ' +
       '3, 5 and 6, `✓ Keeps 4 of 5 rows.` Comparison keeps rows 2 and 3 (`Keeps 2 of 5 rows`). Reference filter 1, ' +
-      'Counterparty Not in list with the one stored value `HSBC; Citi`, removes rows 5 and 6; filter 2, Notional Not ' +
+      'Counterparty Not equal to `HSBC; Citi`, removes rows 5 and 6; filter 2, Notional Not ' +
       'equal to `1,250.00; 500`, removes row 6 (500) and row 7 (1250 equals `1,250.00`). Each reads `✓ Keeps 4 of 6 ' +
       'rows.`; Reference keeps rows 2 to 4 (`Keeps 3 of 6 rows`). `T1901` and `T1902` are `Found`, TRUE; `T1903` is ' +
       '`Only in Reference`, stranded (its Comparison row 4 was removed). The Run settings show the values as stored, for ' +

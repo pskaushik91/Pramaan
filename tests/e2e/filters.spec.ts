@@ -4,7 +4,7 @@
  */
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
-import { chooseFileAndSheet, combo, filterBlock, filterEffect, filterPills, filterTotal, filterValue, keyCheck, loadFromDisk, pasteInto, pick, runSetupToResults, summaryValue } from './support/app';
+import { chooseFileAndSheet, combo, filterBlock, filterEffect, filterTotal, filterValue, keyCheck, loadFromDisk, pasteInto, pick, runSetupToResults, summaryValue } from './support/app';
 import { exportAsDownload, exportToFolder } from './support/export';
 import { openWorkbook, sheetTable, cellShape, fillOf, sheetRecords } from '../export/read-export';
 import { loadExpected } from '../engine/harness';
@@ -124,25 +124,26 @@ test('F31 RF-17 effect lines, totals, key check and Copy', async ({ page, folder
   await expect(filterBlock(page, 'comparison', 6).getByRole('button', { name: 'Choose a column first.', exact: true })).toBeDisabled();
 });
 
-test('F31 RF-09 In list: a pasted column gives one tag per line, and commas do not split', async ({ page, folder }) => {
+test('F31e RF-09 Equal to: a pasted column gives values separated by semicolons, and commas do not split', async ({ page, folder }) => {
   await folder.fill();
   await folder.choose();
   await loadFromDisk(page, 'RF-09');
   await removeFilter(page, 'comparison', 1);
   await page.getByTestId('filter-add-comparison').click();
   await pick(page, 'Comparison filter 1 column', 'Desk');
-  await pick(page, 'Comparison filter 1 condition', 'In list');
   const value = filterValue(page, 'comparison', 1);
   await pasteInto(value, 'FX-LDN\nEQ-TKY\n');
-  await expect(filterPills(page, 'comparison', 1)).toHaveText(['FX-LDN', 'EQ-TKY']);
+  await expect(value).toHaveValue('FX-LDN; EQ-TKY');
   const expected = filterLines('RF-09', 'Comparison');
   await expect(filterEffect(page, 'comparison', 1)).toHaveText(expected.lines[0]!);
   await expect(filterTotal(page, 'comparison')).toHaveText(expected.total);
 
-  // A typed value with a comma is one tag.
-  await value.fill('1,250.00');
-  await value.press('Enter');
-  await expect(filterPills(page, 'comparison', 1)).toHaveText(['FX-LDN', 'EQ-TKY', '1,250.00']);
+  // A typed value with a comma is one value.
+  await value.click();
+  await value.press('End');
+  await value.pressSequentially('; 1,250.00');
+  await page.keyboard.press('Escape');
+  await expect(filterEffect(page, 'comparison', 1)).toHaveText('⚠ 2 of 3 values are not in Desk: EQ-TKY, 1,250.00. Keeps 2 of 4 rows.');
 });
 
 test('F31 RF-09 Copy adds the filter to the other side', async ({ page, folder }) => {
@@ -152,10 +153,10 @@ test('F31 RF-09 Copy adds the filter to the other side', async ({ page, folder }
   await filterBlock(page, 'comparison', 1).getByRole('button', { name: 'Copy to Reference', exact: true }).click();
   await expect(filterBlock(page, 'reference', 2)).toBeVisible();
   await expect(combo(page, 'Reference filter 2 column')).toHaveValue('Desk');
-  await expect(combo(page, 'Reference filter 2 condition')).toHaveValue('In list');
-  await expect(filterPills(page, 'reference', 2)).toHaveText(['FX-LDN', 'EQ-TKY']);
+  await expect(combo(page, 'Reference filter 2 condition')).toHaveValue('Equal to');
+  await expect(filterValue(page, 'reference', 2)).toHaveValue('FX-LDN; EQ-TKY');
   await expect(filterEffect(page, 'reference', 2)).toHaveText('⚠ 1 of 2 values is not in Desk: EQ-TKY. Keeps 2 of 4 rows.');
-  // The Reference filters together: Not in list IR-NYC, CR-HKG and In list FX-LDN, EQ-TKY keep rows 2 and 5.
+  // The Reference filters together: Not equal to IR-NYC; CR-HKG and Equal to FX-LDN; EQ-TKY keep rows 2 and 5.
   await expect(filterTotal(page, 'reference')).toHaveText('Keeps 2 of 4 rows');
 });
 
@@ -176,6 +177,9 @@ test('F31 the value box is hidden for the null conditions and kept for the other
   await combo(page, 'Comparison filter 1 condition').click();
   await expect(page.getByRole('option', { name: 'Is null', exact: true })).toContainText('the cell is empty');
   await expect(page.getByRole('option', { name: 'Contains', exact: true })).toContainText('the value as shown in the file contains this text');
+  // Eight conditions: In list and Not in list were removed (owner ruling F31e).
+  await expect(page.getByRole('option')).toHaveCount(8);
+  await expect(page.getByRole('option', { name: 'In list' })).toHaveCount(0);
   await page.keyboard.press('Escape');
 });
 
@@ -186,12 +190,12 @@ test('F31 Swap moves the filters with their file', async ({ page, folder }) => {
   const comparison = filterLines('RF-09', 'Comparison');
   const reference = filterLines('RF-09', 'Reference');
   await page.getByRole('button', { name: 'Swap', exact: true }).click();
-  await expect(combo(page, 'Comparison filter 1 condition')).toHaveValue('Not in list');
-  await expect(filterPills(page, 'comparison', 1)).toHaveText(['IR-NYC', 'CR-HKG']);
+  await expect(combo(page, 'Comparison filter 1 condition')).toHaveValue('Not equal to');
+  await expect(filterValue(page, 'comparison', 1)).toHaveValue('IR-NYC; CR-HKG');
   await expect(filterEffect(page, 'comparison', 1)).toHaveText(reference.lines[0]!);
   await expect(filterTotal(page, 'comparison')).toHaveText(reference.total);
-  await expect(combo(page, 'Reference filter 1 condition')).toHaveValue('In list');
-  await expect(filterPills(page, 'reference', 1)).toHaveText(['FX-LDN', 'EQ-TKY']);
+  await expect(combo(page, 'Reference filter 1 condition')).toHaveValue('Equal to');
+  await expect(filterValue(page, 'reference', 1)).toHaveValue('FX-LDN; EQ-TKY');
   await expect(filterEffect(page, 'reference', 1)).toHaveText(comparison.lines[0]!);
   await expect(filterTotal(page, 'reference')).toHaveText(comparison.total);
   await expect(page.getByTestId('filters-comparison').locator('[data-testid=side-tag]')).toHaveText('Reference.xlsx');
@@ -216,7 +220,7 @@ test('F31c RF-18 two Equal to filters on one column keep both values, with no wa
   await expect(filterTotal(page, 'comparison')).toHaveText('Keeps 4 of 6 rows');
 });
 
-test('F31d RF-19 several values separated by semicolons: typed, chosen from suggestions, and in a list', async ({ page, folder }) => {
+test('F31d RF-19 several values separated by semicolons: typed, chosen from suggestions, and pasted', async ({ page, folder }) => {
   await folder.fill();
   await folder.choose();
   await loadFromDisk(page, 'RF-19');
@@ -227,8 +231,7 @@ test('F31d RF-19 several values separated by semicolons: typed, chosen from sugg
   await expect(filterTotal(page, 'comparison')).toHaveText(comparison.total);
   await expect(filterTotal(page, 'reference')).toHaveText(reference.total);
   await expect(keyCheck(page)).toHaveText(liveKeyCheckLines('RF-19'));
-  // The stored list value `HSBC; Citi` shows as the two values it holds.
-  await expect(filterPills(page, 'reference', 1)).toHaveText(['HSBC', 'Citi']);
+  await expect(filterValue(page, 'reference', 1)).toHaveValue('HSBC; Citi');
 
   // Typing two values into an Equal to box keeps rows with either.
   const value = filterValue(page, 'comparison', 1);
@@ -246,34 +249,22 @@ test('F31d RF-19 several values separated by semicolons: typed, chosen from sugg
   await value.fill('Barclays;');
   await expect(page.getByRole('option')).toHaveCount(4);
 
-  // Switching Equal to with several values to In list gives one tag per value, and back joins them (ruling M10).
-  await value.fill('Barclays; Deutsche Bank');
-  await pick(page, 'Comparison filter 1 condition', 'In list');
-  await expect(filterPills(page, 'comparison', 1)).toHaveText(['Barclays', 'Deutsche Bank']);
-  await expect(filterEffect(page, 'comparison', 1)).toHaveText('✓ Keeps 3 of 5 rows.');
-  await pick(page, 'Comparison filter 1 condition', 'Equal to');
-  await expect(filterValue(page, 'comparison', 1)).toHaveValue('Barclays; Deutsche Bank');
-
-  // In an In list box, a semicolon makes a tag as it is typed; a comma does not.
-  await pick(page, 'Comparison filter 2 condition', 'In list');
-  const list = filterValue(page, 'comparison', 2);
-  await expect(filterPills(page, 'comparison', 2)).toHaveText(['Smith, John']);
-  await list.click();
-  await list.pressSequentially('HSBC;');
-  await expect(filterPills(page, 'comparison', 2)).toHaveText(['Smith, John', 'HSBC']);
-  await expect(list).toHaveValue('');
-  await pasteInto(list, 'Citi; Jones, Amy\nLloyds');
-  await expect(filterPills(page, 'comparison', 2)).toHaveText(['Smith, John', 'HSBC', 'Citi', 'Jones, Amy', 'Lloyds']);
-  // Every Trader is Smith, John or Jones, Amy, so the list removes no rows.
-  await expect(filterEffect(page, 'comparison', 2)).toHaveText('⚠ 3 of 5 values are not in Trader: HSBC, Citi, Lloyds. Removes no rows.');
+  // Pasting lines after the value adds them as values separated by semicolons (F31e); a comma does not split.
+  const trader = filterValue(page, 'comparison', 2);
+  await trader.click();
+  await trader.press('End');
+  await pasteInto(trader, 'Jones, Amy\nLloyds\n');
+  await expect(trader).toHaveValue('Smith, John; Jones, Amy; Lloyds');
+  // Every Trader is Smith, John or Jones, Amy, so the filter removes no rows.
+  await expect(filterEffect(page, 'comparison', 2)).toHaveText('⚠ 1 of 3 values is not in Trader: Lloyds. Removes no rows.');
 });
 
-test('F31d the semicolon note shows under Equal to, Not equal to, In list and Not in list only', async ({ page, folder }) => {
+test('F31d the semicolon note shows under Equal to and Not equal to only', async ({ page, folder }) => {
   await folder.fill();
   await folder.choose();
   await loadFromDisk(page, 'RF-04');
   const note = filterBlock(page, 'comparison', 1).getByTestId('filter-semicolon-note');
-  for (const condition of ['Equal to', 'Not equal to', 'In list', 'Not in list']) {
+  for (const condition of ['Equal to', 'Not equal to']) {
     await pick(page, 'Comparison filter 1 condition', condition);
     await expect(note, condition).toHaveText('Separate several values with a semicolon (;).');
     await expect(note, condition).toBeVisible();

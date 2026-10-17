@@ -32,14 +32,12 @@ function passing(f: RowFilter): string[] {
 }
 
 describe('conditions', () => {
-  it('lists the ten names in order', () => {
+  it('lists the eight names in order (In list and Not in list removed, owner ruling F31e)', () => {
     expect(FILTER_CONDITIONS).toEqual([
       'Equal to',
       'Not equal to',
       'Contains',
       'Does not contain',
-      'In list',
-      'Not in list',
       'Is null',
       'Is not null',
       'Is null or empty',
@@ -50,8 +48,6 @@ describe('conditions', () => {
   it('says how many values each takes', () => {
     expect(conditionValues('Equal to')).toBe('one');
     expect(conditionValues('Contains')).toBe('one');
-    expect(conditionValues('In list')).toBe('list');
-    expect(conditionValues('Not in list')).toBe('list');
     expect(conditionValues('Is null')).toBe('none');
     expect(conditionValues('Is not null or empty')).toBe('none');
   });
@@ -110,10 +106,10 @@ describe('Equal to a long all-digit value (owner ruling 2026-10-16)', () => {
     expect(valueEquals(num(123456789012345678, '1.23457E+17'), '1.23457E+17', false)).toBe(false);
   });
 
-  it('In list keeps only the listed IDs, not their neighbours', () => {
+  it('Equal to keeps only the given IDs, not their neighbours', () => {
     const ids = ['123456789012345677', '123456789012345678', '123456789012345679'];
     const rows = ids.map((id) => ({ cells: [text(id)], id }));
-    const { kept } = applyFilters(rows, ['Trade ID'], [{ column: 'Trade ID', condition: 'In list', values: ['123456789012345678'] }], false);
+    const { kept } = applyFilters(rows, ['Trade ID'], [{ column: 'Trade ID', condition: 'Equal to', values: ['123456789012345678; 123456789012345670'] }], false);
     expect(kept.map((r) => r.id)).toEqual(['123456789012345678']);
   });
 });
@@ -146,20 +142,20 @@ describe('Contains', () => {
   });
 });
 
-describe('In list and Not in list', () => {
-  it('In list equals any value', () => {
-    expect(passing(filter('In list', 'EQ', 'fx-ldn'))).toEqual(['code']);
+describe('Equal to and Not equal to with several values', () => {
+  it('Equal to equals any value', () => {
+    expect(passing(filter('Equal to', 'EQ; fx-ldn'))).toEqual(['code']);
   });
 
-  it('Not in list negates it on every cell', () => {
-    const inList = passing(filter('In list', 'EQ', 'fx-ldn', '1000', '2027-03-15'));
-    const notIn = passing(filter('Not in list', 'EQ', 'fx-ldn', '1000', '2027-03-15'));
-    expect(inList).toEqual(['thousand', 'date', 'dateText', 'code'].sort((a, b) => names.indexOf(a) - names.indexOf(b)));
-    expect([...inList, ...notIn].sort()).toEqual([...names].sort());
+  it('Not equal to negates it on every cell', () => {
+    const equal = passing(filter('Equal to', 'EQ; fx-ldn; 1000; 2027-03-15'));
+    const notEqual = passing(filter('Not equal to', 'EQ; fx-ldn; 1000; 2027-03-15'));
+    expect(equal).toEqual(['thousand', 'date', 'dateText', 'code'].sort((a, b) => names.indexOf(a) - names.indexOf(b)));
+    expect([...equal, ...notEqual].sort()).toEqual([...names].sort());
   });
 
-  it('ignores blank list values', () => {
-    expect(cellPasses(cells.blank!, filter('In list', ' ', 'x'), false)).toBe(false);
+  it('ignores blank parts', () => {
+    expect(cellPasses(cells.blank!, filter('Equal to', ' ; x'), false)).toBe(false);
   });
 });
 
@@ -185,20 +181,19 @@ describe('filterValues, filterColumn and isComplete', () => {
   it('keeps the values that count', () => {
     expect(filterValues(filter('Equal to', ' a ', 'b'))).toEqual(['a']);
     expect(filterValues(filter('Equal to', '  ', 'b'))).toEqual([]);
-    expect(filterValues(filter('In list', 'a', '  ', 'b'))).toEqual(['a', 'b']);
     expect(filterValues(filter('Is null', 'a'))).toEqual([]);
     expect(filterValues(filter('Contains', ' a ', 'b'))).toEqual([' a ']);
   });
 
-  it('splits Equal to, Not equal to, In list and Not in list values on semicolons only (owner ruling F31d)', () => {
+  it('splits Equal to and Not equal to values on semicolons only (owner ruling F31d)', () => {
     expect(filterValues(filter('Equal to', 'Barclays; Deutsche Bank'))).toEqual(['Barclays', 'Deutsche Bank']);
     expect(filterValues(filter('Not equal to', 'Barclays;Citi ;'))).toEqual(['Barclays', 'Citi']);
-    expect(filterValues(filter('In list', 'HSBC; Citi', 'x', ' ; '))).toEqual(['HSBC', 'Citi', 'x']);
-    expect(filterValues(filter('Not in list', 'HSBC;;Citi'))).toEqual(['HSBC', 'Citi']);
+    expect(filterValues(filter('Equal to', 'HSBC; Citi; x; ; '))).toEqual(['HSBC', 'Citi', 'x']);
+    expect(filterValues(filter('Not equal to', 'HSBC;;Citi'))).toEqual(['HSBC', 'Citi']);
     // Commas never split.
     expect(filterValues(filter('Equal to', '1,250.00'))).toEqual(['1,250.00']);
     expect(filterValues(filter('Equal to', 'Smith, John; 1,250.00'))).toEqual(['Smith, John', '1,250.00']);
-    expect(filterValues(filter('In list', 'Smith, John'))).toEqual(['Smith, John']);
+    expect(filterValues(filter('Not equal to', 'Smith, John'))).toEqual(['Smith, John']);
     // Only the first stored value of a one-value condition counts, before splitting.
     expect(filterValues(filter('Equal to', 'a; b', 'c'))).toEqual(['a', 'b']);
     // Contains and Does not contain take the semicolon as it is.
@@ -208,8 +203,8 @@ describe('filterValues, filterColumn and isComplete', () => {
 
   it('counts a value once, ignoring case after cleaning (ruling M11)', () => {
     expect(filterValues(filter('Equal to', 'Lloyds; Lloyds'))).toEqual(['Lloyds']);
-    expect(filterValues(filter('In list', 'FX-LDN', ' fx-ldn ', 'IR-LDN; FX-LDN'))).toEqual(['FX-LDN', 'IR-LDN']);
-    expect(filterValues(filter('Not in list', 'N/A', 'n/a', 'nil'))).toEqual(['N/A', 'nil']);
+    expect(filterValues(filter('Equal to', 'FX-LDN; fx-ldn ; IR-LDN; FX-LDN'))).toEqual(['FX-LDN', 'IR-LDN']);
+    expect(filterValues(filter('Not equal to', 'N/A; n/a; nil'))).toEqual(['N/A', 'nil']);
     expect(filterValues(filter('Contains', 'a; a'))).toEqual(['a; a']);
   });
 
@@ -224,10 +219,10 @@ describe('filterValues, filterColumn and isComplete', () => {
   it('is complete with a column and the values it needs', () => {
     expect(isComplete(headers, { column: 'Notional', condition: 'Is null', values: [] })).toBe(true);
     expect(isComplete(headers, { column: 'Notional', condition: 'Equal to', values: ['  '] })).toBe(false);
-    expect(isComplete(headers, { column: 'Notional', condition: 'In list', values: ['x'] })).toBe(true);
+    expect(isComplete(headers, { column: 'Notional', condition: 'Not equal to', values: ['x'] })).toBe(true);
     expect(isComplete(headers, { column: null, condition: 'Is null', values: [] })).toBe(false);
     expect(isComplete(headers, { column: 'Notional', condition: 'Equal to', values: [' ; ;'] })).toBe(false);
-    expect(isComplete(headers, { column: 'Notional', condition: 'Not in list', values: [';', ' '] })).toBe(false);
+    expect(isComplete(headers, { column: 'Notional', condition: 'Not equal to', values: [';'] })).toBe(false);
     expect(isComplete(headers, { column: 'Notional', condition: 'Contains', values: [';'] })).toBe(true);
   });
 });
@@ -236,8 +231,8 @@ describe('several values separated by semicolons (owner ruling F31d)', () => {
   it('Equal to keeps a cell equal to any part, Not equal to one equal to none', () => {
     expect(passing(filter('Equal to', 'fx-ldn; 1,000'))).toEqual(['code', 'thousand']);
     expect(passing(filter('Not equal to', 'fx-ldn; 1,000'))).toEqual(names.filter((n) => n !== 'code' && n !== 'thousand'));
-    expect(passing(filter('In list', 'fx-ldn; 1,000', '5%'))).toEqual(['code', 'thousand', 'percent']);
-    expect(passing(filter('Not in list', 'fx-ldn; 1,000', '5%'))).toEqual(names.filter((n) => !['code', 'thousand', 'percent'].includes(n)));
+    expect(passing(filter('Equal to', 'fx-ldn; 1,000; 5%'))).toEqual(['code', 'thousand', 'percent']);
+    expect(passing(filter('Not equal to', 'fx-ldn; 1,000; 5%'))).toEqual(names.filter((n) => !['code', 'thousand', 'percent'].includes(n)));
   });
 
   it('a comma stays inside a value', () => {
@@ -296,7 +291,7 @@ describe('applyFilters', () => {
     expect(
       ids([
         { column: 'Notional', condition: 'Equal to', values: ['1'] },
-        { column: 'Notional', condition: 'In list', values: ['3'] },
+        { column: 'Notional', condition: 'Equal to', values: ['3'] },
       ]),
     ).toEqual(['FX-1', 'FX-3']);
   });
@@ -304,14 +299,14 @@ describe('applyFilters', () => {
   it('removes a row that fails any exclude filter of a column, also when it passes a keep filter', () => {
     expect(
       ids([
-        { column: 'Notional', condition: 'In list', values: ['1', '2', '3'] },
+        { column: 'Notional', condition: 'Equal to', values: ['1; 2; 3'] },
         { column: 'Notional', condition: 'Not equal to', values: ['2'] },
       ]),
     ).toEqual(['FX-1', 'FX-3']);
     expect(
       ids([
         { column: 'Notional', condition: 'Not equal to', values: ['1'] },
-        { column: 'Notional', condition: 'Not in list', values: ['3'] },
+        { column: 'Notional', condition: 'Not equal to', values: ['3'] },
         { column: 'Notional', condition: 'Is not null', values: [] },
       ]),
     ).toEqual(['EQ-2']);
@@ -481,31 +476,22 @@ describe('the indexed equality agrees with valueEquals cell by cell (SPEC §4.2a
     }
   });
 
-  it.each([false, true])('for In list and Not in list over lists of typed values (1904 system: %s)', (date1904) => {
-    const lists = [typed, typed.slice(0, 20), typed.slice(20, 45), typed.filter((_, i) => i % 3 === 0)];
-    for (const list of lists) {
-      const any = oracle((cell) => list.some((v) => valueEquals(cell, v, date1904)));
-      expect(kept('In list', list, date1904)).toEqual(any);
-      expect(kept('Not in list', list, date1904)).toEqual(rows.map((r) => r.i).filter((i) => !any.includes(i)));
-    }
-  });
-
-  it.each([false, true])('for values separated by semicolons, as for the same values in a list (1904 system: %s)', (date1904) => {
-    const lists = [typed.slice(0, 7), typed.slice(30, 41), typed.filter((v, i) => i % 5 === 0 && !v.includes(';'))];
+  it.each([false, true])('for typed values separated by semicolons, Equal to and Not equal to (1904 system: %s)', (date1904) => {
+    const plain = typed.filter((v) => !v.includes(';'));
+    const lists = [plain, plain.slice(0, 7), plain.slice(0, 20), plain.slice(20, 45), plain.slice(30, 41), plain.filter((_, i) => i % 3 === 0)];
     for (const list of lists) {
       const any = oracle((cell) => list.some((v) => valueEquals(cell, v, date1904)));
       const joined = list.join('; ');
       expect(kept('Equal to', [joined], date1904), joined).toEqual(any);
       expect(kept('Not equal to', [joined], date1904), joined).toEqual(rows.map((r) => r.i).filter((i) => !any.includes(i)));
-      expect(kept('In list', [joined, list[0]!], date1904), joined).toEqual(any);
     }
   });
 
   it.each([false, true])("gives filterCheck's counts and missing values (1904 system: %s)", (date1904) => {
     const data = sheet('S', [['V'], ...column.map((cell) => [cell])], { date1904 });
     const { rows: dataRowList } = dataRows(data);
-    for (const value of typed) {
-      const effect = filterCheck(data, [{ column: 'V', condition: 'In list', values: [value, 'zz-none'] }]).filters[0]!;
+    for (const value of typed.filter((v) => !v.includes(';'))) {
+      const effect = filterCheck(data, [{ column: 'V', condition: 'Equal to', values: [`${value}; zz-none`] }]).filters[0]!;
       const equal = dataRowList.filter((row) => valueEquals(row.cells[0]!, value, date1904)).length;
       expect(effect.kept, value).toBe(equal);
       expect(effect.missingValues, value).toEqual(equal === 0 ? [value, 'zz-none'] : ['zz-none']);
@@ -554,10 +540,10 @@ describe('filterCheck (design §7.1, §7.2)', () => {
     expect(filterCheck(rf17, [])).toEqual({ rows: 4, kept: 4, filters: [] });
   });
 
-  it('names the list values that equal no cell, using equality (§4.3)', () => {
+  it('names the values that equal no cell, using equality (§4.3)', () => {
     const check = filterCheck(rf17, [
-      { column: 'Desk', condition: 'In list', values: ['fx-ldn', 'EQ-TKY', ' ', 'CR-HKG'] },
-      { column: 'desk ', condition: 'Not in list', values: ['IR-NYC', 'CR-HKG'] },
+      { column: 'Desk', condition: 'Equal to', values: ['fx-ldn; EQ-TKY; ; CR-HKG'] },
+      { column: 'desk ', condition: 'Not equal to', values: ['IR-NYC; CR-HKG'] },
       { column: 'Desk', condition: 'Not equal to', values: ['FX-LDNN'] },
       { column: 'Desk', condition: 'Contains', values: ['ZZ'] },
     ]);
@@ -580,7 +566,7 @@ describe('filterCheck (design §7.1, §7.2)', () => {
       ['x', 1],
     ]);
     const check = filterCheck(data, [
-      { column: 'Ref', condition: 'In list', values: ['1000', '2027-03-15', 'n/a', 'NULL', 'X'] },
+      { column: 'Ref', condition: 'Equal to', values: ['1000; 2027-03-15; n/a; NULL; X'] },
       { column: 'Ref', condition: 'Equal to', values: ['N/A'] },
       { column: 'Ref', condition: 'Not equal to', values: ['nil'] },
     ]);
@@ -608,7 +594,7 @@ describe('filterCheck (design §7.1, §7.2)', () => {
     const check = filterCheck(rf17, [
       { column: 'Desk', condition: 'Equal to', values: ['FX-LDN; Lloyds'] },
       { column: 'Desk', condition: 'Not equal to', values: ['ir-ldn;IR-NYC'] },
-      { column: 'Desk', condition: 'Not in list', values: ['ZZ; YY', 'IR-NYC'] },
+      { column: 'Desk', condition: 'Not equal to', values: ['ZZ; YY; IR-NYC'] },
       { column: 'Desk', condition: 'Contains', values: ['FX;'] },
     ]);
     expect(check.filters.map((f) => [f.kept, f.missingValues])).toEqual([

@@ -333,7 +333,7 @@ describe('row filters (F31, SPEC §4.8)', () => {
       duplicateHandling: 'Exclude',
       filters: [
         { column: 'Desk', condition: 'Equal to', values: [] },
-        { column: 'Desk', condition: 'In list', values: [] },
+        { column: 'Desk', condition: 'Not equal to', values: [' ; ;'] },
       ],
     },
     keyPairs: [key('Trade ID', 'Trade ID')],
@@ -362,13 +362,13 @@ describe('row filters (F31, SPEC §4.8)', () => {
         message: 'Row filters, Comparison filter 3: the column Desk appears more than once in row 1 of RF-13.',
       },
       { problem: 'filter-missing-value', table: 'Row filters', row: 1, side: 'Reference', message: 'Row filters, Reference filter 1: enter a value for Equal to.' },
-      { problem: 'filter-missing-value', table: 'Row filters', row: 2, side: 'Reference', message: 'Row filters, Reference filter 2: enter at least one value for In list.' },
+      { problem: 'filter-missing-value', table: 'Row filters', row: 2, side: 'Reference', message: 'Row filters, Reference filter 2: enter a value for Not equal to.' },
     ]);
   });
 
   it('reports the column before the value, once per filter', () => {
     const s = setup({
-      comparison: { ...setup().comparison, filters: [{ column: '  ', condition: 'Equal to', values: [] }, { column: 'Gone', condition: 'Not in list', values: ['  '] }] },
+      comparison: { ...setup().comparison, filters: [{ column: '  ', condition: 'Equal to', values: [] }, { column: 'Gone', condition: 'Not equal to', values: ['  '] }] },
     });
     expect(validate(s).map((f) => [f.problem, f.row])).toEqual([
       ['filter-missing-column', 1],
@@ -385,7 +385,7 @@ describe('row filters (F31, SPEC §4.8)', () => {
           { column: 'Notional', condition: 'Is not null', values: [] },
         ],
       },
-      reference: { ...setup().reference, filters: [{ column: 'Trade Ref', condition: 'In list', values: ['  ', 'T1'] }] },
+      reference: { ...setup().reference, filters: [{ column: 'Trade Ref', condition: 'Equal to', values: ['  ; T1'] }] },
     });
     expect(validate(s)).toEqual([]);
   });

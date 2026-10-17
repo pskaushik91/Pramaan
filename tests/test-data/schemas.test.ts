@@ -107,7 +107,7 @@ describe('setupFileSchema', () => {
     expect(setupFileSchema.safeParse({ ...validSetup, formatVersion: 3 }).success).toBe(false);
   });
   it('parses a version 2 setup, which has filters on each side', () => {
-    const filters = [{ column: 'Desk', condition: 'In list', values: ['FX', 'Rates'] }, { column: null, condition: 'Is null', values: [] }];
+    const filters = [{ column: 'Desk', condition: 'Equal to', values: ['FX; Rates'] }, { column: null, condition: 'Is null', values: [] }];
     const v2 = {
       ...validSetup,
       formatVersion: 2,

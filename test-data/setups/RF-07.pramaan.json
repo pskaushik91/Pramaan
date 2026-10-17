@@ -24,10 +24,9 @@
     "filters": [
       {
         "column": "Status",
-        "condition": "Not in list",
+        "condition": "Not equal to",
         "values": [
-          "Cancelled",
-          "Void"
+          "Cancelled; Void"
         ]
       }
     ]

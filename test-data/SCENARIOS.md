@@ -3309,7 +3309,7 @@ Ruling (applies to every RF scenario): `prepared.<side>.rows` lists the kept row
 
 - Comparison: file `Comparison.xlsx`, sheet `RF-06`; aggregation None; duplicate handling Exclude
 - Reference: file `Reference.xlsx`, sheet `RF-06`; aggregation None; duplicate handling Exclude
-- Row filters, Comparison: 1. `Ref` In list [`1,000`, `15/03/2027`, `fx-ldn`, `5%`]
+- Row filters, Comparison: 1. `Ref` Equal to `1,000; 15/03/2027; fx-ldn; 5%`
 - Row filters, Reference: none
 - Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
 - Compare Pairs: Comparison `Notional` = Reference `Notional`
@@ -3317,13 +3317,13 @@ Ruling (applies to every RF scenario): `prepared.<side>.rows` lists the kept row
 
 **Expected outcome**
 
-Comparison filter Ref In list `1,000`, `15/03/2027`, `fx-ldn`, `5%`. Kept: row 2 (number 1000 equals `1,000`), row 3 (date cell 15/03/2027 equals `15/03/2027`), row 4 (`FX-LDN` equals `fx-ldn`, case ignored), row 5 (0.05 shown as `5%` equals `5%`). Filtered out: row 6 (`1000.5` is not 1000, and read as a date serial it is not 15/03/2027), row 7 (`14/03/2027`), row 8 (`FX-LDNX`), row 9 (blank, which never equals a value). `T0601` to `T0604` are `Found`, TRUE; no exceptions, no stranded keys.
+Comparison filter Ref Equal to `1,000; 15/03/2027; fx-ldn; 5%`. Kept: row 2 (number 1000 equals `1,000`), row 3 (date cell 15/03/2027 equals `15/03/2027`), row 4 (`FX-LDN` equals `fx-ldn`, case ignored), row 5 (0.05 shown as `5%` equals `5%`). Filtered out: row 6 (`1000.5` is not 1000, and read as a date serial it is not 15/03/2027), row 7 (`14/03/2027`), row 8 (`FX-LDNX`), row 9 (blank, which never equals a value). `T0601` to `T0604` are `Found`, TRUE; no exceptions, no stranded keys.
 
 **Notes**
 
 Ruling (applies to every RF scenario): `prepared.<side>.rows` lists the kept rows only and `filteredOutRows` the rows the row filters removed; `sourceRows` counts both. Both sides carry `filteredOutRows`, and the summary its `filteredOutRows` and `strandedKeys`, whenever the Setup has a row filter on either side.
 
-### RF-07 — `Not equal to` and `Not in list` keep blank cells
+### RF-07 — `Not equal to`, with one value or several, keeps blank cells
 
 - **Kind:** engine
 - **Files and sheets:** `Comparison.xlsx` sheets `RF-07`; `Reference.xlsx` sheets `RF-07`
@@ -3333,14 +3333,14 @@ Ruling (applies to every RF scenario): `prepared.<side>.rows` lists the kept row
 - Comparison: file `Comparison.xlsx`, sheet `RF-07`; aggregation None; duplicate handling Exclude
 - Reference: file `Reference.xlsx`, sheet `RF-07`; aggregation None; duplicate handling Exclude
 - Row filters, Comparison: 1. `Status` Not equal to `Cancelled`
-- Row filters, Reference: 1. `Status` Not in list [`Cancelled`, `Void`]
+- Row filters, Reference: 1. `Status` Not equal to `Cancelled; Void`
 - Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
 - Compare Pairs: Comparison `Notional` = Reference `Notional`
 - Threshold: 0; Ignore sign: off
 
 **Expected outcome**
 
-Comparison Status Not equal to `Cancelled` filters out row 3 only: the empty cell (row 4), the spaces (row 5) and `N/A` (row 6) are blank, never equal a value, and are kept. Reference Status Not in list `Cancelled`, `Void` filters out row 3 only and keeps the empty cell (row 4). `T0701` and `T0703` are `Found`, TRUE; `T0704` and `T0705` are `Only in Comparison`; `T0702` is removed on both sides and appears nowhere. No stranded keys on either side.
+Comparison Status Not equal to `Cancelled` filters out row 3 only: the empty cell (row 4), the spaces (row 5) and `N/A` (row 6) are blank, never equal a value, and are kept. Reference Status Not equal to `Cancelled; Void` filters out row 3 only and keeps the empty cell (row 4). `T0701` and `T0703` are `Found`, TRUE; `T0704` and `T0705` are `Only in Comparison`; `T0702` is removed on both sides and appears nowhere. No stranded keys on either side.
 
 **Notes**
 
@@ -3389,7 +3389,7 @@ Notional is formatted `#,##0.00` on both sides. Run `RF-08`: Comparison Desk Con
 
 Ruling (applies to every RF scenario): `prepared.<side>.rows` lists the kept rows only and `filteredOutRows` the rows the row filters removed; `sourceRows` counts both. Both sides carry `filteredOutRows`, and the summary its `filteredOutRows` and `strandedKeys`, whenever the Setup has a row filter on either side.
 
-### RF-09 — `In list` and `Not in list` with one value that is in no row
+### RF-09 — `Equal to` and `Not equal to` with several values, one of them in no row
 
 - **Kind:** engine
 - **Files and sheets:** `Comparison.xlsx` sheets `RF-09`; `Reference.xlsx` sheets `RF-09`
@@ -3398,15 +3398,15 @@ Ruling (applies to every RF scenario): `prepared.<side>.rows` lists the kept row
 
 - Comparison: file `Comparison.xlsx`, sheet `RF-09`; aggregation None; duplicate handling Exclude
 - Reference: file `Reference.xlsx`, sheet `RF-09`; aggregation None; duplicate handling Exclude
-- Row filters, Comparison: 1. `Desk` In list [`FX-LDN`, `EQ-TKY`]
-- Row filters, Reference: 1. `Desk` Not in list [`IR-NYC`, `CR-HKG`]
+- Row filters, Comparison: 1. `Desk` Equal to `FX-LDN; EQ-TKY`
+- Row filters, Reference: 1. `Desk` Not equal to `IR-NYC; CR-HKG`
 - Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
 - Compare Pairs: Comparison `Notional` = Reference `Notional`
 - Threshold: 0; Ignore sign: off
 
 **Expected outcome**
 
-Comparison Desk In list `FX-LDN`, `EQ-TKY` keeps rows 2 and 5; Reference Desk Not in list `IR-NYC`, `CR-HKG` keeps rows 2, 3 and 5. `T0901` and `T0904` are `Found`, TRUE; `T0902` is `Only in Reference` (Reference stranded 1); `T0903` is removed on both sides. The Row filters section reads `Keeps 2 of 4 rows` and `⚠ 1 of 2 values is not in Desk: EQ-TKY. Keeps 2 of 4 rows.` for Comparison, and `Keeps 3 of 4 rows` and `⚠ 1 of 2 values is not in Desk: CR-HKG. Keeps 3 of 4 rows.` for Reference.
+Comparison Desk Equal to `FX-LDN; EQ-TKY` keeps rows 2 and 5; Reference Desk Not equal to `IR-NYC; CR-HKG` keeps rows 2, 3 and 5. `T0901` and `T0904` are `Found`, TRUE; `T0902` is `Only in Reference` (Reference stranded 1); `T0903` is removed on both sides. The Row filters section reads `Keeps 2 of 4 rows` and `⚠ 1 of 2 values is not in Desk: EQ-TKY. Keeps 2 of 4 rows.` for Comparison, and `Keeps 3 of 4 rows` and `⚠ 1 of 2 values is not in Desk: CR-HKG. Keeps 3 of 4 rows.` for Reference.
 
 **Notes**
 
@@ -3511,7 +3511,7 @@ Comparison Desk Equal to `ZZ` keeps no row (both rows filtered out). The run is 
 
 Ruling (applies to every RF scenario): `prepared.<side>.rows` lists the kept rows only and `filteredOutRows` the rows the row filters removed; `sourceRows` counts both. Both sides carry `filteredOutRows`, and the summary its `filteredOutRows` and `strandedKeys`, whenever the Setup has a row filter on either side.
 
-### RF-13 — Validation: no column, column not in row 1, column twice in row 1, value missing, empty list (blocked)
+### RF-13 — Validation: no column, column not in row 1, column twice in row 1, value missing, only semicolons (blocked)
 
 - **Kind:** engine
 - **Files and sheets:** `Comparison.xlsx` sheets `RF-13`; `Reference.xlsx` sheets `RF-13`
@@ -3521,14 +3521,14 @@ Ruling (applies to every RF scenario): `prepared.<side>.rows` lists the kept row
 - Comparison: file `Comparison.xlsx`, sheet `RF-13`; aggregation None; duplicate handling Exclude
 - Reference: file `Reference.xlsx`, sheet `RF-13`; aggregation None; duplicate handling Exclude
 - Row filters, Comparison: 1. (empty) Equal to `x`; 2. `Region` Equal to `x`; 3. `Desk` Equal to `FX-LDN`
-- Row filters, Reference: 1. `Desk` Equal to (no value); 2. `Desk` In list (no value)
+- Row filters, Reference: 1. `Desk` Equal to (no value); 2. `Desk` Not equal to ` ; ;`
 - Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
 - Compare Pairs: Comparison `Notional` = Reference `Notional`
 - Threshold: 0; Ignore sign: off
 
 **Expected outcome**
 
-The run is blocked with five Row filters failures, each naming the side and the filter number: `Row filters, Comparison filter 1: choose a column.`, `Row filters, Comparison filter 2: the column Region is not in row 1 of RF-13.`, `Row filters, Comparison filter 3: the column Desk appears more than once in row 1 of RF-13.`, `Row filters, Reference filter 1: enter a value for Equal to.` and `Row filters, Reference filter 2: enter at least one value for In list.` The Comparison sheet has `Desk` twice, but the pairs use `Trade ID` and `Notional`, so no pair failure is raised.
+The run is blocked with five Row filters failures, each naming the side and the filter number: `Row filters, Comparison filter 1: choose a column.`, `Row filters, Comparison filter 2: the column Region is not in row 1 of RF-13.`, `Row filters, Comparison filter 3: the column Desk appears more than once in row 1 of RF-13.`, `Row filters, Reference filter 1: enter a value for Equal to.` and `Row filters, Reference filter 2: enter a value for Not equal to.` (its value ` ; ;` holds only semicolons and spaces, so no value is left). The Comparison sheet has `Desk` twice, but the pairs use `Trade ID` and `Notional`, so no pair failure is raised.
 
 **Notes**
 
@@ -3544,8 +3544,8 @@ Run `RF-13` is marked `allowMissing` because its filters name a missing column (
 
 - Comparison: file `Comparison.xlsx`, sheet `RF-09`; aggregation None; duplicate handling Exclude
 - Reference: file `Reference.xlsx`, sheet `RF-09`; aggregation None; duplicate handling Exclude
-- Row filters, Comparison: 1. `Desk` In list [`FX-LDN`, `EQ-TKY`]; 2. `Desk` Is not null
-- Row filters, Reference: 1. `Desk` Not in list [`IR-NYC`]
+- Row filters, Comparison: 1. `Desk` Equal to `FX-LDN; EQ-TKY`; 2. `Desk` Is not null
+- Row filters, Reference: 1. `Desk` Not equal to `IR-NYC`
 - Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
 - Compare Pairs: Comparison `Notional` = Reference `Notional`
 - Threshold: 0; Ignore sign: off
@@ -3651,7 +3651,7 @@ Owner ruling F31c. The Comparison filters 1 and 2 (Equal to `Barclays`, Equal to
 
 Ruling (applies to every RF scenario): `prepared.<side>.rows` lists the kept rows only and `filteredOutRows` the rows the row filters removed; `sourceRows` counts both. Both sides carry `filteredOutRows`, and the summary its `filteredOutRows` and `strandedKeys`, whenever the Setup has a row filter on either side.
 
-### RF-19 — Several values separated by semicolons in `Equal to`, `Not equal to` and `Not in list`; commas do not split
+### RF-19 — Several values separated by semicolons in `Equal to` and `Not equal to`; commas do not split
 
 - **Kind:** engine
 - **Files and sheets:** `Comparison.xlsx` sheets `RF-19`; `Reference.xlsx` sheets `RF-19`
@@ -3661,14 +3661,14 @@ Ruling (applies to every RF scenario): `prepared.<side>.rows` lists the kept row
 - Comparison: file `Comparison.xlsx`, sheet `RF-19`; aggregation None; duplicate handling Exclude
 - Reference: file `Reference.xlsx`, sheet `RF-19`; aggregation None; duplicate handling Exclude
 - Row filters, Comparison: 1. `Counterparty` Equal to `Barclays; Deutsche Bank; Lloyds`; 2. `Trader` Equal to `Smith, John`
-- Row filters, Reference: 1. `Counterparty` Not in list [`HSBC; Citi`]; 2. `Notional` Not equal to `1,250.00; 500`
+- Row filters, Reference: 1. `Counterparty` Not equal to `HSBC; Citi`; 2. `Notional` Not equal to `1,250.00; 500`
 - Key Pairs: Comparison `Trade ID` = Reference `Trade ID`
 - Compare Pairs: Comparison `Notional` = Reference `Notional`
 - Threshold: 0; Ignore sign: off
 
 **Expected outcome**
 
-Owner ruling F31d. Comparison filter 1, Counterparty Equal to `Barclays; Deutsche Bank; Lloyds`, keeps a row equal to any of the three: rows 2 to 4; `Lloyds` is in no row, so its line is `⚠ 1 of 3 values is not in Counterparty: Lloyds. Keeps 3 of 5 rows.` Filter 2, Trader Equal to `Smith, John`, is one value (a comma does not split): rows 2, 3, 5 and 6, `✓ Keeps 4 of 5 rows.` Comparison keeps rows 2 and 3 (`Keeps 2 of 5 rows`). Reference filter 1, Counterparty Not in list with the one stored value `HSBC; Citi`, removes rows 5 and 6; filter 2, Notional Not equal to `1,250.00; 500`, removes row 6 (500) and row 7 (1250 equals `1,250.00`). Each reads `✓ Keeps 4 of 6 rows.`; Reference keeps rows 2 to 4 (`Keeps 3 of 6 rows`). `T1901` and `T1902` are `Found`, TRUE; `T1903` is `Only in Reference`, stranded (its Comparison row 4 was removed). The Run settings show the values as stored, for example `Counterparty Equal to Barclays; Deutsche Bank; Lloyds`.
+Owner ruling F31d. Comparison filter 1, Counterparty Equal to `Barclays; Deutsche Bank; Lloyds`, keeps a row equal to any of the three: rows 2 to 4; `Lloyds` is in no row, so its line is `⚠ 1 of 3 values is not in Counterparty: Lloyds. Keeps 3 of 5 rows.` Filter 2, Trader Equal to `Smith, John`, is one value (a comma does not split): rows 2, 3, 5 and 6, `✓ Keeps 4 of 5 rows.` Comparison keeps rows 2 and 3 (`Keeps 2 of 5 rows`). Reference filter 1, Counterparty Not equal to `HSBC; Citi`, removes rows 5 and 6; filter 2, Notional Not equal to `1,250.00; 500`, removes row 6 (500) and row 7 (1250 equals `1,250.00`). Each reads `✓ Keeps 4 of 6 rows.`; Reference keeps rows 2 to 4 (`Keeps 3 of 6 rows`). `T1901` and `T1902` are `Found`, TRUE; `T1903` is `Only in Reference`, stranded (its Comparison row 4 was removed). The Run settings show the values as stored, for example `Counterparty Equal to Barclays; Deutsche Bank; Lloyds`.
 
 **Notes**
 
