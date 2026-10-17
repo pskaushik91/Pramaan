@@ -324,15 +324,17 @@ export function setFilterValues(state: SetupState, side: SideKey, index: number,
 
 /**
  * The text a paste puts into an `Equal to` or `Not equal to` box (owner ruling F31e): pasted text with line breaks,
- * such as a column copied from Excel, becomes its non-blank lines, cleaned (SPEC §8.1) and joined with `; `, inserted in place of the selection
- * (`start` to `end`) with `; ` between it and any value around it. Null when the pasted text has no line break, so
- * the box pastes it as usual. Nothing else splits: a comma does not, so `1,250.00` stays one value.
+ * such as a column copied from Excel, becomes its non-blank lines, each cut to its first cell (the text before any
+ * tab) and cleaned (SPEC §8.1), joined with `; ` and inserted in place of the selection (`start` to `end`) with `; `
+ * between it and any value around it. Null when the pasted text has no line break, so the box pastes it as usual.
+ * Nothing else splits: a comma does not, so `1,250.00` stays one value.
  */
 export function pasteValues(current: string, start: number, end: number, pasted: string): string | null {
   if (!/[\r\n]/.test(pasted)) return null;
   const lines = pasted
     .split(/\r\n|\n|\r/)
-    .map(cleanText)
+    // Several columns copied from Excel arrive with tabs between the cells: each line keeps its first cell.
+    .map((line) => cleanText(line.split('\t')[0]!))
     .filter((line) => line !== '');
   const before = current.slice(0, start).replace(/[\s;]+$/, '');
   const after = current.slice(end).replace(/^[\s;]+/, '');

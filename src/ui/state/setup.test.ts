@@ -517,6 +517,9 @@ describe('row filters (F31, design §8.4)', () => {
     // Text with no line break is pasted as usual by the box.
     expect(pasteValues('HSBC', 4, 4, '; Citi')).toBeNull();
     expect(pasteValues('', 0, 0, 'one\u2028two')).toBeNull();
+    // Several columns copied from Excel: each line keeps its first cell.
+    expect(pasteValues('', 0, 0, 'T001\tFX-LDN\nT002\tIR-NYC\n')).toBe('T001; T002');
+    expect(pasteValues('', 0, 0, '\tFX-LDN\nT002\n')).toBe('T002');
     // Only blank lines: the box keeps what it held.
     expect(pasteValues('HSBC', 4, 4, '\n  \n')).toBe('HSBC');
   });

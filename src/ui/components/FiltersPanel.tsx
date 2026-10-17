@@ -337,6 +337,7 @@ function ValueControl({ side, index, filter, label }: { side: SideKey; index: nu
         const next = pasteValues(value, input.selectionStart ?? value.length, input.selectionEnd ?? value.length, event.clipboardData.getData('text/plain'));
         if (next === null) return;
         event.preventDefault();
+        chosen.current = null;
         setFilterValues(side, index, [next]);
       }}
       renderOption={renderOption}
