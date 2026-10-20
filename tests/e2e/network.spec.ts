@@ -1,7 +1,7 @@
 /**
  * EX-10: the built app (served by `vite preview` on localhost, see playwright.config.ts) makes no request other than
- * for its own files, from the first page load through choosing the folder, a run, the results screens and Export to
- * Excel. Every request to another origin is blocked and recorded; none may be attempted. Chromium runs live folder
+ * for its own files, from the first page load through the About Pramaan demo video (F32), choosing the folder, a run,
+ * the results screens and Export to Excel. Every request to another origin is blocked and recorded; none may be attempted. Chromium runs live folder
  * mode, WebKit read-only folder mode.
  */
 import { readFileSync } from 'node:fs';
@@ -33,6 +33,12 @@ test('EX-10 makes no request other than for the app’s own files, through a ful
   await installFolderMode(page, mode);
   await fixExportClock(page);
   await page.goto('/');
+  // F32: the demo video and its poster are the app's own files.
+  await page.getByRole('button', { name: 'About Pramaan' }).click();
+  await expect(page.getByRole('dialog', { name: 'About Pramaan' }).getByTestId('about-video')).toBeVisible();
+  await expect.poll(() => requests.some((url) => /\/assets\/pramaan-demo-[\w-]+\.mp4$/.test(url)), { message: 'the demo video was requested from the app' }).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'About Pramaan' })).toHaveCount(0);
   const folder = new TestFolder(page, mode);
   try {
     await folder.fill({ only: SOURCES });
@@ -56,8 +62,13 @@ test('EX-10 makes no request other than for the app’s own files, through a ful
     });
     expect(foreign, 'requests to other origins').toEqual([]);
     // Same-origin requests are for the app's own built files only (no request carries file contents).
-    for (const url of requests.filter((candidate) => new URL(candidate).origin === PREVIEW)) {
-      expect(new URL(url).pathname, url).toMatch(/^\/($|index\.html$|assets\/[\w.-]+\.(js|css|woff2?|svg|png|ico)$|[\w.-]+\.(svg|ico|png)$)/);
+    // blob: URLs are in memory, not requests; WebKit's media player reads the demo video through one (F32).
+    const ownRequests = requests.filter((candidate) => {
+      const parsed = new URL(candidate);
+      return parsed.protocol !== 'blob:' && parsed.protocol !== 'data:' && parsed.origin === PREVIEW;
+    });
+    for (const url of ownRequests) {
+      expect(new URL(url).pathname, url).toMatch(/^\/($|index\.html$|assets\/[\w.-]+\.(js|css|woff2?|svg|png|ico|mp4|jpg)$|[\w.-]+\.(svg|ico|png)$)/);
     }
     expect(requests.some((url) => /\/assets\/workbook-[\w-]+\.js$/.test(url)), 'the export chunk was loaded from the app').toBe(true);
 

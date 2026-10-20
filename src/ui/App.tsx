@@ -2,6 +2,7 @@ import { Alert, Box, Container, Group, Stack, Text, Title } from '@mantine/core'
 import { IconAlertTriangle, IconScale } from '@tabler/icons-react';
 import { useLayoutEffect } from 'react';
 import { UNSUPPORTED_BROWSER_MESSAGE } from '../folder';
+import { AboutPramaan } from './components/AboutPramaan';
 import { DuplicatePopup } from './components/DuplicatePopup';
 import { DuplicateReview } from './components/DuplicateReview';
 import { FilesPanel } from './components/FilesPanel';
@@ -25,16 +26,19 @@ export function App() {
     <Box bg="var(--mantine-color-gray-0)" mih="100vh">
       <Box component="header" bg="white" style={{ borderBottom: '1px solid var(--mantine-color-gray-2)' }}>
         <Container size="lg" py="md">
-          <Group gap="sm">
-            <IconScale size={28} color="var(--mantine-color-indigo-6)" aria-hidden />
-            <div>
-              <Title order={1} fz={22} lh={1.1}>
-                Pramaan
-              </Title>
-              <Text size="xs" c="dimmed">
-                Reference vs Comparison data compare · runs entirely in your browser
-              </Text>
-            </div>
+          <Group justify="space-between" gap="sm">
+            <Group gap="sm">
+              <IconScale size={28} color="var(--mantine-color-indigo-6)" aria-hidden />
+              <div>
+                <Title order={1} fz={22} lh={1.1}>
+                  Pramaan
+                </Title>
+                <Text size="xs" c="dimmed">
+                  Reference vs Comparison data compare · runs entirely in your browser
+                </Text>
+              </div>
+            </Group>
+            <AboutPramaan />
           </Group>
         </Container>
       </Box>
