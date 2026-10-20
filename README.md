@@ -4,6 +4,8 @@ Pramaan compares a **Reference** sheet with a **Comparison** sheet (Excel or CSV
 
 It is a static web app that runs entirely in the browser. There is no backend: file contents are read, compared and exported on your computer and never sent over the network.
 
+The **About Pramaan** button in the header plays a short demo video of a comparison from start to finish. The video is bundled with the app (`src/ui/assets/pramaan-demo.mp4`), so it too is loaded from the app's own files.
+
 `SPEC.md` is the full requirements document.
 
 ## Supported browsers
