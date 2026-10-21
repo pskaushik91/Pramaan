@@ -274,6 +274,16 @@ Tests: `about.spec.ts` (new, both browsers): the button is in the header, the vi
 
 Results after F32: `npm test` 1,653 of 1,653 passing in each time zone; `npm run test:e2e` `603 passed`, `165 skipped` (Chromium and WebKit, 4.8 min; was 599 and 165), of which the 4 `about.spec.ts` tests and both EX-10 runs pass. `npm run typecheck`, `npx eslint src tests scripts` and `npm run build` are clean. The built app gains `assets/pramaan-demo-<hash>.mp4` (2.5 MB) and `assets/pramaan-demo-poster-<hash>.jpg` (30 kB); the JavaScript bundle is unchanged apart from the dialog.
 
+### 4.13 Changes after owner request: search engines (2026-10-21)
+
+| # | Change | Why |
+|---|---|---|
+| F33 | **The site describes itself to search engines and link previews.** The page title is now `Pramaan – Data compare for Excel and CSV files` (SPEC §1 asks only that the title use the name). `index.html` gains a meta description, a canonical URL (`https://pramaandatacompare.pages.dev/`), a favicon (`public/favicon.svg`, the header's scale icon on the accent colour), Open Graph and Twitter card tags with a 1200×630 preview image (`public/og-image.png`, the demo video's opening frame), and schema.org `WebApplication` data listing the main features. The `#root` element holds a short text about the app (what it does, the Excel work it replaces, that it runs in the browser), readable before the app loads and by search engines; React replaces it when the app starts. `public/robots.txt` allows everything and names `public/sitemap.xml`, which lists the home page; before, both paths returned the app page (the SPA fallback). Nothing here makes a request at run time: the favicon is the app's own file (EX-10), and the preview image is fetched only by the sites that show a link preview. | Owner request: the site did not appear in Google for "pramaan data compare". Registering the site in Google Search Console (which needs the owner's Google account), submitting the sitemap and links from other sites are steps for the owner; the repository is private, so a link from it does not help. |
+
+Tests: `smoke.spec.ts` checks the new title, and in a new F33 test the description, canonical URL, preview image and structured data, that the app replaces the text for search engines with its own header, and that `robots.txt`, `sitemap.xml`, the favicon and the preview image are served.
+
+Results after F33: `npm test` 1,653 of 1,653 passing in each time zone; `smoke.spec.ts`, `network.spec.ts` (EX-10) and `about.spec.ts` 10 of 10 in Chromium and WebKit; `npm run typecheck`, `npx eslint src tests scripts` and `npm run build` clean. Two full `npm run test:e2e` runs did not finish cleanly because the laptop slept on battery during them (1.4 h and 4.4 h instead of about 5 min); every failure was a timeout, and the failed tests re-run on the idle machine passed (27 of 27). A full run on a machine that stays awake is still to do.
+
 ---
 
 ## 5. Open questions
