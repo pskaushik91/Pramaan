@@ -1,8 +1,12 @@
 # Pramaan
 
+**Use it now: https://pramaandatacompare.pages.dev**
+
 Pramaan compares a **Reference** sheet with a **Comparison** sheet (Excel or CSV) row by row, matching rows on a composite key built from one or more columns. For each compare column it shows the Reference value, the Comparison value and a TRUE/FALSE match result. Each side can first keep only the rows that match conditions on any of its columns (row filters, like the report filters of an Excel pivot table): `Equal to`, `Not equal to`, `Contains`, `Does not contain`, `Is null`, `Is not null`, `Is null or empty` and `Is not null or empty`. Several filters on one column keep the rows of any of them, as the ticked items of a pivot field do, and a semicolon separates several values in one `Equal to` or `Not equal to` box (`Barclays; Deutsche Bank`), so they also work as IN and NOT IN; pasting a column copied from Excel puts its values in separated by semicolons. Filters are saved with the setup, and the rows they remove show as `Filtered out` in the export's Annotated Comparison sheet. Either side can be aggregated by key first, duplicate keys are found before the run and handled per side, and the results can be exported to an Excel workbook. A Setup (files, sheets, pairs and settings) can be saved and loaded again for repeat runs: each folder keeps one setup file, and the app offers to load it when the folder is chosen.
 
 It is a static web app that runs entirely in the browser. There is no backend: file contents are read, compared and exported on your computer and never sent over the network.
+
+The page carries a description, link-preview tags, structured data and a short text about the app for search engines, and the site serves `robots.txt` and `sitemap.xml` (all in `index.html` and `public/`). After a change to what the app does, update that text, and the `<lastmod>` date in `public/sitemap.xml`.
 
 The **About Pramaan** button in the header plays a short demo video of a comparison from start to finish. The video is bundled with the app (`src/ui/assets/pramaan-demo.mp4`), so it too is loaded from the app's own files.
 
