@@ -3,10 +3,90 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Pramaan</title>
+    <title>Pramaan – Data compare for Excel and CSV files</title>
+    <meta
+      name="description"
+      content="Compare two Excel or CSV files row by row on a key. See every difference, every row found in only one file and every duplicate, then export to Excel. Runs in your browser."
+    />
+    <link rel="canonical" href="https://pramaandatacompare.pages.dev/" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" content="#4c6ef5" />
+
+    <!-- Link previews (LinkedIn, WhatsApp, Slack, X) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Pramaan" />
+    <meta property="og:title" content="Pramaan – Data compare for Excel and CSV files" />
+    <meta
+      property="og:description"
+      content="Compare two Excel or CSV files row by row on a key, see every difference and export the results to Excel. Runs entirely in your browser; your files are never uploaded."
+    />
+    <meta property="og:url" content="https://pramaandatacompare.pages.dev/" />
+    <meta property="og:image" content="https://pramaandatacompare.pages.dev/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Pramaan: proof that your data matches. Compare a Reference sheet with a Comparison sheet, row by row." />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- Tells search engines what the site is (schema.org) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Pramaan",
+        "alternateName": "Pramaan Data Compare",
+        "url": "https://pramaandatacompare.pages.dev/",
+        "description": "Compare a Reference sheet with a Comparison sheet (Excel or CSV) row by row on a composite key, see TRUE/FALSE for every compared column, and export the results to Excel. Runs entirely in the browser; files are never uploaded.",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Any (runs in a web browser)",
+        "browserRequirements": "Chrome, Edge or Safari",
+        "image": "https://pramaandatacompare.pages.dev/og-image.png",
+        "featureList": [
+          "Compare Excel (.xlsx, .xlsm, .xls) and CSV files",
+          "Composite keys from one or more columns",
+          "Row filters on any column",
+          "Text, numbers and dates cleaned before comparing",
+          "Merged cells unmerged and filled",
+          "Duplicate keys found and handled per side",
+          "Aggregate by key: Sum, Count, Min, Max, Avg",
+          "Keys found in only one file listed",
+          "Excel export with highlighted differences",
+          "Saved setups for repeat runs"
+        ]
+      }
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!--
+        What the page is about, readable before the app loads (and by search engines). The app replaces it as soon as
+        it starts.
+      -->
+      <main style="max-width: 760px; margin: 64px auto; padding: 0 24px; font-family: system-ui, sans-serif; color: #343a40; line-height: 1.5">
+        <h1 style="font-size: 32px; margin: 0 0 8px">Pramaan – Data compare for Excel and CSV files</h1>
+        <p style="font-size: 18px; color: #4263eb; margin: 0 0 16px">Proof that your data matches.</p>
+        <p>
+          Pramaan compares a Reference sheet with a Comparison sheet, row by row, matching rows on a key built from one or
+          more columns. For each compared column it shows both values and a TRUE or FALSE result, lists the keys found in
+          only one file, and exports everything to an Excel workbook with the differences highlighted.
+        </p>
+        <h2 style="font-size: 20px; margin: 24px 0 8px">The Excel work it replaces</h2>
+        <ul>
+          <li>Building a concatenated key and padding IDs with leading zeros</li>
+          <li>VLOOKUP one way and then back to find the rows missing on each side</li>
+          <li>Cleaning stray spaces and case, numbers stored as text, and mixed date formats</li>
+          <li>Unmerging and filling merged cells</li>
+          <li>Finding and handling duplicate keys</li>
+          <li>Aggregating by key, as a pivot table or SUMIFS would</li>
+          <li>Filtering out the rows you don't need, on any column</li>
+          <li>Flagging every difference with formulas and conditional formatting</li>
+        </ul>
+        <p>
+          Pramaan runs entirely in your browser. Your files are read on your computer and never sent anywhere. Works in
+          Chrome, Edge and Safari.
+        </p>
+        <noscript><p><strong>Pramaan needs JavaScript. Turn it on to use the app.</strong></p></noscript>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
