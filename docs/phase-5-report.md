@@ -292,6 +292,16 @@ Results after F33: `npm test` 1,653 of 1,653 passing in each time zone; `smoke.s
 
 Tests: none needed; no code changed.
 
+### 4.15 Changes after owner request: pipe delimiter for Pramaan MCP (2026-12-08)
+
+| # | Change | Why |
+|---|---|---|
+| F35 | **The engine's delimited-text reader accepts `\|`.** `Delimiter` gains `\|`; `detectDelimiter` takes an optional list of candidates, by default `CSV_DELIMITERS` (comma, semicolon, tab, as SPEC §3 says), and `DELIMITED_TEXT_DELIMITERS` adds the pipe; `parseCsv` and both lists are exported from the engine. **The app is unchanged:** it never offers the pipe, so CSV files are detected and read exactly as before, and SPEC §3 stands. | Owner request: Pramaan MCP reads pipe-delimited text files (`.psv`, bank and mainframe extracts) with this engine, and must not carry a second CSV parser. |
+
+Tests: `src/engine/csv.test.ts` checks that the pipe is never detected by default, is detected when offered (also beside values holding commas, and inside quoted fields), that the app's delimiters still win when the pipe is one of the candidates, the single-column fallback, and that pipe-delimited text parses as raw text with quoted fields kept whole.
+
+Results after F35: `npm test` 1,658 of 1,658 passing in each time zone; `npm run typecheck` and `npx eslint src/engine` clean.
+
 ---
 
 ## 5. Open questions
