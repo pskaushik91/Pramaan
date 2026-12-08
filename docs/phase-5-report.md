@@ -284,6 +284,14 @@ Tests: `smoke.spec.ts` checks the new title, and in a new F33 test the descripti
 
 Results after F33: `npm test` 1,653 of 1,653 passing in each time zone; `smoke.spec.ts`, `network.spec.ts` (EX-10) and `about.spec.ts` 10 of 10 in Chromium and WebKit; `npm run typecheck`, `npx eslint src tests scripts` and `npm run build` clean. Two full `npm run test:e2e` runs did not finish cleanly because the laptop slept on battery during them (1.4 h and 4.4 h instead of about 5 min); every failure was a timeout, and the failed tests re-run on the idle machine passed (27 of 27). A full run on a machine that stays awake is still to do.
 
+### 4.14 Changes after owner request: licence (2026-12-08)
+
+| # | Change | Why |
+|---|---|---|
+| F34 | **Pramaan is licensed under MIT.** `LICENSE` holds the MIT licence, `package.json` names it, and the README has a License section. | Owner ruling: the repository becomes public, and Pramaan MCP (a separate repository that uses this engine through a git submodule) is published under MIT, so the engine code it bundles needs the same licence. |
+
+Tests: none needed; no code changed.
+
 ---
 
 ## 5. Open questions
