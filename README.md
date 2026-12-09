@@ -170,3 +170,7 @@ After regenerating, `git status` should show no changes.
 | `tests/` | Engine, export, UI-logic and end-to-end tests. |
 | `test-data/` | Test files, Setups and expected results. |
 | `docs/` | Phase reports and the manual test checklist. |
+
+## License
+
+MIT. See [LICENSE](LICENSE).
