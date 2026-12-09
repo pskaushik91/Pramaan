@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { decodeCsv, detectDelimiter, parseCsv } from './csv';
+import { DELIMITED_TEXT_DELIMITERS, decodeCsv, detectDelimiter, parseCsv, type Delimiter } from './csv';
 import { readSheet } from './workbook';
 import { displayText } from './values';
 
 const utf8 = (text: string) => new TextEncoder().encode(text);
 const bytes = (...values: number[]) => new Uint8Array(values);
-const cells = (text: string, delimiter: ',' | ';' | '\t' = ',') => parseCsv(text, delimiter).map((row) => row.map(displayText));
+const cells = (text: string, delimiter: Delimiter = ',') => parseCsv(text, delimiter).map((row) => row.map(displayText));
 
 describe('decodeCsv: encodings (SPEC §3, §11)', () => {
   it('decodes UTF-8', () => {
@@ -53,6 +53,37 @@ describe('detectDelimiter (SPEC §3)', () => {
   it('defaults to comma for a single column', () => {
     expect(detectDelimiter('Trade ID\nT1\n')).toBe(',');
     expect(detectDelimiter('')).toBe(',');
+  });
+});
+
+describe('pipe delimiter for delimited text (decision F35)', () => {
+  it('is never detected by default, so the app reads CSV files as before', () => {
+    expect(detectDelimiter('a|b|c\n1|2|3\n')).toBe(',');
+    expect(detectDelimiter('a|b;c\n1|2;3\n')).toBe(';');
+  });
+
+  it('is detected when the caller offers it', () => {
+    expect(detectDelimiter('a|b|c\n1|2|3\n', DELIMITED_TEXT_DELIMITERS)).toBe('|');
+    expect(detectDelimiter('Trade ID|Notional\nT1|1,250,000.00\nT2|500\n', DELIMITED_TEXT_DELIMITERS)).toBe('|');
+    expect(detectDelimiter('a|b\n"1,2,3"|x\n', DELIMITED_TEXT_DELIMITERS)).toBe('|');
+  });
+
+  it('keeps the app\'s choice when the pipe is only one of the candidates', () => {
+    expect(detectDelimiter('a,b,c\n1,2,3\n', DELIMITED_TEXT_DELIMITERS)).toBe(',');
+    expect(detectDelimiter('a\tb\n1|2\t3\n', DELIMITED_TEXT_DELIMITERS)).toBe('\t');
+  });
+
+  it('falls back to the first candidate for a single column', () => {
+    expect(detectDelimiter('Trade ID\nT1\n', ['|'])).toBe('|');
+    expect(detectDelimiter('', ['|'])).toBe('|');
+  });
+
+  it('parses pipe-delimited text as raw text, with quoted fields kept whole', () => {
+    expect(cells('Trade ID|Notional|Note\nT1|1,250.00|"a|b"\nT2||x\n', '|')).toEqual([
+      ['Trade ID', 'Notional', 'Note'],
+      ['T1', '1,250.00', 'a|b'],
+      ['T2', '', 'x'],
+    ]);
   });
 });
 

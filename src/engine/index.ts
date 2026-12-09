@@ -16,7 +16,7 @@ export {
   isoDate,
   parseDateText,
 } from './dates';
-export { decodeCsv, detectDelimiter, type Delimiter } from './csv';
+export { CSV_DELIMITERS, DELIMITED_TEXT_DELIMITERS, decodeCsv, detectDelimiter, parseCsv, type Delimiter } from './csv';
 export {
   UNREADABLE_MESSAGE,
   type CellRange,
