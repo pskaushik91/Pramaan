@@ -1,6 +1,6 @@
 /**
  * EX-10: the built app (served by `vite preview` on localhost, see playwright.config.ts) makes no request other than
- * for its own files, from the first page load through the About Pramaan demo video (F32), choosing the folder, a run,
+ * for its own files, from the first page load through the About Pramaan demo video (F32) and the Pramaan MCP dialog (F36), choosing the folder, a run,
  * the results screens and Export to Excel. Every request to another origin is blocked and recorded; none may be attempted. Chromium runs live folder
  * mode, WebKit read-only folder mode.
  */
@@ -39,6 +39,11 @@ test('EX-10 makes no request other than for the app’s own files, through a ful
   await expect.poll(() => requests.some((url) => /\/assets\/pramaan-demo-[\w-]+\.mp4$/.test(url)), { message: 'the demo video was requested from the app' }).toBe(true);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog', { name: 'About Pramaan' })).toHaveCount(0);
+  // F36: the Pramaan MCP dialog requests nothing; its links open only when clicked.
+  await page.getByRole('button', { name: 'Pramaan MCP' }).click();
+  await expect(page.getByRole('dialog', { name: 'Pramaan MCP' }).getByTestId('mcp-formats')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Pramaan MCP' })).toHaveCount(0);
   const folder = new TestFolder(page, mode);
   try {
     await folder.fill({ only: SOURCES });

@@ -10,6 +10,8 @@ The page carries a description, link-preview tags, structured data and a short t
 
 The **About Pramaan** button in the header plays a short demo video of a comparison from start to finish. The video is bundled with the app (`src/ui/assets/pramaan-demo.mp4`), so it too is loaded from the app's own files.
 
+The **Pramaan MCP** button next to it opens a dialog on [Pramaan MCP](https://github.com/pskaushik91/pramaan-mcp): what it does, how to install it in each MCP client, example prompts, privacy, its MIT licence and where it is listed. The dialog makes no request; its links open only when clicked.
+
 `SPEC.md` is the full requirements document.
 
 ## Supported browsers
