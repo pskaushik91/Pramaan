@@ -3,6 +3,7 @@ import { IconAlertTriangle, IconScale } from '@tabler/icons-react';
 import { useLayoutEffect } from 'react';
 import { UNSUPPORTED_BROWSER_MESSAGE } from '../folder';
 import { AboutPramaan } from './components/AboutPramaan';
+import { PramaanMcp } from './components/PramaanMcp';
 import { DuplicatePopup } from './components/DuplicatePopup';
 import { DuplicateReview } from './components/DuplicateReview';
 import { FilesPanel } from './components/FilesPanel';
@@ -38,7 +39,10 @@ export function App() {
                 </Text>
               </div>
             </Group>
-            <AboutPramaan />
+            <Group gap="xs">
+              <PramaanMcp />
+              <AboutPramaan />
+            </Group>
           </Group>
         </Container>
       </Box>

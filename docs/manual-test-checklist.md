@@ -55,6 +55,7 @@ Column key: **CW** Chrome on Windows · **CM** Chrome on macOS · **SM** Safari 
 | # | Step | Expected | CW | CM | SM | E |
 |---|---|---|---|---|---|---|
 | A12 | Click **About Pramaan** at the right of the header, on the setup screen and again on the results screen. Watch the video, use its controls (pause, seek, full screen), then close the dialog with the × or Escape. | A dialog headed **About Pramaan** opens with a short description and the demo video, which starts playing on its own, without sound. The controls work, and full screen is sharp. Closing the dialog stops the video. In the Network tab, the video and its poster come from `localhost` (`pramaan-demo-….mp4`, `pramaan-demo-poster-….jpg`), and only once the dialog is opened. | [ ] | [ ] | [ ] | [ ] |
+| A13 | Click **Pramaan MCP** in the header, on the setup screen and again on the results screen. Go through the install tabs, press a copy button and paste the text somewhere, then use Tab, Escape and the × with the keyboard. | A dialog headed **Pramaan MCP** opens with what it does, install commands for Claude Code, Claude Desktop, Cursor, VS Code and other clients, example prompts, privacy, licence and where to find it. A copy button copies its command exactly. Tab stays inside the dialog; Escape and the × close it and focus goes back to the button. The links open in a new tab. In the Network tab, opening the dialog makes no request. | [ ] | [ ] | [ ] | [ ] |
 
 ## B. Chrome and Edge (live folder mode)
 

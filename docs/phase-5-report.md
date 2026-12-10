@@ -302,6 +302,16 @@ Tests: `src/engine/csv.test.ts` checks that the pipe is never detected by defaul
 
 Results after F35: `npm test` 1,658 of 1,658 passing in each time zone; `npm run typecheck` and `npx eslint src/engine` clean.
 
+### 4.16 Changes after owner request: Pramaan MCP in the header (2026-12-10)
+
+| # | Change | Why |
+|---|---|---|
+| F36 | **A Pramaan MCP button in the header opens a dialog about Pramaan MCP.** The header's right side now holds **Pramaan MCP** and **About Pramaan**, on every screen. The dialog, headed `Pramaan MCP`, says what Pramaan MCP does and which formats it reads (worded so that it stays true before and after version 1.1), what it needs (an MCP client, Node.js 22 or later, an allowed folder), how to install it in tabs per client (Claude Code plugin and `claude mcp add`; Claude Desktop `.mcpb` and JSON; Cursor; VS Code; Windsurf, Gemini CLI and Codex CLI), each command or configuration with a copy button, example prompts, the nine tools, the command line for CI, privacy (local only, no network requests after `npx` downloads the package), the MIT licence, and where it is published and listed (npm with provenance, the official MCP Registry as `io.github.pskaushik91/pramaan-mcp`, Glama, the GitHub release and the repository; listings still in review are left out). Commands and wording are taken from the pramaan-mcp README. The dialog is a Mantine `Modal`: focus moves into it and stays there, Escape and the × (`Close`) close it, and focus returns to the button. Its links open in a new tab only when clicked, so the dialog itself makes no request (EX-10). The component is `src/ui/components/PramaanMcp.tsx`. SPEC is unchanged: the dialog is not part of the comparison workflow. | Owner request: Pramaan MCP is released, and users of the app should find how to install and use it. |
+
+Tests: `mcp.spec.ts` (new): the button is in the header; the dialog shows the install commands in each client's tab, the six example prompts, privacy and licence, and five links with their addresses, each opening in a new tab; keyboard use (focus inside the dialog, Tab stays inside, Escape closes and focus returns to the button, the Close button closes); and the button on the results screen. `network.spec.ts` (EX-10) now also opens and closes the Pramaan MCP dialog.
+
+Results after F36: `npm run test:e2e` in Chromium on Linux (the cloud container has no WebKit) `382 passed`, `5 skipped`, 1 failed: `EX-07 Results sheet of UI-25`, which fails the same way without this change, because the test looks up `Société.xlsx` by a name in another Unicode normalisation form and Linux file systems, unlike macOS, do not treat the two as the same file. `npm run typecheck` and `npx eslint src/ui tests/e2e` clean. WebKit is still to run on the Mac.
+
 ---
 
 ## 5. Open questions
