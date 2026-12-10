@@ -41,7 +41,7 @@ test('EX-10 makes no request other than for the app’s own files, through a ful
   await expect(page.getByRole('dialog', { name: 'About Pramaan' })).toHaveCount(0);
   // F36: the Pramaan MCP dialog requests nothing; its links open only when clicked.
   await page.getByRole('button', { name: 'Pramaan MCP' }).click();
-  await expect(page.getByRole('dialog', { name: 'Pramaan MCP' }).getByTestId('mcp-links')).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Pramaan MCP' }).getByTestId('mcp-formats')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog', { name: 'Pramaan MCP' })).toHaveCount(0);
   const folder = new TestFolder(page, mode);
